@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v950</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v951</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -149465,6 +149465,248 @@ window.__textos950={
   stats:TX950.stats,erros:TX950.erros,regras:TX950_REGRAS,arquivo:tx950Arquivo,reliquias:tx950Reliquias,baus:function(){return {baus:TX950.baus0.slice(),reliquias:TX950.rel0.slice()};},diag:tx950Diag,corrige:tx950Corrige,versao:tx950Versao,nome:tx950Nome,ciclo:tx950Ciclo,comida:tx950Comida,portao:tx950Portao,
   varre:function(){tx950Varre(document.body);TX950.stats.varreduras++;return TX950.stats;},desliga:tx950Desliga,liga:tx950Liga};
 
+/* ===================== v951 · A CAMADA ON-LINE DESLIGADA NA MESA, A REDE SÓ COM LICENÇA E JANELAS DO JOGO NO LUGAR DE prompt/confirm/alert (bloco `ON951`) =====================
+   Pedido do Luiz (30/11), sobre a revisão da Steam (itens 3, 11 e 24 — capas): «ok, siga com todos os ajustes». Decisão aceita: a edição de
+   mesa sai com a nuvem DESLIGADA; o progresso vai por arquivo/Steam Cloud (bloco `SV954`).
+   COMO ERA: (1) a nuvem Supabase (código + PIN), «🔗 Invite» (link `castle:` com `#visita=`, montado com `location.href`, que nenhum amigo abre),
+   «🏡 Visit a friend», «☁ Cloud» e, na Estante, o Feed, a aba Amigos, seguir, curtidas e comentários — tudo à vista na mesa; (2) 5 s depois de
+   abrir, o jogo procurava sozinho no Google Books e na Open Library as capas que faltam, e as capas das estantes 3D tinham como reserva o proxy
+   de terceiro images.weserv.nl; (3) sem internet, o Capítulo Vivo abria um quadro vazio com «↗ Open in another tab»; (4) o «+pg.» da Estante
+   chamava `prompt()` (o Electron não tem: com o mouse o botão não fazia nada), e «remover livro», «importar progresso» e 4 avisos abriam as
+   caixas `confirm()`/`alert()` do sistema; (5) a busca automática de capa pedia primeiro a edição em PORTUGUÊS também na edição inglesa.
+   COMO FICA — só na MESA (`MESA943.on`): (1) `nuvemCfg()` devolve null (`window.MUNDO_NUVEM=false` e um embrulho; o `nuvemMonta()` roda antes
+   deste bloco, por isso o botão ☁ é escondido aqui) e somem Invite, Visit a friend, Cloud, o painel do convite, o Feed, a aba Amigos,
+   seguir/curtidas/comentários e a frase do convite no cartão de Controles. Religar sem mexer no código: `mesa943Grava('on951.nuvem',true)` e
+   abrir o jogo de novo. (2) Opção «Look Up Book Covers Online» (seção `jogo`, desligada): sem ela o jogo não busca nada sozinho; ao ligar, a
+   busca roda na hora. A busca que o jogador pede (cadastrar livro, «Find cover», «🖼 Covers») continua. As estantes 3D carregam a capa direto,
+   sem o images.weserv.nl. (3) Capítulo Vivo: sem internet (ou sem resposta do site do autor em 8 s) aparece um aviso do jogo com «Try Again»
+   no lugar do quadro vazio; o link vira «↗ Open in your browser».
+   EM TODAS AS EDIÇÕES (defeitos): (4) clique de mouse ou teclado nesses botões abre uma janela do jogo (a do controle da v881, `#ct881Dlg`,
+   agora com campo para digitar a página); no OK o botão roda de novo com a resposta — os tratadores de clique são embrulhados por fora (uma
+   passada que lê a pergunta sem abrir a caixa e a repetição com a resposta), `window.confirm` não é trocado fora disso. O controle continua
+   com a janela da v881. O importar confere o arquivo antes, pergunta no jogo e só então roda o importar original. (5) a busca automática de
+   capa pede primeiro a língua da página (en/es/pt) — TROCA em `trocas951.py` (o `procurar` da v518 mora dentro do painel da Estante).
+   Chaves: `?online951=0` (tudo como era) · `?dialogos951=0` (só as janelas). Preferências: `on951.nuvem` (falso) · `on951.capas` (falso).
+   Gancho `window.__online951` (`estado`, `stats`, `erros`, `enderecos`, `dialogo`, `capasAgora`, `teste`; `capasAuto` e `lingua` para as TROCAS). */
+const ON951=(function(){
+  let q='';try{q=location.search+location.hash;}catch(e){}
+  const O={on:!/[?&#]online951=0/i.test(q),dialogos:!/[?&#](online951|dialogos951)=0/i.test(q),mesa:false,nuvemOff:false,
+    erros:[],ctrlTxt:[],teste:{confia:false},repetindo:0,importando:0,fila:Promise.resolve(),cap:{sonda:0,ok:null},
+    stats:{nuvemCfgNull:0,controlesTxt:0,capasAutoBarradas:0,capasAutoLigadas:0,diretas:0,capAbre:0,capAviso:0,capSonda:0,capSondaOk:0,capSondaCsp:0,
+      dialogos:0,dialogosOk:0,alertas:0,repeticoes:0,importa:0,importaOk:0}};
+  try{O.mesa=typeof MESA943!=='undefined'&&!!MESA943.on;}catch(e){}
+  try{O.nuvemOff=O.on&&O.mesa&&!mesa943Le('on951.nuvem',false);}catch(e){O.nuvemOff=O.on&&O.mesa;}
+  return O;
+})();
+function on951Erro(onde,e){try{ON951.erros.push(onde+': '+(e&&e.message||e));if(ON951.erros.length>30)ON951.erros.shift();}catch(_){}}
+function on951T(pt,en,es){try{if(typeof text428==='function')return text428(pt,en,es);}catch(e){}const l=String(document.documentElement.lang||'');return /^en/i.test(l)?en:(/^es/i.test(l)?(es||pt):pt);}
+
+/* ---------- (5) a língua da primeira busca de capa (a TROCA no `procurar` da v518 chama `window.__online951.lingua`) ---------- */
+function on951LinguaCapa(){try{if(!ON951.on)return 'pt';const l=String(document.documentElement.lang||'pt').toLowerCase();return l.indexOf('en')===0?'en':(l.indexOf('es')===0?'es':'pt');}catch(e){return 'pt';}}
+
+/* ---------- (2) a busca automática de capas (a TROCA no tempo de 5 s da v518 chama `window.__online951.capasAuto`) ---------- */
+function on951CapasAuto(){try{if(!ON951.on||!ON951.mesa)return true;const ok=!!mesa943Le('on951.capas',false);if(!ok)ON951.stats.capasAutoBarradas++;return ok;}catch(e){return true;}}
+function on951CapasAgora(){try{const E=window.__estante518;if(!E||typeof E.enfileirar!=='function'||typeof E.drenar!=='function'||window.VISITA)return 0;
+    if(navigator.onLine===false)return 0;const n=E.enfileirar(false);if(n){ON951.stats.capasAutoLigadas++;E.drenar(false);}return n;}catch(e){on951Erro('capas agora',e);return 0;}}
+
+/* ---------- estilos (janelas, aviso do Capítulo Vivo, o que a nuvem desligada esconde) ---------- */
+function on951Css(){if(document.getElementById('on951Css'))return;const st=document.createElement('style');st.id='on951Css';st.textContent=[
+  'dialog.on951dlg{background:#1d1712;color:#f3e7cf;border:1px solid #c9a24a;border-radius:14px;padding:18px 20px;box-shadow:0 14px 50px rgba(0,0,0,.7);font:15px/1.5 Georgia,serif;max-width:min(560px,94vw)}',
+  'dialog.on951dlg::backdrop{background:rgba(6,4,3,.55)}',
+  'dialog.on951dlg button{font:600 14px system-ui,sans-serif;color:#f3e7cf;background:#3a2a18;border:1px solid #8a6a3a;border-radius:8px;padding:8px 12px;cursor:pointer;min-width:2.6em}',
+  'dialog.on951dlg button:hover,dialog.on951dlg button:focus-visible{border-color:#e8c46a;outline:none}',
+  'dialog.on951dlg .ct881msg{margin:0 0 12px;white-space:pre-line}',
+  'dialog.on951dlg .ct881num{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin:6px 0 14px}',
+  'dialog.on951dlg input.on951val{width:6em;text-align:center;font:700 20px system-ui,sans-serif;color:#ffe3a0;background:#120e0a;border:1px solid #8a6a3a;border-radius:8px;padding:6px 8px}',
+  'dialog.on951dlg input.on951val:focus{border-color:#e8c46a;outline:none}',
+  'dialog.on951dlg .on951max{font:600 14px system-ui,sans-serif;color:#c9b48a}',
+  'dialog.on951dlg .ct881bts{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}',
+  'dialog.on951dlg .ct881ok{background:#5a3d14;border-color:#c9a24a}',
+  '#capOv .on951capAviso{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;background:#0e0b08;color:var(--ink,#f3e7cf);font-size:14px;line-height:1.55}',
+  '#capOv .on951capAviso[hidden]{display:none}',
+  '#capOv .on951capAviso h4{margin:0;font-size:17px;color:var(--gold2,#e8c46a)}',
+  '#capOv .on951capAviso p{margin:0;max-width:520px;color:var(--ink3,#cdbb98)}',
+  '#capOv .on951capAviso button{background:rgba(60,36,14,.55);border:1px solid var(--line2,#8a6a3a);color:var(--ink,#f3e7cf);font:inherit;font-size:13px;padding:7px 16px;cursor:pointer;border-radius:2px}',
+  '#capOv .on951capAviso button:hover,#capOv .on951capAviso button:focus-visible{border-color:var(--gold2,#e8c46a);outline:none}',
+  /* a nuvem desligada (mesa): botões, painéis e a parte social da Estante */
+  'html.on951nuvem0 #btnNuvem,html.on951nuvem0 #nuvemOv,html.on951nuvem0 #btnVisita,html.on951nuvem0 #visOv,html.on951nuvem0 #btnAmigo401,html.on951nuvem0 #friend401Dialog,'+
+  'html.on951nuvem0 .e7-soc,html.on951nuvem0 .e7-socbt,html.on951nuvem0 .e7-socl,'+
+  'html.on951nuvem0 .e7-aba[data-k="feed"],html.on951nuvem0 .e7-aba[data-k="amigos"],html.on951nuvem0 .e7-tab[data-k="feed"],html.on951nuvem0 .e7-tab[data-k="amigos"]{display:none!important}'
+].join('\n');(document.head||document.documentElement).appendChild(st);}
+const ON951_ESCONDE=['#btnNuvem','#nuvemOv','#btnVisita','#visOv','#btnAmigo401','#friend401Dialog','.e7-soc','.e7-socbt','.e7-socl','.e7-aba[data-k="feed"]','.e7-aba[data-k="amigos"]'];
+
+/* ---------- (1) nuvem desligada na mesa ---------- */
+function on951ControlesTxt(){try{if(typeof CTRL_TXT==='undefined'||!CTRL_TXT)return 0;let n=0;const rx=/\s*·\s*(?:in My Room|em Minha Sala|en Mi [Ss]ala)\b[^·]*$/;
+    for(const k in CTRL_TXT){const A=CTRL_TXT[k];if(!Array.isArray(A))continue;
+      for(const row of A){if(!Array.isArray(row)||typeof row[1]!=='string'||!/^P\b/.test(String(row[0]))||!rx.test(row[1]))continue;ON951.ctrlTxt.push([row,row[1]]);row[1]=row[1].replace(rx,'');n++;}}
+    ON951.stats.controlesTxt=n;return n;}catch(e){on951Erro('controles',e);return 0;}}
+function on951NuvemDesliga(){
+  try{window.MUNDO_NUVEM=false;}catch(e){}
+  try{if(typeof nuvemCfg==='function'){const c0=nuvemCfg;ON951.nuvemCfg0=c0;
+      nuvemCfg=function(){if(ON951.nuvemOff){ON951.stats.nuvemCfgNull++;return null;}return c0.apply(this,arguments);};
+      if(window.__nuvem198)window.__nuvem198.cfg=nuvemCfg;}}catch(e){on951Erro('nuvemCfg',e);}
+  try{if(typeof NUVEM!=='undefined'&&NUVEM){clearTimeout(NUVEM.timer);NUVEM.sujo=false;}}catch(e){}
+  try{document.documentElement.classList.add('on951nuvem0');}catch(e){}
+  try{for(const id of ['nuvemOv','visOv']){const ov=document.getElementById(id);if(ov)ov.hidden=true;}}catch(e){}
+  on951ControlesTxt();}
+
+/* ---------- (2) sem o proxy images.weserv.nl na mesa (estantes 3D, Fliperama, Cinema) ---------- */
+function on951SemProxy(){try{if(typeof s567Img!=='function'||typeof S567==='undefined'||typeof s567FilaAnda!=='function')return false;const f0=s567Img;ON951.s567Img0=f0;
+    s567Img=function(urls,ok){try{const lista=[];for(const u of (urls||[]))if(u)lista.push(u);ON951.stats.diretas++;S567.fila.push({lista:lista,ok:ok});s567FilaAnda();}catch(e){on951Erro('s567Img',e);return f0.apply(this,arguments);}};
+    return true;}catch(e){on951Erro('weserv',e);return false;}}
+
+/* ---------- (3) Capítulo Vivo na mesa: aviso do jogo sem internet, «Open in your browser» ---------- */
+function on951CapUrl(){try{return window.MUNDO_CAPITULO_URL||CAP198.url;}catch(e){return '';}}
+function on951CapCaixa(ov){let box=ov.querySelector('#on951CapAviso');if(box)return box;const q=ov.querySelector('.capQuadro');if(!q)return null;
+  box=document.createElement('div');box.id='on951CapAviso';box.className='on951capAviso';box.hidden=true;box.setAttribute('role','status');
+  const h=document.createElement('h4');const p=document.createElement('p');const b=document.createElement('button');b.type='button';box.append(h,p,b);
+  b.addEventListener('click',ev=>{ev.stopPropagation();try{box.hidden=true;const fr=ov.querySelector('#capFrame'),av=ov.querySelector('#capAviso');if(av)av.style.display='';if(fr)fr.setAttribute('src',on951CapUrl());on951CapSonda(ov);}catch(e){on951Erro('capítulo de novo',e);}});
+  q.appendChild(box);return box;}
+function on951CapTextos(ov){try{const a=ov.querySelector('#capAba');if(a){a.textContent=on951T('↗ Abrir no navegador','↗ Open in your browser','↗ Abrir en el navegador');a.setAttribute('translate','no');}
+    const av=ov.querySelector('#capAviso');if(av){av.setAttribute('translate','no');av.replaceChildren(document.createTextNode(on951T('Abrindo o Capítulo Vivo…','Opening the Living Chapter…','Abriendo el Capítulo Vivo…')),document.createElement('br'));
+      const s=document.createElement('span');s.style.fontSize='11.5px';s.textContent=on951T('Se o capítulo não carregar, use «Abrir no navegador».','If the chapter doesn\'t load, use «Open in your browser».','Si el capítulo no carga, usa «Abrir en el navegador».');av.appendChild(s);}
+    const box=on951CapCaixa(ov);if(box){box.setAttribute('translate','no');box.querySelector('h4').textContent=on951T('O Capítulo Vivo precisa de internet','The Living Chapter needs an internet connection','El Capítulo Vivo necesita internet');
+      box.querySelector('p').textContent=on951T('Ele fica no site do autor, que não respondeu agora. Confira a conexão e tente de novo, ou abra no navegador mais tarde.','It lives on the author\'s website, which couldn\'t be reached right now. Check your connection and try again, or open it in your browser later.','Está en el sitio del autor, que no respondió ahora. Revisa la conexión e inténtalo de nuevo, o ábrelo en el navegador más tarde.');
+      box.querySelector('button').textContent=on951T('Tentar de novo','Try Again','Reintentar');}}catch(e){on951Erro('capítulo textos',e);}}
+function on951CapOff(ov){try{ov=ov||document.getElementById('capOv');if(!ov)return;const box=on951CapCaixa(ov);if(!box)return;ON951.stats.capAviso++;box.hidden=false;
+    const fr=ov.querySelector('#capFrame'),av=ov.querySelector('#capAviso');if(fr)fr.setAttribute('src','about:blank');if(av)av.style.display='none';}catch(e){on951Erro('capítulo aviso',e);}}
+/* a sonda usa `connect-src`; se a CSP do pacote barrar o endereço (evento `securitypolicyviolation`), o aviso NÃO aparece: o quadro segue como era */
+function on951CapSonda(ov){const id=++ON951.cap.sonda;ON951.stats.capSonda++;
+  if(navigator.onLine===false){on951CapOff(ov);return;}
+  const url=on951CapUrl();let origem='';try{origem=new URL(url,location.href).origin;}catch(e){}
+  let csp=false;const oCsp=(ev)=>{try{if(origem&&String(ev.blockedURI||'').indexOf(origem)===0)csp=true;}catch(e){}};
+  try{document.addEventListener('securitypolicyviolation',oCsp);}catch(e){}
+  const solta=()=>{try{document.removeEventListener('securitypolicyviolation',oCsp);}catch(e){}};
+  let ctl=null;try{ctl=new AbortController();}catch(e){}const to=setTimeout(()=>{try{ctl&&ctl.abort();}catch(e){}},8000);
+  try{fetch(url,{method:'HEAD',mode:'no-cors',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:ctl?ctl.signal:undefined})
+    .then(()=>{solta();ON951.cap.ok=true;ON951.stats.capSondaOk++;},()=>{setTimeout(()=>{solta();
+        if(csp){ON951.cap.ok='csp';ON951.stats.capSondaCsp++;return;}
+        ON951.cap.ok=false;try{if(id===ON951.cap.sonda&&CAP198.aberto)on951CapOff(ov);}catch(e){}},80);})
+    .finally(()=>clearTimeout(to));}catch(e){clearTimeout(to);solta();on951Erro('capítulo sonda',e);}}
+function on951CapAjusta(){const ov=document.getElementById('capOv');if(!ov)return;on951Css();on951CapTextos(ov);const box=on951CapCaixa(ov);if(box)box.hidden=true;on951CapSonda(ov);}
+function on951Capitulo(){try{if(typeof cap198Abrir!=='function')return false;const a0=cap198Abrir;ON951.cap198Abrir0=a0;
+    cap198Abrir=function(){const r=a0.apply(this,arguments);try{ON951.stats.capAbre++;on951CapAjusta();}catch(e){on951Erro('capítulo',e);}return r;};
+    try{if(window.__cap198)window.__cap198.abrir=cap198Abrir;}catch(e){}
+    addEventListener('offline',()=>{try{if(CAP198.aberto)on951CapOff();}catch(e){}});return true;}catch(e){on951Erro('capítulo',e);return false;}}
+
+/* ---------- (4) janelas do jogo no lugar de prompt/confirm/alert (todas as edições) ---------- */
+function on951Dlg(p){const v=ON951.fila.then(()=>on951DlgAbre(p));ON951.fila=v.catch(()=>{});return v;}
+function on951DlgAbre(p){return new Promise(res=>{let d=null,fim=false;
+  const sai=(v)=>{if(fim)return;fim=true;try{if(d&&d.open)d.close();}catch(e){}try{if(d)d.remove();}catch(e){}
+    try{if(p.alvo&&p.alvo.isConnected&&typeof p.alvo.focus==='function')p.alvo.focus({preventScroll:true});}catch(e){}res(v);};
+  try{on951Css();try{if(typeof ct881Css==='function')ct881Css();}catch(e){}
+    try{if(document.pointerLockElement)document.exitPointerLock();}catch(e){}
+    const velho=document.getElementById('ct881Dlg');if(velho){try{velho.close();}catch(e){}try{velho.remove();}catch(e){}}
+    d=document.createElement('dialog');d.id='ct881Dlg';d.className='ct881dlg on951dlg';d.setAttribute('translate','no');d.dataset.on951=p.tipo;
+    const msg=document.createElement('p');msg.className='ct881msg';msg.textContent=p.msg;d.appendChild(msg);
+    let inp=null,max=null;
+    if(p.tipo==='prompt'){const mm=/\((?:de|of)\s+(\d+)\)/i.exec(p.msg);if(mm)max=+mm[1];else if(/%/.test(p.msg))max=100;
+      const linha=document.createElement('div');linha.className='ct881num';inp=document.createElement('input');inp.className='on951val';inp.type='text';inp.inputMode='numeric';inp.autocomplete='off';inp.value=p.def==null?'':String(p.def);
+      inp.setAttribute('aria-label',p.msg);
+      const num=()=>{const n=Math.round(+String(inp.value).replace(',','.'));return Number.isFinite(n)?n:0;};
+      const poe=(n)=>{n=Math.max(0,n);if(max!=null)n=Math.min(max,n);inp.value=String(n);};
+      for(const dl of [-100,-10,-1,null,1,10,100]){if(dl===null){linha.appendChild(inp);if(max!=null){const m=document.createElement('span');m.className='on951max';m.textContent='/ '+max;linha.appendChild(m);}continue;}
+        const bt=document.createElement('button');bt.type='button';bt.textContent=(dl>0?'+':'−')+Math.abs(dl);bt.addEventListener('click',()=>poe(num()+dl));linha.appendChild(bt);}
+      d.appendChild(linha);}
+    const bts=document.createElement('div');bts.className='ct881bts';
+    const ok=document.createElement('button');ok.type='button';ok.className='ct881ok';ok.textContent=p.tipo==='confirm'?on951T('Sim','Yes','Sí'):'OK';
+    const no=document.createElement('button');no.type='button';no.className='ct881no';no.textContent=on951T('Cancelar','Cancel','Cancelar');
+    bts.appendChild(ok);if(p.tipo!=='alert')bts.appendChild(no);d.appendChild(bts);
+    const okV=()=>{ON951.stats.dialogosOk++;sai(p.tipo==='confirm'?true:(p.tipo==='prompt'?String(inp.value).trim():undefined));};
+    const noV=()=>sai(p.tipo==='confirm'?false:(p.tipo==='prompt'?null:undefined));
+    ok.addEventListener('click',ev=>{ev.stopPropagation();okV();});no.addEventListener('click',ev=>{ev.stopPropagation();noV();});
+    d.addEventListener('cancel',ev=>{ev.preventDefault();noV();});
+    d.addEventListener('close',()=>{if(!fim)noV();});
+    d.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter'&&inp&&ev.target===inp){ev.preventDefault();okV();}else if(ev.key==='Escape'){ev.preventDefault();noV();}});
+    d.addEventListener('keyup',ev=>ev.stopPropagation());
+    (document.body||document.documentElement).appendChild(d);
+    if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','');
+    setTimeout(()=>{try{const f=inp||(p.tipo==='confirm'?no:ok);f.focus({preventScroll:true});if(inp)inp.select();}catch(e){}},0);
+  }catch(e){on951Erro('janela',e);sai(p.tipo==='confirm'?false:(p.tipo==='prompt'?null:undefined));}});}
+/* a passada que lê a pergunta (sem abrir a caixa do sistema) e a repetição com a resposta — o mesmo jeito da v881 */
+function on951Sonda(executa,alvo){let pedido=null;const c0=window.confirm,p0=window.prompt,a0=window.alert;
+  window.confirm=function(m){if(!pedido)pedido={tipo:'confirm',msg:String(m==null?'':m)};return false;};
+  window.prompt=function(m,d){if(!pedido)pedido={tipo:'prompt',msg:String(m==null?'':m),def:d==null?'':String(d)};return null;};
+  window.alert=function(m){if(!pedido)pedido={tipo:'alert',msg:String(m==null?'':m)};};
+  ON951.repetindo++;let r;try{r=executa();}finally{window.confirm=c0;window.prompt=p0;window.alert=a0;ON951.repetindo--;}
+  if(pedido){ON951.stats.dialogos++;if(pedido.tipo==='alert')ON951.stats.alertas++;pedido.alvo=alvo||null;
+    on951Dlg(pedido).then(v=>{if(pedido.tipo==='confirm'&&v===true)on951Repete(executa,true);else if(pedido.tipo==='prompt'&&typeof v==='string')on951Repete(executa,v);});}
+  return r;}
+function on951Repete(executa,valor){const c0=window.confirm,p0=window.prompt,a0=window.alert;
+  window.confirm=function(){return valor===true;};window.prompt=function(){return typeof valor==='string'?valor:null;};
+  window.alert=function(m){on951Dlg({tipo:'alert',msg:String(m==null?'':m)});};
+  ON951.repetindo++;try{executa();ON951.stats.repeticoes++;}catch(e){on951Erro('repetir',e);}finally{window.confirm=c0;window.prompt=p0;window.alert=a0;ON951.repetindo--;}}
+/* os botões tratados (os da v881 e mais os de exportar/importar progresso e o «Aplicar» do idioma) */
+const ON951_ALVOS=['#btnExcluir','.e516-acoes > button','#progress423Export','#progress423Import','#locale428 > button'];
+function on951AlvoDe(el){try{if(!el||typeof el.closest!=='function')return null;let L=ON951_ALVOS;
+    try{if(typeof CT881!=='undefined'&&CT881&&Array.isArray(CT881.dlgAlvos))L=L.concat(CT881.dlgAlvos);}catch(e){}
+    for(const s of L){try{const a=el.closest(s);if(a)return a;}catch(e){}}return null;}catch(e){return null;}}
+function on951Confia(e){return !!(e&&(e.isTrusted||ON951.teste.confia))&&ON951.repetindo===0;}
+function on951Clique(e){try{if(!ON951.dialogos||!on951Confia(e))return;const alvo=on951AlvoDe(e.target);if(!alvo||alvo.disabled)return;
+    e.stopImmediatePropagation();e.preventDefault();on951Sonda(()=>alvo.click(),alvo);}catch(x){on951Erro('clique',x);}}
+/* importar progresso: o confirm() e os alert() estão no `change` do arquivo, depois de um `await` — confere antes e pergunta no jogo */
+function on951Mudanca(e){try{if(!ON951.dialogos||ON951.importando)return;const t=e.target;if(!t||t.tagName!=='INPUT'||t.type!=='file')return;const h=t.onchange;if(typeof h!=='function')return;
+    let src='';try{src=Function.prototype.toString.call(h);}catch(x){}if(src.indexOf('castelo-antes-da-importacao')<0)return;
+    e.stopImmediatePropagation();on951Importa(t,h,e);}catch(x){on951Erro('importar',x);}}
+async function on951Importa(input,h,ev){ON951.stats.importa++;const P=window.__progress423;const fim=()=>{try{input.remove();}catch(x){}};
+  const f=input.files&&input.files[0];if(!f){fim();return;}
+  try{if(f.size>24*1024*1024)throw new Error(on951T('Arquivo muito grande.','File is too large.'));const txt=await f.text();const d=JSON.parse(txt);if(P&&typeof P.validate==='function')P.validate(d);}
+  catch(err){await on951Dlg({tipo:'alert',msg:String(err&&err.message||err)});fim();return;}
+  const ok=await on951Dlg({tipo:'confirm',msg:on951T('Importar este progresso substituirá o progresso local das edições normal e Webmaster. Um backup do estado atual será baixado antes. Continuar?','Importing replaces the local progress of both regular and Webmaster editions. A backup of the current state will be downloaded first. Continue?')});
+  if(!ok){fim();return;}
+  const c0=window.confirm,a0=window.alert;window.confirm=function(){return true;};window.alert=function(m){on951Dlg({tipo:'alert',msg:String(m==null?'':m)});};
+  ON951.importando++;try{ON951.stats.importaOk++;await h.call(input,ev);}catch(x){on951Erro('importar original',x);}finally{window.confirm=c0;window.alert=a0;ON951.importando--;}}
+/* chamadas diretas (menu de pausa, ponte do idioma): o mesmo embrulho em volta da função */
+function on951EmbrulhaFn(obj,nome){try{const f0=obj&&obj[nome];if(typeof f0!=='function'||f0.__on951)return false;const f=function(){const s=this,a=arguments;return on951Sonda(()=>f0.apply(s,a));};f.__on951=true;obj[nome]=f;return true;}catch(e){on951Erro('embrulho '+nome,e);return false;}}
+function on951EmbrulhaP(){try{const P=window.__progress423;if(!P)return false;on951EmbrulhaFn(P,'exportFile');on951EmbrulhaFn(P,'importFile');return true;}catch(e){on951Erro('progress423',e);return false;}}
+
+/* ---------- endereços de rede que o jogo ainda pode chamar (para a política de privacidade e a CSP) ---------- */
+const ON951_ENDERECOS=[
+  {host:'www.googleapis.com',o:'Google Books (busca de livro, capa, dados por ISBN, «outras capas»)',quando:'jogador; automática só com a opção on951.capas'},
+  {host:'openlibrary.org',o:'Open Library (busca de livro e por ISBN)',quando:'jogador; automática só com a opção'},
+  {host:'covers.openlibrary.org',o:'imagens de capa (catálogo, resultados, capas gravadas) — redireciona ao archive.org',quando:'ao mostrar capas'},
+  {host:'archive.org / *.us.archive.org',o:'destino do redirecionamento das capas da Open Library (a conferir)',quando:'ao mostrar capas'},
+  {host:'books.google.com / books.googleusercontent.com',o:'imagens de capa vindas do Google Books',quando:'ao mostrar capas'},
+  {host:'qualquer https:',o:'capa ou pôster colados pelo jogador (campo URL)',quando:'ao mostrar capas'},
+  {host:'cdn.cloudflare.steamstatic.com',o:'capas dos jogos do Fliperama (link da Steam)',quando:'ao mostrar o Fliperama'},
+  {host:'pt|en|es.wikipedia.org · www.wikidata.org · upload.wikimedia.org',o:'Cinema: busca de filme e pôster',quando:'jogador'},
+  {host:'pietroabbateluiz.github.io',o:'Capítulo Vivo (iframe: frame-src; sonda HEAD na mesa: connect-src)',quando:'jogador abre o atril'},
+  {host:'idvekpmqmldkxvcpgrsr.supabase.co',o:'nuvem/social',quando:'DESLIGADA na mesa (on951.nuvem)'},
+  {host:'images.weserv.nl',o:'proxy de capas',quando:'FORA da mesa'},
+  {host:'www.googletagmanager.com',o:'GTM',quando:'só com window.MUNDO_GTM_ID (nunca definido)'}];
+
+/* ---------- instalação ---------- */
+if(ON951.on){
+  try{on951Css();}catch(e){on951Erro('css',e);}
+  if(ON951.nuvemOff){try{on951NuvemDesliga();}catch(e){on951Erro('nuvem',e);}}
+  if(ON951.mesa){
+    try{on951SemProxy();}catch(e){on951Erro('proxy',e);}
+    try{on951Capitulo();}catch(e){on951Erro('capítulo',e);}
+    try{if(typeof mesa943Opcao==='function')mesa943Opcao({id:'on951.capas',secao:'jogo',ordem:60,tipo:'chave',
+      rotulo:()=>on951T('Buscar capas de livros na internet','Look Up Book Covers Online','Buscar portadas en internet'),
+      dica:()=>on951T('Ligado, o jogo procura sozinho no Google Books e na Open Library as capas que faltam na sua Estante (no máximo uma vez por mês por livro). A busca que você pede ao cadastrar um livro funciona sempre.',
+        'When on, the game looks up missing covers for your Bookshelf on Google Books and Open Library by itself (at most once a month per book). Lookups you start yourself, like when adding a book, always work.',
+        'Activado, el juego busca solo en Google Books y Open Library las portadas que faltan en tu Biblioteca (como máximo una vez al mes por libro). La búsqueda que pides al añadir un libro funciona siempre.'),
+      le:()=>!!mesa943Le('on951.capas',false),poe:(v)=>{mesa943Grava('on951.capas',!!v);if(v)on951CapasAgora();}});}catch(e){on951Erro('opção',e);}
+  }
+  if(ON951.dialogos){
+    try{addEventListener('click',on951Clique,true);addEventListener('change',on951Mudanca,true);}catch(e){on951Erro('ouvintes',e);}
+    try{if(window.__locale428)on951EmbrulhaFn(window.__locale428,'choose');}catch(e){on951Erro('idioma',e);}
+    try{if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',on951EmbrulhaP,{once:true});else on951EmbrulhaP();}catch(e){on951Erro('progress423',e);}
+  }
+}
+window.__online951={
+  estado:function(){let cfg=null;try{cfg=typeof nuvemCfg==='function'?!!nuvemCfg():null;}catch(e){}
+    const vis=[];try{for(const s of ON951_ESCONDE){const el=document.querySelector(s);if(el&&getComputedStyle(el).display!=='none')vis.push(s);}}catch(e){}
+    let capas=null;try{capas=!!mesa943Le('on951.capas',false);}catch(e){}
+    return {on:ON951.on,mesa:ON951.mesa,nuvemOff:ON951.nuvemOff,nuvemCfg:cfg,MUNDO_NUVEM:window.MUNDO_NUVEM,dialogos:ON951.dialogos,capasAuto:capas,lingua:on951LinguaCapa(),
+      semProxy:!!ON951.s567Img0,capitulo:!!ON951.cap198Abrir0,controlesTxt:ON951.stats.controlesTxt,aindaVisiveis:vis,capSondaOk:ON951.cap.ok};},
+  stats:ON951.stats,erros:ON951.erros,enderecos:function(){return ON951_ENDERECOS.slice();},
+  dialogo:on951Dlg,sonda:on951Sonda,capasAgora:on951CapasAgora,capAviso:on951CapOff,teste:ON951.teste,
+  /* chamadas pelas TROCAS do painel da Estante, que é outro <script>: o script principal inteiro é um (function(){…})(), nada daqui é global */
+  capasAuto:on951CapasAuto,lingua:on951LinguaCapa
+};
+
 window.__build434={revision:434,family:"web",edition:"en"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
    familias:()=>SALA_FAM,famModelos:(f)=>SALA_FAM[f]?SALA_FAM[f].lista():null,
@@ -149941,7 +150183,7 @@ const diasDesde=d=>{if(!d)return 1e9;const n=(Date.parse(hoje()+'T12:00:00')-Dat
 const bate=(b,it)=>{const t1=semArtigo(b.titulo),t2=semArtigo(it&&it.titulo);if(!t1||!t2)return false;const tit=t1===t2||t2.startsWith(t1+' ')||t1.startsWith(t2+' ')||t2.startsWith(t1+':');if(!tit)return false;const a=normT(b.autor);if(!a)return t1===t2||((t1.length>=8||t1.split(' ').length>=2)&&t2.startsWith(t1+' '));const a2=normT(it.autor);const pal=a.split(' ').filter(w=>w.length>2);return !pal.length||pal.some(w=>a2.includes(w));};
 async function procurar(b){const t=String(b.titulo||'').replace(/"/g,'').trim(),a=String(b.autor||'').replace(/"/g,'').trim();if(!t)return '';
   const tenta=async(p)=>{try{const L=await p;for(const it of L)if(it&&it.capa&&bate(b,it))return it.capa;}catch(e){if(e&&e.status===429)throw e;}return '';};
-  let capa=await tenta(API.google('intitle:"'+t+'"'+(a?'+inauthor:"'+a+'"':''),'pt',8));
+  let capa=await tenta(API.google('intitle:"'+t+'"'+(a?'+inauthor:"'+a+'"':''),(window.__online951&&typeof window.__online951.lingua==='function'?window.__online951.lingua():'pt'),8));
   if(!capa&&a)capa=await tenta(API.google('intitle:"'+t+'"+inauthor:"'+a+'"',null,8));
   if(!capa)capa=await tenta(API.openlib(t,a,8));
   if(!capa&&!a)capa=await tenta(API.google('intitle:"'+t+'"',null,8));
@@ -149963,7 +150205,7 @@ try{const inp=$('fCapa');if(inp&&!window.VISITA){const bt=document.createElement
     (inp.closest('label')||inp.parentElement).appendChild(bt);
     bt.addEventListener('click',async(ev)=>{ev.preventDefault();ev.stopPropagation();const seed={titulo:$('fTitulo').value.trim(),autor:$('fAutor').value.trim()};if(!seed.titulo){toast(T('Preencha o título antes.','Fill in the title first.','Rellene el título antes.'));return;}bt.disabled=true;const txt=bt.textContent;bt.textContent='…';try{const capa=await procurar(seed);if(capa){inp.value=capa;try{previewCapa();}catch(e){}toast(T('Capa encontrada — confira a imagem e grave o livro.','Cover found — check the image and save the book.','Portada encontrada: compruébala y guarda.'));}else toast(T('Nenhuma capa encontrada nos catálogos — cole a URL de uma imagem.','No cover found in the catalogs — paste an image URL.','No se encontró portada: pega una URL.'));}catch(e){toast(T('A consulta não respondeu.','The lookup did not respond.','La consulta no respondió.'));}finally{bt.disabled=false;bt.textContent=txt;}});}}catch(e){console.warn('v518 editor',e);}
 // ---- ao abrir: procura, em segundo plano, as capas que faltam (uma vez por mês por livro)
-try{if(!window.VISITA&&navigator.onLine!==false)setTimeout(()=>{try{const n=enfileirar(false);if(n)drenar(false);}catch(e){}},5000);}catch(e){}
+try{if(!window.VISITA&&navigator.onLine!==false)setTimeout(()=>{try{if(window.__online951&&typeof window.__online951.capasAuto==='function'&&!window.__online951.capasAuto())return;const n=enfileirar(false);if(n)drenar(false);}catch(e){}},5000);}catch(e){}
 })();}catch(e){console.warn('v518',e);}
 
 
