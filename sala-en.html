@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v934</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v935</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -144216,6 +144216,746 @@ window.__pessoas934={get estado(){return PE934.on?(PE934.ativo?PE934.estado:'des
   /* depuração e prévias: monta o modelo de um tipo agora, de uma vez (sem precisar da sala) */
   monta(t){const D=PE934_TIPOS[t];if(!D)return 'tipo?';if(PE934.M[t])return 'já';const f0=fat8Fim;fat8Fim=Infinity;try{const it=D.gera();let r;do{r=it.next();}while(!r.done);const M=r.value;M.caixa=M.caixa||pe934CaixaM(M);PE934.M[t]=M;
       return {triFino:M.triFino,triGrosso:M.triGrosso,ms:M.ms,caixa:M.caixa,partes:M.partes.map(p=>p.k+':'+pe934Tri(p.fino)+'/'+pe934Tri(p.grosso)).join(' ')};}catch(e){return 'erro '+(e&&e.stack||e).toString().slice(0,600);}finally{fat8Fim=f0;}}};
+
+/* ===================== v935 · AS ESTÁTUAS DOS CLÁSSICOS, O LEITOR DE BRONZE E O MANEQUIM DA COSTURA VIRAM ESCULPIDOS (bloco `PE935`) =====================
+   Pedido do Luiz (30/11, «vamos zerar tudo»): as figuras de gente ainda montadas com primitivas. COMO ERA / AGORA de cada uma: seções 10 a 12.
+   · ESTÁTUAS DOS CLÁSSICOS (`sl675Aplicar`, kit «v675 · estátuas», 6 no salão ampliado): A Poesia (lira), A História (rolo), A Música (flauta),
+     A Tragédia e A Comédia (máscara) e A Sabedoria (livro e coruja) — musas de mármore com peplo de pregas, sobredobra presa por cinto, manto
+     pelas costas, rosto de verdade (testa e nariz em linha, olhos amendoados, lábios), cabelo ondulado repartido com coque e diadema, braços
+     e mãos com dedos; os atributos de hoje nos materiais de hoje (lira e flauta de ouro, rolo de pergaminho, olhos da máscara e da coruja no
+     mármore verde). O pedestal verde, a placa e o cordão de veludo ficam.
+   · LEITOR DE BRONZE (`m172Leitor`, Minha Sala, modelo `leitor` das famílias `escultura`/`escultura2`): o estudioso sentado no banco, de
+     manto com o capuz caído nos ombros, a cabeça inclinada para o livro aberto no colo — rosto, cabelo, mãos com dedos, pregas do manto, pés.
+     O MESMO material de bronze (o que o editor pinta); a base de mármore e a plaquinha ficam.
+   · MANEQUIM DA COSTURA (`m165Costura`, Minha Sala, modelo `costura` do ateliê): o manequim de costureira — busto de linho com as costuras
+     dos panos, a tampa do pescoço e o pomo de latão, a saia azul alinhavada (aberta na frente, como hoje) com pregas, cinto dourado, a haste
+     torneada e o tripé de madeira. Os MESMOS materiais (madeira, linho, azul, miúdos). A máquina, a cadeira e o cesto ficam.
+   Método e regras: os do BI923/CR921 (campo de distância em fatias do `fat8Go`, peças novas como filhas dos mesmos grupos, velhas vazias ou
+   separadas do kit por caixa e cor de vértice, FINO para no máximo 2 grandes na tela, sem corte por frustum, sem luz nova, `noCam`, raio vazio
+   — na Minha Sala as peças novas só respondem ao raio com o editor de decoração aberto, para a peça continuar clicável —, `papelKeepGeo`,
+   fora das fusões do Leve). As peças da Minha Sala são achadas pela ASSINATURA da geometria (o modelo de hoje é montado uma vez fora da cena
+   e comparado vértice a vértice), por isso valem também para as cópias levadas a outras salas pelo editor.
+   Chaves: `?pessoas935=0` (tudo como era), `?pessoas935estatua=0`, `?pessoas935leitor=0`, `?pessoas935manequim=0`.
+   Gancho `window.__pessoas935`: `estado`, `stats`, `erros`, `desliga()`, `liga()`, `pausa(v)`, `fotos(sala)`, `passo(dt)`, `info()`, `medidas()`. */
+const PE935_Q=(()=>{try{return location.search+location.hash;}catch(e){return '';}})();
+const PE935={on:!/[?&#]pessoas935=0/i.test(PE935_Q),
+  conj:{estatua:!/[?&#]pessoas935estatua=0/i.test(PE935_Q),leitor:!/[?&#]pessoas935leitor=0/i.test(PE935_Q),manequim:!/[?&#]pessoas935manequim=0/i.test(PE935_Q)},
+  ativo:true,pausado:false,estado:'espera',erros:[],job:null,M:{},falhou:{},regs:[],porChave:new Map(),ultSc:null,ultN:-1,ultQ:0,ult:null,
+  PX_FINO:110,PX_GROSSO:90,MAX_FINOS:2,
+  stats:{quadros:0,cpuMs:0,fatias:0,maiorFatiaMs:0,ondeMaior:null,relogioMs:0,montagens:{},tipos:{},fusoesDesfeitas:0}};
+for(const t of ['estatua','leitor','manequim'])PE935.stats.tipos[t]={registrados:0,trocados:0,destrocados:0};
+/* ---------------- 1) utilidades (cópia própria do bloco: o PE935 não depende de outro bloco) ---------------- */
+function pe935Erro(k,e){try{if(PE935.erros.length<60)PE935.erros.push(k+': '+String(e&&e.message||e).slice(0,300));console.warn('v935 figuras',k,e);}catch(x){}}
+const pe935Tri=g=>{if(!g||!g.attributes||!g.attributes.position)return 0;if(g.drawRange&&g.drawRange.count===0)return 0;return (g.index?g.index.count:g.attributes.position.count)/3;};
+const PE935_VAZIA=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(3),3));g.setDrawRange(0,0);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),0.01);g.boundingBox=new THREE.Box3(new THREE.Vector3(),new THREE.Vector3());g.userData.pe935vazia=true;return g;})();
+/* cor de hoje de um material (Color sem conversão = o valor linear que o jogo desenha) e cor sRGB → linear (as cores por vértice da v309) */
+const pe935Hex=h=>[((h>>16)&255)/255,((h>>8)&255)/255,(h&255)/255];
+const pe935Hex22=h=>[Math.pow(((h>>16)&255)/255,2.2),Math.pow(((h>>8)&255)/255,2.2),Math.pow((h&255)/255,2.2)];
+const pe935N=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l];};
+const pe935X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function pe935H(){const BI=window.__bichos622,H=BI&&BI.h;if(!H||typeof H.malha!=='function'||typeof cp579Rede!=='function')throw Error('escultor da v622 ausente');if(typeof mo907Junta!=='function'||typeof mo907Agrupa!=='function'||typeof mo907Espelha!=='function')throw Error('funções do MO907 ausentes');return H;}
+/* campo só calculado perto da caixa B (fora devolve a distância à caixa, nunca maior que a verdadeira) */
+function pe935LimCx(f,B,m){m=m||0.04;return (x,y,z)=>{const d=Math.max(B[0]-x,x-B[3],B[1]-y,y-B[4],B[2]-z,z-B[5]);return d>m?d:f(x,y,z);};}
+/* elipsoide orientado (eixos u, v; w = u × v; raios r) */
+function pe935EllO(c,u,v,r){const l=Math.hypot(...u);u=u.map(q=>q/l);let d=u[0]*v[0]+u[1]*v[1]+u[2]*v[2];v=[v[0]-d*u[0],v[1]-d*u[1],v[2]-d*u[2]];const lv=Math.hypot(...v);v=v.map(q=>q/lv);
+  const w=pe935X(u,v);const rm=Math.min(...r);
+  return (x,y,z)=>{const px=x-c[0],py=y-c[1],pz=z-c[2];const a=(px*u[0]+py*u[1]+pz*u[2])/r[0],b=(px*v[0]+py*v[1]+pz*v[2])/r[1],e=(px*w[0]+py*w[1]+pz*w[2])/r[2];
+    const k0=Math.sqrt(a*a+b*b+e*e);const k1=Math.sqrt(a*a/(r[0]*r[0])+b*b/(r[1]*r[1])+e*e/(r[2]*r[2]));return k1>1e-12?k0*(k0-1)/k1:-rm;};}
+/* toro de eixo qualquer */
+function pe935AnelO(c,ax,R,r){const a=pe935N(ax);return (x,y,z)=>{const px=x-c[0],py=y-c[1],pz=z-c[2];const w=px*a[0]+py*a[1]+pz*a[2];const qx=px-w*a[0],qy=py-w*a[1],qz=pz-w*a[2];return Math.hypot(Math.hypot(qx,qy,qz)-R,w)-r;};}
+/* cilindro de topo reto (Inigo Quilez) */
+function pe935Cil(a,b,r){const bx=b[0]-a[0],by=b[1]-a[1],bz=b[2]-a[2];const bb=bx*bx+by*by+bz*bz;
+  return (x,y,z)=>{const px=x-a[0],py=y-a[1],pz=z-a[2];const pb=px*bx+py*by+pz*bz;const qx=px*bb-bx*pb,qy=py*bb-by*pb,qz=pz*bb-bz*pb;const X=Math.hypot(qx,qy,qz)-r*bb;const Y=Math.abs(pb-bb*0.5)-bb*0.5;
+    const x2=X*X,y2=Y*Y*bb;const d=Math.max(X,Y)<0?-Math.min(x2,y2):((X>0?x2:0)+(Y>0?y2:0));return Math.sign(d)*Math.sqrt(Math.abs(d))/bb;};}
+/* campo levado por uma matriz: f é o campo no espaço local da peça; Mi = inversa da colocação (espaço do pai → local) */
+function pe935Leva(f,M4){const e=new THREE.Matrix4().copy(M4).invert().elements;const s=Math.cbrt(Math.abs(new THREE.Matrix4().copy(M4).determinant()))||1;
+  return (x,y,z)=>f(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14])*s;}
+/* tira que pende de T por L metros (pano desfeito em fiapos) e tira da barra presa no cilindro (copiadas do FT911, sufixo 935) */
+function pe935TiraPende(T,L,w0,t0,a,cv){const ca=Math.cos(a),sa=Math.sin(a);
+  return (x,y,z)=>{if(y>T[1]+0.04||y<T[1]-L-0.04)return Math.max(y-T[1],T[1]-L-y);const s=Math.max(0,Math.min(1,(T[1]-y)/L));
+    const px=x-(T[0]+cv[0]*s*s),pz=z-(T[2]+cv[1]*s*s);const qa=ca*px-sa*pz,qn=sa*px+ca*pz;const w=w0*Math.pow(1-s,0.85)+0.001,t=t0*(1-0.5*s);
+    const ex=Math.abs(qa)-w,ey=Math.abs(qn)-t;return Math.max(Math.hypot(Math.max(ex,0),Math.max(ey,0))+Math.min(Math.max(ex,ey),0),y-T[1],T[1]-L-y);};}
+function pe935TiraBarra(o){const th=o.th,yT=o.yT,yB=o.yB,L=yT-yB,R0=o.R0,R1=o.R1,w0=o.w0,t0=o.t0,cur=o.cur,fa=o.fase,tor=o.tor,cz=o.cz||0;
+  return (x,y,z)=>{if(y>yT+0.05||y<yB-0.05)return Math.max(y-yT,yB-y);const zz=z-cz;const rp=Math.hypot(x,zz),tp=Math.atan2(x,zz);const s=Math.max(0,Math.min(1,(yT-y)/L));
+    let dt=tp-th;dt-=Math.round(dt/6.283185)*6.283185;const R=R0+(R1-R0)*s*s;const uc=cur*Math.sin(s*2.4+fa)*s;
+    const qt=rp*dt-uc,qr=rp-R;const a=tor*s,ca=Math.cos(a),sa=Math.sin(a);const q1=ca*qt+sa*qr,q2=-sa*qt+ca*qr;
+    const w=w0*Math.pow(1-s,0.9)+0.0012,t=t0*(0.3+0.7*cp579S(0,0.14,s))*(1-0.5*s);const ex=Math.abs(q1)-w,ey=Math.abs(q2)-t;
+    return Math.max(Math.hypot(Math.max(ex,0),Math.max(ey,0))+Math.min(Math.max(ex,ey),0),y-yT,yB-y);};}
+/* primitivas «fixas»: as criadas dentro de um campo (a cada ponto) passam a ser criadas uma vez só (copiado do IN918) */
+function pe935Fixo(H,fab){const cache=[];let i=0;const W=f=>function(){const k=i++;return cache[k]||(cache[k]=f.apply(null,arguments));};
+  const P={Esf:W((c,r)=>(x,y,z)=>Math.hypot(x-c[0],y-c[1],z-c[2])-r),Cone:W(H.Cone),Ell:W(H.Ell),Cad:W(H.Cad),Esp:H.Esp};const g=fab(P);return (x,y,z)=>{i=0;return g(x,y,z);};}
+/* olho assentado: o ponto desce pelo gradiente até a superfície */
+function pe935Assenta(f,p,r,frac){let x=p[0],y=p[1],z=p[2];const e=1e-4;let n=[0,0,1];
+  for(let i=0;i<14;i++){const d=f(x,y,z);const gx=(f(x+e,y,z)-f(x-e,y,z))/(2*e),gy=(f(x,y+e,z)-f(x,y-e,z))/(2*e),gz=(f(x,y,z+e)-f(x,y,z-e))/(2*e);const l=Math.hypot(gx,gy,gz)||1;n=[gx/l,gy/l,gz/l];x-=n[0]*d;y-=n[1]*d;z-=n[2]*d;if(Math.abs(d)<1e-5)break;}
+  const k=frac===undefined?0.42:frac;return {c:[x-n[0]*r*k,y-n[1]*r*k,z-n[2]*r*k],n};}
+/* cor com sombra de cantinho (pelo próprio campo) e leve ruído */
+function pe935CorAO(H,campo,cor,eA,k0,ruido){return (x,y,z,nx,ny,nz)=>{const c=cor(x,y,z,nx,ny,nz);const o=H.cl(campo(x+nx*eA,y+ny*eA,z+nz*eA)/eA,0,1);const r=ruido?(1-ruido/2+ruido*(0.5+0.5*H.ruido(x*41+1.3,y*41,z*41+2.9))):1;const k=(k0+(1-k0)*o)*r;return [c[0]*k,c[1]*k,c[2]*k];};}
+function pe935JuntaSimples(L){const T=THREE;L=L.filter(g=>g&&g.attributes&&g.attributes.position&&g.attributes.position.count);let nv=0,ni=0;const at=['position','normal'].concat(L.every(g=>g.attributes.uv)?['uv']:[]).concat(L.every(g=>g.attributes.color)?['color']:[]);
+  for(const g of L){if(!g.attributes.normal)g.computeVertexNormals();nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count;}const A={};for(const n of at)A[n]=new Float32Array(nv*(n==='uv'?2:3));
+  const I=new (nv>65535?Uint32Array:Uint16Array)(ni);let ov=0,oi=0;
+  for(const g of L){const k=g.attributes.position.count;for(const n of at)A[n].set(g.attributes[n].array.subarray(0,k*(n==='uv'?2:3)),ov*(n==='uv'?2:3));if(g.index){const ix=g.index.array;for(let j=0;j<g.index.count;j++)I[oi+j]=ix[j]+ov;oi+=g.index.count;}else{for(let j=0;j<k;j++)I[oi+j]=j+ov;oi+=k;}ov+=k;}
+  const out=new T.BufferGeometry();for(const n of at)out.setAttribute(n,new T.BufferAttribute(A[n],n==='uv'?2:3));out.setIndex(new T.BufferAttribute(I,1));out.computeBoundingSphere();out.computeBoundingBox();return out;}
+function pe935Pinta(g,cor){const P=g.attributes.position,n=P.count,c=new Float32Array(n*3);for(let i=0;i<n;i++){const q=typeof cor==='function'?cor(P.getX(i),P.getY(i),P.getZ(i)):cor;c[i*3]=q[0];c[i*3+1]=q[1];c[i*3+2]=q[2];}g.setAttribute('color',new THREE.BufferAttribute(c,3));if(g.attributes.uv)g.deleteAttribute('uv');return g;}
+/* globo (olho, conta, gema): esfera achatada e girada, com cor */
+function pe935Globo(c,r,n,seg,cor,giro){const T=THREE;const g=new T.SphereGeometry(1,seg,Math.max(4,Math.round(seg*0.7)));g.deleteAttribute('uv');g.scale(r[0],r[1],r[2]);if(giro)g.rotateZ(giro);
+  const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(...pe935N(n||[0,0,1])));g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(c[0],c[1],c[2]),q,new T.Vector3(1,1,1)));return pe935Pinta(g,cor);}
+function pe935CorMedia(g){const c=g&&g.attributes.color;if(!c)return null;const A=c.array;let s=[0,0,0];for(let i=0;i<A.length;i+=3){s[0]+=A[i];s[1]+=A[i+1];s[2]+=A[i+2];}const n=A.length/3||1;return s.map(v=>+(v/n).toFixed(3));}
+/* tubo liso (Catmull-Rom, transporte paralelo, tampas), com cor por posição ao longo (0..1) */
+function pe935TuboLiso(pts,rs,lados,porSeg,cor){const T=THREE;const P=[],N=[],C=[],I=[];const n=pts.length;const Q=[],R=[];
+  const cr=(a,b,c,d,t)=>{const t2=t*t,t3=t2*t;return 0.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);};
+  for(let i=0;i+1<n;i++){const a=pts[Math.max(0,i-1)],b=pts[i],c=pts[i+1],d=pts[Math.min(n-1,i+2)];for(let k=0;k<porSeg;k++){const t=k/porSeg;Q.push([0,1,2].map(e=>cr(a[e],b[e],c[e],d[e],t)));R.push(rs[i]+(rs[i+1]-rs[i])*t);}}
+  Q.push(pts[n-1].slice());R.push(rs[n-1]);const m=Q.length;
+  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+  let tp=pe935N(sub(Q[1],Q[0]));let u=Math.abs(tp[1])<0.9?[0,1,0]:[1,0,0];let b=pe935N(pe935X(tp,u));u=pe935X(b,tp);const F=[];
+  for(let i=0;i<m;i++){const t=pe935N(i===0?sub(Q[1],Q[0]):(i===m-1?sub(Q[m-1],Q[m-2]):sub(Q[i+1],Q[i-1])));const bb=pe935N(pe935X(t,u));u=pe935N(pe935X(bb,t));F.push({t,u,b:bb});}
+  for(let i=0;i<m;i++){const f=F[i],c=cor(i/(m-1));for(let k=0;k<lados;k++){const a=k/lados*Math.PI*2;const d=[f.u[0]*Math.cos(a)+f.b[0]*Math.sin(a),f.u[1]*Math.cos(a)+f.b[1]*Math.sin(a),f.u[2]*Math.cos(a)+f.b[2]*Math.sin(a)];
+      P.push(Q[i][0]+d[0]*R[i],Q[i][1]+d[1]*R[i],Q[i][2]+d[2]*R[i]);N.push(d[0],d[1],d[2]);C.push(c[0],c[1],c[2]);}}
+  for(let i=0;i+1<m;i++){const a=i*lados,b2=(i+1)*lados;for(let k=0;k<lados;k++){const k1=(k+1)%lados;I.push(a+k,b2+k,a+k1,a+k1,b2+k,b2+k1);}}
+  for(const [i,sg] of [[0,-1],[m-1,1]]){const t=F[i].t,c=cor(i/(m-1));const ci=P.length/3;P.push(Q[i][0]+t[0]*R[i]*sg*0.6,Q[i][1]+t[1]*R[i]*sg*0.6,Q[i][2]+t[2]*R[i]*sg*0.6);N.push(t[0]*sg,t[1]*sg,t[2]*sg);C.push(c[0],c[1],c[2]);
+    const a=i*lados;for(let k=0;k<lados;k++){const k1=(k+1)%lados;if(sg>0)I.push(a+k,a+k1,ci);else I.push(a+k1,a+k,ci);}}
+  {const p=k=>[P[k*3],P[k*3+1],P[k*3+2]];const A=p(I[0]),B=p(I[1]),Cc=p(I[2]);const fn=pe935X(sub(B,A),sub(Cc,A));const nn=[N[I[0]*3],N[I[0]*3+1],N[I[0]*3+2]];if(fn[0]*nn[0]+fn[1]*nn[1]+fn[2]*nn[2]<0)for(let i=0;i<I.length;i+=3){const t=I[i+1];I[i+1]=I[i+2];I[i+2]=t;}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);g.computeBoundingBox();g.computeBoundingSphere();return g;}
+/* pano em lâmina: superfície fn(u,v) com espessura 2t (as duas faces e as bordas), cor por face (copiado do IN918, sufixo 935) */
+function* pe935LaminaG(fn,nu,nv,t,cor,fechaU){const T=THREE;const NU=fechaU?nu:nu+1,NV=nv+1,e=1e-3;const P=[],N=[],C=[],I=[];const tf=typeof t==='function'?t:()=>t;
+  const nor=(u,v)=>{const ua=Math.max(0,u-e),ub=Math.min(1,u+e),va=Math.max(0,v-e),vb=Math.min(1,v+e);const a=fn(ua,v),b=fn(ub,v),c=fn(u,va),d=fn(u,vb);
+    const pu=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],pv=[d[0]-c[0],d[1]-c[1],d[2]-c[2]];const n=pe935N(pe935X(pu,pv));return {n,pu,pv};};
+  const G=[];for(let j=0;j<NV;j++){for(let i=0;i<NU;i++){const u=i/nu,v=j/nv;const p=fn(u,v);const q=nor(u,v);G.push({p,n:q.n,pu:q.pu,pv:q.pv,u,v});}if(performance.now()>=fat8Fim)yield 'lâmina';}
+  const add=(p,n,c)=>{P.push(p[0],p[1],p[2]);N.push(n[0],n[1],n[2]);C.push(c[0],c[1],c[2]);return P.length/3-1;};
+  const idx=[[],[]];for(const lado of [1,-1]){for(const g of G){const tt=tf(g.u,g.v);idx[lado>0?0:1].push(add([g.p[0]+g.n[0]*tt*lado,g.p[1]+g.n[1]*tt*lado,g.p[2]+g.n[2]*tt*lado],[g.n[0]*lado,g.n[1]*lado,g.n[2]*lado],cor(g.u,g.v,lado,g.p)));}if(performance.now()>=fat8Fim)yield 'lâmina';}
+  const K=(i,j)=>j*NU+(i%NU);
+  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=K(i,j),b=K(i+1,j),c=K(i+1,j+1),d=K(i,j+1);const A=idx[0],B=idx[1];I.push(A[a],A[b],A[c],A[a],A[c],A[d]);I.push(B[a],B[c],B[b],B[a],B[d],B[c]);}
+  const borda=(lista,dir)=>{const v0=[];for(const k of lista){const g=G[k];const n=pe935N(dir(g));const c=cor(g.u,g.v,1,g.p);const tt=tf(g.u,g.v);
+      v0.push([add([g.p[0]+g.n[0]*tt,g.p[1]+g.n[1]*tt,g.p[2]+g.n[2]*tt],n,c),add([g.p[0]-g.n[0]*tt,g.p[1]-g.n[1]*tt,g.p[2]-g.n[2]*tt],n,c),n]);}
+    for(let k=0;k+1<v0.length;k++){const [a,b,n]=v0[k],[c,d]=v0[k+1];const pa=[P[a*3],P[a*3+1],P[a*3+2]],pb=[P[b*3],P[b*3+1],P[b*3+2]],pc=[P[c*3],P[c*3+1],P[c*3+2]];
+      const fn2=pe935X([pb[0]-pa[0],pb[1]-pa[1],pb[2]-pa[2]],[pc[0]-pa[0],pc[1]-pa[1],pc[2]-pa[2]]);if(fn2[0]*n[0]+fn2[1]*n[1]+fn2[2]*n[2]>=0)I.push(a,b,c,b,d,c);else I.push(a,c,b,b,c,d);}};
+  const L0=[],L1=[],R0=[],R1=[];for(let i=0;i<=nu;i++){L0.push(K(i,0));L1.push(K(i,nv));}for(let j=0;j<NV;j++){R0.push(j*NU);R1.push(j*NU+nu);}
+  borda(L0,g=>[-g.pv[0],-g.pv[1],-g.pv[2]]);borda(L1,g=>g.pv);if(!fechaU){borda(R0,g=>[-g.pu[0],-g.pu[1],-g.pu[2]]);borda(R1,g=>g.pu);}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(new Float32Array(P),3));geo.setAttribute('normal',new T.BufferAttribute(new Float32Array(N),3));
+  geo.setAttribute('color',new T.BufferAttribute(new Float32Array(C),3));geo.setIndex(new T.BufferAttribute(P.length/3>65535?new Uint32Array(I):new Uint16Array(I),1));geo.computeBoundingSphere();geo.computeBoundingBox();return geo;}
+function pe935LaminaSync(fn,nu,nv,t,cor,fechaU){const it=pe935LaminaG(fn,nu,nv,t,cor,fechaU);const f0=fat8Fim;fat8Fim=Infinity;try{let r;do{r=it.next();}while(!r.done);return r.value;}finally{fat8Fim=f0;}}
+
+/* ---------------- 2) uma peça: malha fina (escultor da v622, em fatias) e a grossa (mo907Agrupa); espelho e matriz opcionais ---------------- */
+function pe935NovoM(){return {partes:[],passos:{},cores:{},triFino:0,triGrosso:0,mats:{},caixa:null};}
+function pe935Registra(M,o,g,gg){const base={k:o.k||o.nome,mat:o.mat,fino:g,grosso:gg,ordem:o.ordem,sombra:o.sombra};const out=[];
+  for(const pv of [].concat(o.pivo)){if(pv.charAt(0)==='~'){out.push(Object.assign({},base,{pivo:pv.slice(1),fino:mo907Espelha(g),grosso:mo907Espelha(gg),esp:true}));}else out.push(Object.assign({},base,{pivo:pv}));}
+  for(const p of out){M.partes.push(p);M.triFino+=pe935Tri(p.fino);M.triGrosso+=pe935Tri(p.grosso);}M.cores[o.nome]=pe935CorMedia(g);return out;}
+function* pe935PecaG(H,M,o){const t=performance.now();const g0=yield* fat8Call(H.malha,['v935 '+o.nome,o.f,o.B,o.h,null]);let g=g0;
+  if(o.cor&&!g.attributes.color){const P=g.attributes.position.array,N=g.attributes.normal.array,n=P.length/3,C=new Float32Array(n*3);
+    for(let i=0;i<n;i++){const c=o.cor(P[i*3],P[i*3+1],P[i*3+2],N[i*3],N[i*3+1],N[i*3+2]);C[i*3]=c[0];C[i*3+1]=c[1];C[i*3+2]=c[2];if((i&31)===31&&performance.now()>=fat8Fim)yield 'cor '+o.nome;}
+    g.setAttribute('color',new THREE.BufferAttribute(C,3));}
+  M.passos['esc '+o.nome]=Math.round(performance.now()-t);yield o.nome;
+  let gg;if(o.hG){/* grossa malhada à parte (campo sem os detalhes finos que a agrupada esburacaria) */gg=yield* fat8Call(H.malha,['v935 '+o.nome+' grossa',o.fG||o.f,o.B,o.hG,null]);
+    if(o.cor&&!gg.attributes.color){gg=gg.clone();const P=gg.attributes.position.array,N=gg.attributes.normal.array,n=P.length/3,C=new Float32Array(n*3);for(let i=0;i<n;i++){const c=o.cor(P[i*3],P[i*3+1],P[i*3+2],N[i*3],N[i*3+1],N[i*3+2]);C[i*3]=c[0];C[i*3+1]=c[1];C[i*3+2]=c[2];if((i&31)===31&&performance.now()>=fat8Fim)yield 'cor grossa '+o.nome;}gg.setAttribute('color',new THREE.BufferAttribute(C,3));}}
+  else gg=yield* mo907Agrupa(g,o.cel||(o.fina?Math.min(o.h*3.4,o.fina):o.h*3.4));yield o.nome+' grossa';
+  if(o.M){g=g.clone();g.applyMatrix4(o.M);gg=gg.clone();gg.applyMatrix4(o.M);if(o.M.determinant()<0){for(const q of [g,gg]){const ix=q.index.array;for(let i=0;i<ix.length;i+=3){const s=ix[i+1];ix[i+1]=ix[i+2];ix[i+2]=s;}}}g.computeBoundingSphere();gg.computeBoundingSphere();}
+  return pe935Registra(M,o,g,gg);}
+function* pe935PecaLamina(M,o){const t=performance.now();let g=yield* pe935LaminaG(o.fn,o.res[0],o.res[1],o.t,o.cor,o.fechaU);yield o.nome;let gg=yield* pe935LaminaG(o.fn,o.resG[0],o.resG[1],o.t,o.cor,o.fechaU);yield o.nome+' grossa';
+  if(o.M){g.applyMatrix4(o.M);gg.applyMatrix4(o.M);}M.passos['lam '+o.nome]=Math.round(performance.now()-t);return pe935Registra(M,o,g,gg);}
+function* pe935PecaPronta(M,o){yield o.nome;let g=o.fino,gg=o.grosso;if(o.M){g=g.clone();g.applyMatrix4(o.M);gg=gg===o.fino?g:gg.clone();if(gg!==g)gg.applyMatrix4(o.M);}return pe935Registra(M,o,g,gg);}
+function pe935Mat(nome,op){const m=new THREE.MeshStandardMaterial(Object.assign({color:0xffffff,vertexColors:true,roughness:0.6,metalness:0},op||{}));m.name='v935 '+nome;return m;}
+function pe935CaixaM(M,filtro){const b=new THREE.Box3();for(const p of M.partes){if(filtro&&!filtro(p))continue;p.fino.computeBoundingBox();b.union(p.fino.boundingBox);}return b.isEmpty()?null:[b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z].map(v=>+v.toFixed(3));}
+
+/* ---------------- 3) fusões do Leve, esconder guardando o que o jogo quer, separar figuras fundidas nos kits ---------------- */
+function pe935Cena(o){let s=o;while(s&&s.parent)s=s.parent;return s&&s.isScene?s:null;}
+function pe935Dentro(o,sc){for(let p=o;p;p=p.parent)if(p===sc)return true;return false;}
+/* desfaz os grupos de fusão (comum e rígida da v227) que pegaram estes objetos e tira-os das filas; marca-os para a fusão não os pegar de novo */
+function pe935SoltaFusao(objs){let n=0;try{objs=objs.filter(Boolean);if(!objs.length)return 0;const S=new Set(objs);const cenas=new Set();for(const o of objs){const sc=pe935Cena(o);if(sc)cenas.add(sc);}
+    for(const sc of cenas){
+      if(typeof FUSAO!=='undefined'&&typeof fusaoDesfazer==='function'){const F=FUSAO.cenas.get(sc);if(F&&F.grupos){for(const gr of F.grupos.slice())if(gr.originais&&gr.originais.some(o=>S.has(o))){fusaoDesfazer(gr,F,sc);n++;}
+          if(F.fila)F.fila=F.fila.map(L=>L.filter(o=>!S.has(o))).filter(L=>L.length>=3);if(F.candidatos)F.candidatos=null,F.fase=F.fase==='observa'?'vigia':F.fase;}}
+      if(typeof F227!=='undefined'&&typeof f227Desfazer==='function'&&typeof f227Estado==='function'){const G=f227Estado(sc);if(G&&G.grupos){for(const gr of G.grupos.slice())if(gr.originais&&gr.originais.some(o=>S.has(o))){f227Desfazer(gr,G);n++;}}
+        if(G&&G.nao)for(const o of objs)G.nao.add(o);if(G&&G.fila)G.fila=G.fila.filter(it=>!it.L.some(o=>S.has(o)));}}
+    for(const o of objs){if(o.__pe935fm===undefined)o.__pe935fm=o.__fusaoMoveu;o.__fusaoMoveu=9;}
+    PE935.stats.fusoesDesfeitas=(PE935.stats.fusoesDesfeitas||0)+n;}catch(e){pe935Erro('fusão',e);}return n;}
+/* esconde guardando o que o jogo quer (o setter guarda; o getter diz «escondido»); mostra devolvendo o último estado pedido */
+function pe935Esconde(o){if(o.__pe935quer!==undefined)return;const d=Object.getOwnPropertyDescriptor(o,'visible');let v=o.visible;if(d&&d.get)v=o.__fusaoVis!==undefined?o.__fusaoVis:true;
+  o.__pe935quer=v;Object.defineProperty(o,'visible',{configurable:true,enumerable:true,get(){return false;},set(x){o.__pe935quer=!!x;}});}
+function pe935Mostra(o){if(o.__pe935quer===undefined)return;const v=o.__pe935quer;delete o.__pe935quer;delete o.visible;o.visible=v;}
+/* separa os triângulos da figura num kit (geometria indexada) por caixa e cor de vértice: o kit fica sem eles (índice novo no MESMO objeto
+   de geometria) e eles vão para uma malha velha própria (fora da cena, guardada para medir e para devolver no desliga) */
+/* registro partilhado por geometria de kit: o índice ORIGINAL e os triângulos tirados por cada figura (várias figuras no mesmo kit) */
+function pe935KitReg(g){if(!PE935.kitsReg)PE935.kitsReg=new Map();let K=PE935.kitsReg.get(g);if(!K){K={idx0:g.index,sets:new Map(),atual:g.index};PE935.kitsReg.set(g,K);}return K;}
+function pe935KitAplica(K,g){if(!K.sets.size){K.atual=K.idx0;g.setIndex(K.idx0);return;}const n=K.idx0.count/3;const fora=new Uint8Array(n);for(const L of K.sets.values())for(const t of L)fora[t]=1;const ix=K.idx0.array;const out=[];for(let t=0;t<n;t++)if(!fora[t])out.push(ix[t*3],ix[t*3+1],ix[t*3+2]);
+  const big=g.attributes.position.count>65535;K.atual=new THREE.BufferAttribute(big?new Uint32Array(out):new Uint16Array(out),1);g.setIndex(K.atual);}
+function pe935Separa(o,dentro){const g=o.geometry;if(!g||!g.index||!g.attributes.position)return null;const K=pe935KitReg(g);const P=g.attributes.position.array,C=g.attributes.color?g.attributes.color.array:null,ix=K.idx0.array,ni=K.idx0.count;
+  o.updateMatrixWorld(true);const e=o.matrixWorld.elements;const sai=[],tris=[];
+  for(let t=0;t<ni;t+=3){const a=ix[t],b=ix[t+1],c=ix[t+2];const x=(P[a*3]+P[b*3]+P[c*3])/3,y=(P[a*3+1]+P[b*3+1]+P[c*3+1])/3,z=(P[a*3+2]+P[b*3+2]+P[c*3+2])/3;
+    const wx=e[0]*x+e[4]*y+e[8]*z+e[12],wy=e[1]*x+e[5]*y+e[9]*z+e[13],wz=e[2]*x+e[6]*y+e[10]*z+e[14];
+    const r=C?(C[a*3]+C[b*3]+C[c*3])/3:1,gg=C?(C[a*3+1]+C[b*3+1]+C[c*3+1])/3:1,bb=C?(C[a*3+2]+C[b*3+2]+C[c*3+2])/3:1;
+    if(dentro(wx,wy,wz,r,gg,bb)){sai.push(a,b,c);tris.push(t/3);}}
+  if(!sai.length)return null;const big=g.attributes.position.count>65535;
+  const gv=new THREE.BufferGeometry();for(const k in g.attributes)gv.setAttribute(k,g.attributes[k]);
+  gv.setIndex(new THREE.BufferAttribute(big?new Uint32Array(sai):new Uint16Array(sai),1));{const bx=new THREE.Box3(),v=new THREE.Vector3();for(const i of sai)bx.expandByPoint(v.fromBufferAttribute(g.attributes.position,i));gv.boundingBox=bx;gv.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());}
+  const velha=new THREE.Mesh(gv,o.material);velha.name=o.name+' · figura separada (v935)';velha.visible=false;velha.matrixAutoUpdate=false;velha.matrix.copy(o.matrixWorld);velha.matrixWorld.copy(o.matrixWorld);velha.raycast=()=>{};
+  return {o,geo:g,K,tris,idx0:K.idx0,idx1:null,velha,tri:sai.length/3};}
+/* caixa (mundo) de uma lista de malhas, com as geometrias de agora */
+function pe935CaixaMundo(objs){const b=new THREE.Box3();for(const o of objs){if(!o||!o.geometry)continue;const g=o.geometry;if(g.userData&&g.userData.pe935vazia)continue;if(!g.boundingBox)g.computeBoundingBox();if(g.boundingBox.isEmpty())continue;o.updateMatrixWorld(true);b.union(g.boundingBox.clone().applyMatrix4(o.matrixWorld));}
+  return b.isEmpty()?null:[b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z].map(v=>+v.toFixed(3));}
+
+/* ---------------- 4) a troca: peças novas nos grupos animados; velhas vazias, escondidas, com geometria nova ou separadas do kit ---------------- */
+function pe935Novo(rec,pai,parte,mat,op){const m=new THREE.Mesh(parte.grosso,mat);m.name='v935 '+rec.tipo+' · '+parte.k+(parte.esp?' (espelho)':'');m.castShadow=!!(op&&op.sombra);m.receiveShadow=false;m.frustumCulled=false;m.raycast=()=>{};
+  m.userData.noCam=true;m.userData.papelKeepGeo=true;m.userData.placed=true;m.userData.pe935=rec.tipo;m.__fusaoMoveu=9;m.__p=parte;if(op&&op.ordem!==undefined)m.renderOrder=op.ordem;else if(parte.ordem!==undefined)m.renderOrder=parte.ordem;
+  pai.add(m);m.updateMatrixWorld(true);rec.troca.novos.push(m);return m;}
+function pe935Grupo(rec,pai,nome,M4){const g=new THREE.Group();g.name='v935 '+rec.tipo+' · '+nome;g.userData.noCam=true;g.userData.placed=true;g.userData.pe935=rec.tipo;if(M4){M4.decompose(g.position,g.quaternion,g.scale);}pai.add(g);g.updateMatrixWorld(true);rec.troca.grupos.push(g);return g;}
+/* geometria vazia PRÓPRIA de cada malha velha: guarda a caixa e a esfera da geometria de hoje (quem mede a peça — o editor da Minha Sala, as cópias
+   para outras salas — continua a ver o tamanho de sempre; a vazia comum punha um ponto na origem da malha) */
+function pe935VaziaDe(g0){const g=new THREE.BufferGeometry();const c=new THREE.Vector3();let bb=null,bs=null;try{if(!g0.boundingBox)g0.computeBoundingBox();if(!g0.boundingSphere)g0.computeBoundingSphere();bb=g0.boundingBox.clone();bs=g0.boundingSphere.clone();bb.getCenter(c);}catch(e){}
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([c.x,c.y,c.z]),3));g.setDrawRange(0,0);g.boundingBox=bb||new THREE.Box3(c.clone(),c.clone());g.boundingSphere=bs||new THREE.Sphere(c.clone(),0.01);g.userData.pe935vazia=true;return g;}
+function pe935Vazia(rec,o){const vz=pe935VaziaDe(o.geometry);rec.troca.vazias.push({o,geo:o.geometry,vz});o.geometry=vz;}
+function pe935Geo(rec,o,parte){rec.troca.geos.push({o,geo:o.geometry,p:parte});o.geometry=parte.grosso;}
+function pe935EscondeR(rec,o){pe935Esconde(o);rec.troca.escondidas.push(o);}
+function pe935Kit(rec,o,dentro){const s=pe935Separa(o,dentro);if(!s)return null;s.K.sets.set(rec,s.tris);pe935KitAplica(s.K,s.geo);s.idx1=s.K.atual;rec.troca.kits.push(s);return s;}
+function pe935PoePartes(rec,M,filtro){for(const p of M.partes){if(filtro&&!filtro(p))continue;const pai=rec.piv[p.pivo];if(!pai){pe935Erro(rec.tipo,'pivô ausente '+p.pivo);continue;}
+    const mat=(rec.mats&&rec.mats[p.mat])||M.mats[p.mat];if(!mat){pe935Erro(rec.tipo,'material ausente '+p.mat);continue;}pe935Novo(rec,pai,p,mat,{sombra:p.sombra});}}
+function pe935Troca(rec){if(!rec||rec.troca||rec.falhou)return !!(rec&&rec.troca);const M=PE935.M[rec.tipo];if(!M||!PE935.ativo)return false;const D=PE935_TIPOS[rec.tipo];
+  const tr={novos:[],grupos:[],geos:[],vazias:[],escondidas:[],kits:[],fino:!!rec.ultFino,papel:null,vis:false,d:1e9,px:0,mats:[]};rec.troca=tr;
+  try{pe935SoltaFusao((rec.velhas||[]).concat(rec.kitsAlvo||[]));D.troca(rec,M,tr);
+    const on=!!(typeof Q!=='undefined'&&Q.papel);for(const m of tr.novos){try{if(typeof papelUm==='function')papelUm(m,on);}catch(e){}}tr.papel=on;
+    PE935.stats.tipos[rec.tipo].trocados++;}
+  catch(e){pe935Erro('troca '+rec.tipo,e);try{pe935Destroca(rec);}catch(x){}rec.falhou=true;return false;}
+  return true;}
+function pe935Destroca(rec){const tr=rec&&rec.troca;if(!tr)return;rec.ultFino=!!tr.fino;const D=PE935_TIPOS[rec.tipo];
+  try{if(D.destroca)D.destroca(rec,tr);}catch(e){pe935Erro('destroca '+rec.tipo,e);}
+  for(const m of tr.novos){if(m.parent)m.parent.remove(m);}for(const g of tr.grupos){if(g.parent)g.parent.remove(g);}
+  for(const q of tr.geos)q.o.geometry=q.geo;for(const v of tr.vazias)v.o.geometry=v.geo;for(const o of tr.escondidas)pe935Mostra(o);
+  if(tr.kits.length){pe935SoltaFusao(tr.kits.map(s=>s.o));for(const s of tr.kits){s.K.sets.delete(rec);pe935KitAplica(s.K,s.geo);}}
+  for(const o of (rec.velhas||[]).concat(rec.kitsAlvo||[])){if(o&&o.__pe935fm!==undefined){o.__fusaoMoveu=o.__pe935fm;delete o.__pe935fm;}}
+  rec.troca=null;PE935.stats.tipos[rec.tipo].destrocados++;}
+
+/* ---------------- 5) registro das figuras de cada cena (varrida quando a cena muda ou ganha filhos) ---------------- */
+function pe935Varre(sc){const st=PE935.stats;const n=sc.children.length;if(sc===PE935.ultSc&&n===PE935.ultN&&st.quadros-PE935.ultQ<120)return;PE935.ultSc=sc;PE935.ultN=n;PE935.ultQ=st.quadros;
+  for(const t in PE935_TIPOS){if(!PE935.conj[PE935_TIPOS[t].conj])continue;let L=[];try{L=PE935_TIPOS[t].acha(sc)||[];}catch(e){pe935Erro('achar '+t,e);}
+    for(const d of L){if(!d||!d.chave||PE935.porChave.has(d.chave))continue;const rec=Object.assign({tipo:t,troca:null,falhou:false,sc},d);PE935.porChave.set(d.chave,rec);PE935.regs.push(rec);st.tipos[t].registrados++;}}}
+function pe935DaCena(sc){const L=[];if(!sc)return L;for(const r of PE935.regs){const o=r.g;if(o&&(o.parent||o.isScene)&&pe935Dentro(o,sc))L.push(r);}return L;}
+
+/* ---------------- 6) montagem dos modelos (uma vez por tipo; em fatias do fat8Go) ---------------- */
+function* pe935MontaG(quer){for(const t of Object.keys(PE935_TIPOS)){if(!quer[t]||PE935.M[t]||PE935.falhou[t])continue;const D=PE935_TIPOS[t];
+    try{const M=yield* D.gera();M.caixa=M.caixa||pe935CaixaM(M);PE935.M[t]=M;PE935.stats.montagens[t]={ms:M.ms,triFino:M.triFino,triGrosso:M.triGrosso,cores:M.cores,caixa:M.caixa,passos:M.passos};}
+    catch(e){PE935.falhou[t]=true;pe935Erro('montagem '+t,e);}yield t;}}
+function pe935Monta(quer){if(PE935.job)return;const st=PE935.stats;PE935.estado='montando';const t0=performance.now();
+  const fim=()=>{const J=PE935.job;PE935.job=null;if(J){st.fatias+=J.passos||0;const mx=Math.round((J.max||0)*10)/10;if(mx>=st.maiorFatiaMs){st.maiorFatiaMs=mx;st.ondeMaior=J.rotMax;}st.cpuMs+=Math.round(J.ms||0);}st.relogioMs=Math.round(performance.now()-t0);
+    PE935.estado=Object.keys(PE935.falhou).length?'erro':'pronto';pe935TodosTroca();};
+  const erro=e=>{PE935.job=null;PE935.estado='erro';pe935Erro('montagem',e);};
+  try{if(typeof fat8Go==='function'){const J=fat8Go(pe935MontaG(quer),{nome:'v935 figuras esculpidas',urgente:()=>{try{return pe935DaCena(ACTIVE).length>0;}catch(e){return false;}},fim,erro});if(PE935.estado==='montando')PE935.job=J;}
+    else{const it=pe935MontaG(quer);let r;do{r=it.next();}while(!r.done);fim();}}catch(e){erro(e);}}
+function pe935TodosTroca(){if(!PE935.ativo)return;for(const r of PE935.regs){if(PE935.M[r.tipo]&&!r.troca&&!r.falhou&&r.g&&pe935Cena(r.g)){try{pe935Troca(r);}catch(e){pe935Erro('troca '+r.tipo,e);}}}}
+
+/* ---------------- 7) FINO / GROSSO pelo tamanho na tela (sem corte por frustum: o frustum só escolhe os finos) ---------------- */
+const PE935_T={fr:new THREE.Frustum(),PV:new THREE.Matrix4(),esf:new THREE.Sphere(),cam:new THREE.Vector3(),c:new THREE.Vector3(),s:new THREE.Vector3()};
+function pe935Camera(){const W=PE935_T;let foco=800;try{camera.updateMatrixWorld();W.cam.setFromMatrixPosition(camera.matrixWorld);W.PV.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);W.fr.setFromProjectionMatrix(W.PV);foco=(innerHeight||800)/(2*Math.tan((camera.fov||60)*Math.PI/360));}catch(e){}return foco;}
+function pe935Centro(r,v){const D=PE935_TIPOS[r.tipo];const c=r.centro||[0,D.cy||0,0];r.g.updateMatrixWorld(false);v.set(c[0],c[1],c[2]).applyMatrix4(r.g.matrixWorld);PE935_T.s.setFromMatrixScale(r.g.matrixWorld);return Math.max(0.01,(r.raio||D.raio)*Math.abs(PE935_T.s.x));}
+function pe935AtualizaLOD(L){const W=PE935_T;const foco=pe935Camera();const cand=[];const st={n:L.length,trocados:0,finos:0,grossos:0,visiveis:0,triNovos:0,triVelhos:0,chamadas:0};const on=!!(typeof Q!=='undefined'&&Q.papel);const v=W.c;
+  for(const r of L){if(!r.troca&&PE935.M[r.tipo]&&!r.falhou)pe935Troca(r);const tr=r.troca;if(!tr)continue;st.trocados++;
+    if(tr.papel!==on){for(const m of tr.novos){try{papelUm(m,on);}catch(e){}}tr.papel=on;}
+    for(const q of tr.vazias)if(q.o.geometry!==q.vz)q.o.geometry=q.vz;   /* alguém devolveu a geometria velha: esvazia de novo */
+    for(const s of tr.kits)if(s.geo.index!==s.K.atual&&s.o.geometry===s.geo)s.geo.setIndex(s.K.atual);
+    let vis=r.g.__pe935quer!==undefined?r.g.__pe935quer!==false:r.g.visible!==false;for(let p=r.g.parent;p&&vis;p=p.parent)if(!p.visible&&!p.isScene)vis=false;
+    const raio=pe935Centro(r,v);W.esf.set(v,raio);const naTela=W.fr.intersectsSphere(W.esf);
+    const d=Math.max(0.05,v.distanceTo(W.cam));tr.d=d;tr.px=raio*foco/d;tr.vis=vis;const quer=tr.fino?tr.px>PE935.PX_GROSSO:tr.px>PE935.PX_FINO;tr.fino=false;if(quer&&vis&&naTela)cand.push(tr);}
+  cand.sort((a,b)=>a.d-b.d);for(let i=0;i<cand.length&&i<PE935.MAX_FINOS;i++)cand[i].fino=true;
+  for(const r of L){const tr=r.troca;if(!tr)continue;const nivel=tr.fino?'fino':'grosso';for(const m of tr.novos){const geo=m.__p[nivel];if(m.geometry!==geo)m.geometry=geo;}for(const q of tr.geos){const geo=q.p[nivel];if(q.o.geometry!==geo)q.o.geometry=geo;}
+    if(tr.vis){st.visiveis++;if(tr.fino)st.finos++;else st.grossos++;for(const m of tr.novos){st.triNovos+=pe935Tri(m.geometry);st.chamadas++;}for(const q of tr.geos)st.triNovos+=pe935Tri(q.o.geometry);
+      for(const q of tr.vazias)st.triVelhos+=pe935Tri(q.geo);for(const q of tr.geos)st.triVelhos+=pe935Tri(q.geo);for(const o of tr.escondidas)st.triVelhos+=pe935Tri(o.geometry);for(const s of tr.kits)st.triVelhos+=s.tri;}}
+  st.triAMais=st.triNovos-st.triVelhos;return st;}
+
+/* ---------------- 8) a cada quadro; pausa (congela as poses das figuras velhas e novas — também com o bloco desligado) ---------------- */
+function pe935Quadro(dt){if(!PE935.on)return;const st=PE935.stats;st.quadros++;const sc=ACTIVE;if(!sc)return;pe935Varre(sc);const L=pe935DaCena(sc);if(!L.length)return;
+  const falta={};let algum=false;for(const r of L){if(!PE935.M[r.tipo]&&!PE935.falhou[r.tipo]){falta[r.tipo]=true;algum=true;}}
+  if(algum&&!PE935.job)pe935Monta(falta);
+  if(PE935.pausado)pe935Congela(L);
+  for(const r of L){const D=PE935_TIPOS[r.tipo];if(D.sempre){try{D.sempre(r,dt);}catch(e){pe935Erro('sempre '+r.tipo,e);}}}
+  if(!PE935.ativo)return;
+  try{PE935.ult=pe935AtualizaLOD(L);}catch(e){pe935Erro('quadro',e);}
+  for(const r of L){if(!r.troca)continue;const D=PE935_TIPOS[r.tipo];if(D.quadro){try{D.quadro(r,dt);}catch(e){pe935Erro('quadro '+r.tipo,e);}}}}
+/* a pausa congela posição, giro, escala (e a escala dos pivôs que piscam) — não mexe no que o bloco escondeu */
+function pe935Congela(L){const guarda=o=>{if(!o.__pe935pose)o.__pe935pose={p:o.position.clone(),r:o.rotation.clone(),s:o.scale.clone()};else{o.position.copy(o.__pe935pose.p);o.rotation.copy(o.__pe935pose.r);o.scale.copy(o.__pe935pose.s);}};
+  try{for(const r of L){const D=PE935_TIPOS[r.tipo];for(const g of (r.poses||[r.g])){if(!g)continue;guarda(g);g.traverse(o=>{if(o!==g&&!o.isPoints&&!o.isSprite&&!(o.userData&&o.userData.pe935))guarda(o);});}if(D.congela){try{D.congela(r);}catch(e){}}}}catch(e){pe935Erro('pausa',e);}}
+function pe935Descongela(){try{for(const r of PE935.regs){for(const g of (r.poses||[r.g])){if(g)g.traverse(o=>{if(o.__pe935pose)delete o.__pe935pose;});}const D=PE935_TIPOS[r.tipo];if(D.descongela){try{D.descongela(r);}catch(e){}}}}catch(e){}}
+
+/* ---------------- 9) fotos: câmera dentro da sala e sem nada na frente (raio por TODAS as malhas visíveis, ignorando só a própria figura) ---------------- */
+function pe935Proprias(r){const S=new Set();const add=o=>{if(o)S.add(o);};if(r.troca){r.troca.novos.forEach(add);r.troca.grupos.forEach(g=>g.traverse(add));r.troca.geos.forEach(q=>add(q.o));r.troca.vazias.forEach(q=>add(q.o));r.troca.escondidas.forEach(add);}
+  (r.velhas||[]).forEach(add);(r.proprias||[]).forEach(o=>o&&o.traverse(add));return S;}
+function pe935Livre(sc,p,q,ign){const T=THREE;const ray=new T.Raycaster();try{ray.camera=camera;}catch(e){}const d=q.clone().sub(p);const L=d.length();if(L<0.05)return true;ray.set(p,d.normalize());ray.near=0.05;ray.far=L-0.2;
+  let bate=null;const hs=[];sc.traverse(o=>{if(bate||!o.isMesh||ign.has(o)||o.isSprite)return;if(o.userData&&(o.userData.fx||o.userData.fusao))return;for(let a=o;a;a=a.parent){if(a.visible===false)return;if(a===READER.g)return;}
+    const m=o.material;if(!m||Array.isArray(m)||m.visible===false||(m.transparent&&m.opacity<0.15)||m.blending===T.AdditiveBlending)return;if(!o.geometry||!o.geometry.attributes.position||pe935Tri(o.geometry)<1)return;
+    hs.length=0;const sd=m.side;m.side=T.DoubleSide;try{T.Mesh.prototype.raycast.call(o,ray,hs);}catch(e){}m.side=sd;if(hs.length)bate=o;});   /* as duas faces: parede vista por trás também tapa */
+  return bate?bate.name||bate.type:true;}
+function pe935DentroSala(sc,p){try{const R=Object.values(ROOMS).find(x=>x&&x.scene===sc);if(R&&R.world&&R.world.clamp){const c=R.world.clamp(p.x,p.z,0.3);const cx=Array.isArray(c)?c[0]:c.x,cz=Array.isArray(c)?c[1]:c.z;return Math.hypot(cx-p.x,cz-p.z)<0.02;}
+    if(typeof HALLS!=='undefined'&&typeof HALLN!=='undefined'&&HALLS[HALLN]&&HALLS[HALLN].scene===sc&&typeof hallRadius==='function')return Math.hypot(p.x,p.z)<hallRadius(HALLN)-0.6;}catch(e){}return true;}
+/* uma pose: o alvo (mundo), a frente da figura (mundo, no chão), a distância, a altura da câmera sobre o alvo e o campo de visão */
+function pe935Vista(r,id,alvo,fw,dist,dy,fov,nota,angs,altos){const T=THREE;const sc=r.sc||ACTIVE;const ign=pe935Proprias(r);let pos=null,ok=false,porque='',pos0=null;const a=v=>[+v.x.toFixed(3),+v.y.toFixed(3),+v.z.toFixed(3)];
+  for(const ang of (angs||[0.5,-0.5,0.0,1.0,-1.0,1.5,-1.5,2.2,-2.2,3.0])){const dir=fw.clone().applyAxisAngle(new T.Vector3(0,1,0),ang);for(const k of [1,0.8,0.62,1.25]){const c=alvo.clone().addScaledVector(dir,dist*k);c.y=alvo.y+dy*k;
+      if(!pe935DentroSala(sc,c)){porque='fora da sala';if(!pos0)pos0=c;continue;}let livre=true;for(const h of (altos||[0])){const q=alvo.clone();q.y+=h;const L=pe935Livre(sc,c,q,ign);if(L!==true){livre=false;porque='na frente: '+L;break;}}
+      if(livre){pos=c;ok=true;break;}if(!pos)pos=c;}if(ok)break;}
+  if(!pos)pos=pos0||alvo.clone().addScaledVector(fw,dist);return {id,pos:a(pos),alvo:a(alvo),fov,nota:nota+(ok?'':' — ATENÇÃO: nenhuma vista livre ('+porque+')'),livre:ok};}
+/* ---------------- 9b) ajudas comuns (do motor do BI923) (cópia própria do bloco) ---------------- */
+/* o material de hoje de uma malha (no Papel o jogo troca pelo «·papel» e guarda o original no PAPEL_ORIG) */
+function pe935MatOrig(o){let m=o&&o.material;try{if(typeof PAPEL_ORIG!=='undefined'&&PAPEL_ORIG.has(o)){const q=PAPEL_ORIG.get(o);if(q&&q.isMaterial)m=q;}}catch(e){}return m;}
+/* quadro igual ao K.push(x,y,z,ry,rx,rz,s) do t160Kit (Euler YXZ) */
+function pe935QuadroK(x,y,z,ry,rx,rz,s){const T=THREE;const q=new T.Quaternion().setFromEuler(new T.Euler(rx||0,ry||0,rz||0,'YXZ'));const k=s||1;return new T.Matrix4().compose(new T.Vector3(x||0,y||0,z||0),q,new T.Vector3(k,k,k));}
+/* teste «dentro» para separar uma figura de um kit: ponto do mundo levado ao quadro da figura (kit.matrixWorld × F), caixa B e cor */
+function pe935DentroF(kit,F,B,corOk){kit.updateMatrixWorld(true);const Mi=new THREE.Matrix4().multiplyMatrices(kit.matrixWorld,F).invert();const e=Mi.elements;
+  return (x,y,z,r,g,b)=>{const X=e[0]*x+e[4]*y+e[8]*z+e[12],Y=e[1]*x+e[5]*y+e[9]*z+e[13],Z=e[2]*x+e[6]*y+e[10]*z+e[14];if(X<B[0]||X>B[3]||Y<B[1]||Y>B[4]||Z<B[2]||Z>B[5])return false;return corOk?corOk(r,g,b,X,Y,Z):true;};}
+const pe935Perto=(c,h,tol)=>{const q=pe935Hex(h);return Math.abs(c[0]-q[0])<tol&&Math.abs(c[1]-q[1])<tol&&Math.abs(c[2]-q[2])<tol;};
+/* pena em lâmina (a do IN915: base b, direção u, largura v, comprimento L, largura W, curva) e um leque de penas numa geometria só */
+function pe935PenaFn(b,u,v,L,W,dobra,larg){const lu=Math.hypot(...u);u=u.map(q=>q/lu);let d=u[0]*v[0]+u[1]*v[1]+u[2]*v[2];v=[v[0]-d*u[0],v[1]-d*u[1],v[2]-d*u[2]];const lv=Math.hypot(...v);v=v.map(q=>q/lv);
+  const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];dobra=dobra||0;
+  return (a,s)=>{const ponta=s<0.62?1:Math.sqrt(Math.max(0.0004,1-((s-0.62)/0.38)*((s-0.62)/0.38)));const pe=0.45+0.55*Math.min(1,s/0.12);const w=(larg?larg(s):W)*ponta*pe;const q=(a-0.5)*w;
+    const o=dobra*(s*s*L*0.18+((a-0.5)*2)*((a-0.5)*2)*w*0.12);return [b[0]+u[0]*L*s+v[0]*q+n[0]*o,b[1]+u[1]*L*s+v[1]*q+n[1]*o,b[2]+u[2]*L*s+v[2]*q+n[2]*o];};}
+function* pe935PenasG(L,res,t){const G=[];for(const p of L){G.push(yield* pe935LaminaG(p.fn,res[0],res[1],p.t||t,(a,s,lado,P)=>p.cor(a,s,P)));if(performance.now()>=fat8Fim)yield 'penas';}return pe935JuntaSimples(G);}
+function pe935PenasSync(L,res,t){const it=pe935PenasG(L,res,t);const f0=fat8Fim;fat8Fim=Infinity;try{let r;do{r=it.next();}while(!r.done);return r.value;}finally{fat8Fim=f0;}}
+/* recolore (clone) pela função cor(x,y,z,nx,ny,nz,corVelha) */
+function pe935Recolore(g,cor){const q=g.clone();const P=q.attributes.position,N=q.attributes.normal,C0=q.attributes.color;const n=P.count;const c=new Float32Array(n*3);
+  for(let i=0;i<n;i++){const k=cor(P.getX(i),P.getY(i),P.getZ(i),N?N.getX(i):0,N?N.getY(i):1,N?N.getZ(i):0,C0?[C0.getX(i),C0.getY(i),C0.getZ(i)]:null);c[i*3]=k[0];c[i*3+1]=k[1];c[i*3+2]=k[2];}
+  q.setAttribute('color',new THREE.BufferAttribute(c,3));return q;}
+/* o mesmo em fatias (cede ao fatiador a cada 256 vértices quando passa da hora) */
+function* pe935RecoloreG(g,cor){const q=g.clone();const P=q.attributes.position,N=q.attributes.normal,C0=q.attributes.color;const n=P.count;const c=new Float32Array(n*3);
+  for(let i=0;i<n;i++){const k=cor(P.getX(i),P.getY(i),P.getZ(i),N?N.getX(i):0,N?N.getY(i):1,N?N.getZ(i):0,C0?[C0.getX(i),C0.getY(i),C0.getZ(i)]:null);c[i*3]=k[0];c[i*3+1]=k[1];c[i*3+2]=k[2];if((i&255)===255&&performance.now()>=fat8Fim)yield 'cor';}
+  q.setAttribute('color',new THREE.BufferAttribute(c,3));return q;}
+/* clone levado por uma matriz (com a ordem dos triângulos certa se a matriz espelha) */
+function pe935Xf(g,M4){const q=g.clone();q.applyMatrix4(M4);if(M4.determinant()<0){if(q.index){const ix=q.index.array.slice();for(let i=0;i<ix.length;i+=3){const s=ix[i+1];ix[i+1]=ix[i+2];ix[i+2]=s;}q.setIndex(new THREE.BufferAttribute(ix,1));}}q.computeBoundingSphere();q.computeBoundingBox();return q;}
+/* pupila/olho de gato, bicho: globo da íris, pupila (fenda ou redonda) um pouco à frente e o brilho */
+function pe935Olho(c,n,r,iris,pupila,fenda,seg){const G=[];const nn=pe935N(n);const up=[0,1,0];G.push(pe935Globo(c,[r,r,r*0.82],nn,seg,iris));
+  const pc=[c[0]+nn[0]*r*0.62,c[1]+nn[1]*r*0.62,c[2]+nn[2]*r*0.62];G.push(pe935Globo(pc,fenda?[r*0.22,r*0.78,r*0.3]:[r*0.45,r*0.45,r*0.3],nn,Math.max(8,seg-4),pupila));
+  const hx=pe935N(pe935X(up,nn));const hc=[pc[0]+up[0]*r*0.3-hx[0]*r*0.25+nn[0]*r*0.12,pc[1]+up[1]*r*0.3-hx[1]*r*0.25+nn[1]*r*0.12,pc[2]+up[2]*r*0.3-hx[2]*r*0.25+nn[2]*r*0.12];G.push(pe935Globo(hc,[r*0.17,r*0.17,r*0.1],nn,6,[0.95,0.95,0.92]));
+  return pe935JuntaSimples(G);}
+/* fios finos (bigodes, cerdas, antenas): tubos de 3–4 lados com cor */
+function pe935Fios(L,cor,lados){const G=[];for(const f of L)G.push(pe935TuboLiso(f.p,f.r,lados||3,3,()=>f.cor||cor));return pe935JuntaSimples(G);}
+/* malha só de forma (sem cor), em fatias; cor depois por pe935Recolore (a mesma forma serve a várias pelagens) */
+function* pe935Forma(H,nome,f,B,h){return yield* fat8Call(H.malha,['v935 '+nome,f,B,h,null]);}
+function* pe935Grossa(g,cel){return yield* mo907Agrupa(g,cel);}
+/* peça pronta registrada (fino, grosso) no modelo M */
+function pe935Peca(M,k,pivo,mat,fino,grosso,op){return pe935Registra(M,Object.assign({nome:k,k,pivo,mat},op||{}),fino,grosso||fino);}
+/* o quadro do mundo de uma figura de kit (o kit e o quadro F no espaço do kit) e o de um grupo com um quadro local */
+function pe935MundoDe(r){const D=r.dados;if(D.kit){D.kit.updateMatrixWorld(true);return new THREE.Matrix4().multiplyMatrices(D.kit.matrixWorld,D.F);}const g=D.pai||r.g;g.updateMatrixWorld(true);return D.F?new THREE.Matrix4().multiplyMatrices(g.matrixWorld,D.F):g.matrixWorld.clone();}
+/* uma pose de foto pelo quadro da figura: alvo local, frente local (+z por padrão), distância, altura, campo de visão */
+function pe935Foto(r,id,alvo,dist,dy,fov,nota,frente,angs,altos){const T=THREE;const W=pe935MundoDe(r);const a=new T.Vector3(...alvo).applyMatrix4(W);const fw=new T.Vector3(...(frente||[0,0,1])).transformDirection(W).setY(0);if(fw.lengthSq()<1e-6)fw.set(0,0,1);fw.normalize();
+  const s=new T.Vector3().setFromMatrixScale(W).x;return pe935Vista(r,id,a,fw,dist*Math.max(0.2,s),dy*Math.max(0.2,s),fov,nota,angs,altos);}
+/* peças do modelo num grupo novo filho de pai com o quadro M4 (local ao pai); os pivôs pedidos apontam para o grupo */
+function pe935GrupoCom(rec,pai,nome,M4,pivos){const g=pe935Grupo(rec,pai,nome,M4);for(const k of pivos)rec.piv[k]=g;rec.proprias=(rec.proprias||[]).concat([g]);return g;}
+/* troca de figura fundida num kit: grupo irmão do kit com o quadro kit.matrix × F, as peças e a separação dos triângulos (todas as malhas do kit) */
+function pe935TrocaKit(rec,M,tr,pivos){const D=rec.dados;const k0=D.kit;const M4=new THREE.Matrix4().multiplyMatrices(k0.matrix,D.F);const g=pe935GrupoCom(rec,k0.parent,'figura',M4,pivos||['corpo']);
+  pe935PoePartes(rec,M,D.filtro||null);let n=0;for(const o of rec.kitsAlvo){const s=pe935Kit(rec,o,D.dentro);if(s)n+=s.tri;}D.kitTri=n;if(!n)throw Error(rec.tipo+': figura velha não achada no kit');return g;}
+/* acha as malhas de kit de uma cena por nome (regex), filhas diretas ou não */
+function pe935Malhas(raiz,re){const L=[];if(!raiz)return L;raiz.traverse(o=>{if(o.isMesh&&re.test(o.name||'')&&!(o.userData&&o.userData.pe935))L.push(o);});return L;}
+/* o material com cor por vértice que copia o jeito de um material de hoje (aspereza, metal, emissão) — o «papelKeep» também */
+function pe935MatComo(nome,m0,op){const o={roughness:m0&&m0.roughness!==undefined?m0.roughness:0.7,metalness:m0&&m0.metalness||0};if(m0&&m0.emissive&&m0.emissiveIntensity>0){o.emissive=m0.emissive.getHex();o.emissiveIntensity=m0.emissiveIntensity;}
+  if(m0&&m0.side!==undefined&&m0.side!==THREE.FrontSide)o.side=m0.side;const m=pe935Mat(nome,Object.assign(o,op||{}));if(m0&&m0.userData&&m0.userData.papelKeep)m.userData.papelKeep=true;return m;}
+/* cadeia de cones com caixa-limite (fora da caixa devolve a distância à caixa: barato) */
+function pe935CadL(H,pts,raios,k){const r=Math.max(...raios)+(k||0)+0.01;const B=[Math.min(...pts.map(p=>p[0]))-r,Math.min(...pts.map(p=>p[1]))-r,Math.min(...pts.map(p=>p[2]))-r,Math.max(...pts.map(p=>p[0]))+r,Math.max(...pts.map(p=>p[1]))+r,Math.max(...pts.map(p=>p[2]))+r];return pe935LimCx(H.Cad(pts,raios,k),B,0.02);}
+/* ruído de pelo/penas para o campo (só perto da superfície) */
+function pe935Pelo(H,f,amp,fr){return (x,y,z)=>{const d=f(x,y,z);if(d>amp*4||d<-amp*4)return d;return d-amp*(0.5+0.5*H.ruido(x*fr+1.7,y*fr*1.3,z*fr+5.1));};}
+/* ---------------- 10) ajudas de figura humana: cabeça (rosto de verdade), mão com dedos, braço ---------------- */
+const pe935V={ad:(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],mul:(a,k)=>[a[0]*k,a[1]*k,a[2]*k]};
+const pe935Cx=(P,m)=>{let B=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const p of P)for(let e=0;e<3;e++){if(p[e]<B[e])B[e]=p[e];if(p[e]>B[e+3])B[e+3]=p[e];}return [B[0]-m,B[1]-m,B[2]-m,B[3]+m,B[4]+m,B[5]+m];};
+const pe935Une=(A,B)=>[Math.min(A[0],B[0]),Math.min(A[1],B[1]),Math.min(A[2],B[2]),Math.max(A[3],B[3]),Math.max(A[4],B[4]),Math.max(A[5],B[5])];
+/* campo em escala (u) em volta da origem */
+function pe935Esc(f,u){const iu=1/u;return (x,y,z)=>f(x*iu,y*iu,z*iu)*u;}
+/* CABEÇA em tamanho natural, base do pescoço na origem, rosto para +z. op.cabelo: 'coque' (musa: ondas repartidas, coque e fita) ou 'curto'
+   (leitor: caracóis curtos, orelhas à mostra); op.olhar: 0 (em frente) … 1 (pálpebras baixas, a ler); op.colar: contas na base do pescoço */
+function pe935Cabeca(H,op){const {Ell,Cone,UK,Esp,Menos,Smin,Smax,S,Esf}=H;op=op||{};const masc=op.cabelo==='curto';const ol=op.olhar||0;
+  const face0=UK([[Ell([0,0.2,-0.012],[0.074,0.09,0.09]),0],[Ell([0,0.142,0.03],[masc?0.06:0.054,0.066,0.062]),0.03],[Ell([0,0.094,0.058],[masc?0.031:0.026,0.024,0.026]),0.025],
+    [Esp(Ell([0.036,0.152,0.051],[0.028,0.03,0.03])),0.022],[Esp(Ell([0.03,0.2005,masc?0.08:0.078],[0.03,0.0075,0.011],[0,0,-0.1])),0.012],
+    [Cone([0,0.203,0.0815],[0,0.158,0.107],0.0085,0.0112),0.008],[Ell([0,0.1535,0.108],[0.0115,0.008,0.011]),0.006],[Esp(Ell([0.0125,0.151,0.099],[0.0085,0.0065,0.0095])),0.005],
+    [Cone([0,-0.07,-0.02],[0,0.125,0.0],0.057,0.05),0.03]]);
+  const orbita=Esp(Ell([0.031,0.184,masc?0.082:0.079],[0.0205,0.0125,0.014]));const globo=Esp(Esf([0.031,0.183,0.0608],0.0125));
+  const pS=Esp(Ell([0.031,0.1885-0.004*ol,0.0635],[0.0168,0.0072+0.004*ol,0.0128]));const pI=Esp(Ell([0.031,0.1762,0.0622],[0.0155,0.0052,0.0122]));
+  const labS=Esp(Ell([0.0085,0.1287,0.0885],[0.0135,0.0052,0.0072])),labI=Ell([0,0.1193,0.0872],[0.0165,0.0062,0.0076]),risco=Ell([0,0.1243,0.096],[0.0215,0.0015,0.007]),filtro=Ell([0,0.139,0.1],[0.0028,0.0065,0.004]);
+  const orelha=Menos(Esp(Ell([0.0745,0.168,-0.006],[0.007,0.027,0.0155],[0,0.25,0])),Esp(Ell([0.081,0.17,-0.003],[0.005,0.016,0.008])),0.003);
+  const rosto=(x,y,z)=>{let d=face0(x,y,z);if(z>0.03&&y>0.1&&y<0.22){d=Smax(d,-orbita(x,y,z),0.007);d=Math.min(d,globo(x,y,z));d=Smin(d,pS(x,y,z),0.003);d=Smin(d,pI(x,y,z),0.003);
+      d=Smin(d,labS(x,y,z),0.004);d=Smin(d,labI(x,y,z),0.004);d=Smax(d,-risco(x,y,z),0.002);d=Smax(d,-filtro(x,y,z),0.003);}
+    if(Math.abs(x)>0.05&&y>0.12&&y<0.21)d=Smin(d,orelha(x,y,z),0.006);return d;};
+  /* cabelo */
+  let cabelo;const cc=[0,0.19,-0.115],ax=pe935N([0,0.05,0.18]);const e2=pe935X(ax,[1,0,0]);
+  if(!masc){const casq=Menos(UK([[Ell([0,0.208,-0.02],[0.084,0.099,0.101]),0],[Esp(Ell([0.062,0.172,-0.028],[0.027,0.054,0.064])),0.02]]),Ell([0,0.14,0.108],[0.062,0.093,0.078]),0.012);
+    const coque=UK([[Ell([0,0.186,-0.128],[0.046,0.043,0.04]),0],[pe935AnelO([0,0.19,-0.096],[0,0.25,1],0.036,0.008),0.008]]);
+    const fita=pe935AnelO([0,0.229,-0.022],[0,0.974,-0.225],0.0835,0.0048);
+    cabelo=(x,y,z)=>{let d=casq(x,y,z);if(d<0.03){const ax2=Math.abs(x);const w=0.8*z+Math.max(0,0.255-y)*1.05+0.012*Math.sin(ax2*46+y*9);
+        d-=0.0034*Math.sin(205*w)+0.0011*Math.sin(520*w+ax2*60);d+=0.0045*Math.exp(-(x/0.0045)*(x/0.0045))*S(-0.03,0.02,z);}
+      let k=coque(x,y,z);if(k<0.03){const a=Math.atan2(x,y-0.186);k-=0.0028*Math.sin(5*a+(z+0.128)*90);}d=Smin(d,k,0.01);return Math.min(d,fita(x,y,z));};}
+  else{const casq=Menos(Ell([0,0.208,-0.017],[0.081,0.095,0.097]),UK([[Ell([0,0.144,0.105],[0.07,0.092,0.078]),0],[Esp(Ell([0.08,0.165,0.0],[0.02,0.04,0.03])),0.01]]),0.014);
+    cabelo=(x,y,z)=>{let d=casq(x,y,z);if(d<0.03){const c=H.celula(x*52+3.1,y*52,z*52+1.7,5);d-=0.0055*(1-Math.min(1,c[0]*1.25))-0.0012*Math.sin(x*190+y*120);}return d;};}
+  const colar=op.colar?(()=>{const an=pe935AnelO([0,0.012,-0.012],[0,1,-0.18],0.0555,0.0052);return (x,y,z)=>{const d=an(x,y,z);if(d>0.02)return d;return d-0.0018*Math.cos(34*Math.atan2(x,z));};})():null;
+  const f=(x,y,z)=>{let d=Smin(rosto(x,y,z),cabelo(x,y,z),0.004);if(colar&&y<0.05)d=Math.min(d,colar(x,y,z));return d;};
+  return {f,rosto,cabelo,B:[-0.1,-0.07,-0.18,0.1,0.315,0.13],olho:[0.031,0.183,0.0608]};}
+/* MÃO: punho W, dedos para d, costas da mão para n, comprimento s (punho → ponta do médio). op: curva (0 aberta … 1,3 fechada), cur[4] (por dedo),
+   leque, lado (±1: para que lado fica o polegar), pol [para d, para o lado, para a palma] e pol2 (o mesmo para a ponta do polegar) */
+function pe935Mao(H,W,d,n,s,op){const {Cone,UK}=H;op=op||{};const V=pe935V;d=pe935N(d);n=pe935N(V.ad(n,d,-V.dot(n,d)));const l=V.mul(pe935X(n,d),op.lado||1);
+  const P=0.5*s,c0=op.curva===undefined?0.35:op.curva,cur=op.cur||[0,0,0,0],lq=op.leque===undefined?0.07:op.leque;const pts=[];
+  const pt=(a,b,c)=>{const p=[W[0]+d[0]*a+l[0]*b+n[0]*c,W[1]+d[1]*a+l[1]*b+n[1]*c,W[2]+d[2]*a+l[2]*b+n[2]*c];pts.push(p);return p;};
+  const L=[[pe935EllO(pt(P*0.5,0,0),d,l,[P*0.58,0.215*s,0.07*s]),0],[Cone(pt(-0.04*s,0,0),pt(0.08*s,0,0),0.13*s,0.15*s),0.03*s]];
+  const CF=[0.42,0.47,0.43,0.345],RF=[0.05,0.052,0.048,0.042],SG=[0.45,0.3,0.25];
+  for(let k=0;k<4;k++){const b=(1.5-k)*0.105*s;let p=pt(P*(1-0.05*Math.abs(k-1.2)),b,0);let th=0;const c=c0+cur[k];const lat=(1.5-k)*lq;let r=RF[k]*s;
+    for(let j=0;j<3;j++){th+=c*[0.55,0.95,0.6][j];const len=CF[k]*s*SG[j];const dx=Math.cos(th),dn=-Math.sin(th);const q=[p[0]+(d[0]*dx+n[0]*dn+l[0]*lat*dx)*len,p[1]+(d[1]*dx+n[1]*dn+l[1]*lat*dx)*len,p[2]+(d[2]*dx+n[2]*dn+l[2]*lat*dx)*len];pts.push(q);
+      const r2=r*(j===2?0.8:0.9);L.push([Cone(p,q,r,r2),j===0?0.035*s:0.012*s]);p=q;r=r2;}}
+  const pd=op.pol||[0.62,0.72,0.3];const tp=pe935N([d[0]*pd[0]+l[0]*pd[1]-n[0]*pd[2],d[1]*pd[0]+l[1]*pd[1]-n[1]*pd[2],d[2]*pd[0]+l[2]*pd[1]-n[2]*pd[2]]);
+  const t0=pt(0.2*s,0.17*s,-0.02*s),t1=V.ad(t0,tp,0.2*s);const p2=op.pol2;const tq=p2?pe935N([d[0]*p2[0]+l[0]*p2[1]-n[0]*p2[2],d[1]*p2[0]+l[1]*p2[1]-n[1]*p2[2],d[2]*p2[0]+l[2]*p2[1]-n[2]*p2[2]]):pe935N([tp[0]+d[0]*0.45*c0-n[0]*0.35*c0,tp[1]+d[1]*0.45*c0-n[1]*0.35*c0,tp[2]+d[2]*0.45*c0-n[2]*0.35*c0]);const t2=V.ad(t1,tq,0.17*s);pts.push(t1,t2);
+  L.push([pe935EllO(pt(0.26*s,0.13*s,-0.03*s),d,l,[0.2*s,0.1*s,0.07*s]),0.03*s],[Cone(t0,t1,0.062*s,0.052*s),0.03*s],[Cone(t1,t2,0.052*s,0.042*s),0.012*s]);
+  const B=pe935Cx(pts,0.075*s);return {f:pe935LimCx(UK(L),B,0.02),B};}
+/* BRAÇO nu: ombro, cotovelo, punho; r = [ombro, cotovelo, punho]; pulseira opcional no punho (esconde a emenda da mão) */
+function pe935Braco(H,Sh,El,Wr,r,puls){const {Cone,UK}=H;const L=[[Cone(Sh,El,r[0],r[1]),0],[Cone(El,Wr,r[1]*0.97,r[2]),0.02]];
+  if(puls){const a=pe935N([Wr[0]-El[0],Wr[1]-El[1],Wr[2]-El[2]]);L.push([pe935AnelO(pe935V.ad(Wr,a,-0.012),a,r[2]+0.004,0.0058),0.002]);}
+  const B=pe935Cx([Sh,El,Wr],Math.max(r[0],r[1],r[2])+0.02);return {f:pe935LimCx(UK(L),B,0.02),B};}
+/* mármore: a cor de hoje (valor de material), sombra de cantinho pelo próprio campo e veios leves */
+function pe935CorMarmore(H,campo,base,eA,k0){const S=H.S;return pe935CorAO(H,campo,(x,y,z)=>{const v=S(0.86,1,1-Math.abs(H.fbm(x*4.1+3,y*4.1,z*4.1+1))*2.6);const k=1-0.085*v;return [base[0]*k,base[1]*k,base[2]*(k+0.012*v)];},eA||0.02,k0===undefined?0.6:k0,0.03);}
+
+/* ---------------- 11) AS SEIS ESTÁTUAS DOS CLÁSSICOS (`sl675Aplicar`, kit «v675 · estátuas») ---------------- */
+/* COMO ERA: em cada pedestal, a túnica em torno (cone de 0,36 → 0,17 de raio), uma esfera achatada de ombros, cilindro de pescoço, duas esferas
+   de cabeça e cabelo, braços de dois cilindros com esferas no cotovelo e na mão, e o atributo: lira (meio toro, barra e 5 cordas de ouro), rolo
+   (cilindro de pergaminho), flauta (vareta de ouro), máscara (esfera achatada com dois pontos e um arco verdes), livro (caixa) e coruja
+   (esfera com dois cones e dois pontos verdes) — tudo fundido no kit, a figura no «vc r0.2 m0» (mármore branco 0xeae6de).
+   AGORA: musa de mármore. Quadro da figura: os pés em y = 0 (o topo do pedestal, y = 1,14 do kit), frente +z, 1,87 m de altura.
+   Peças PARTILHADAS pelas seis: saia (peplo de pregas fundas, o joelho da perna livre a marcar o pano, os dedos do pé na sandália), tronco
+   (busto, sobredobra presa pelo cinto com a barra em bicos, pregas em U entre as fíbulas dos ombros, decote), manto (cai dos ombros pelas
+   costas até abaixo dos joelhos), cabeça (rosto, cabelo ondulado repartido, coque, fita e colar). Por estátua: os braços nus com pulseiras,
+   as mãos com dedos e o atributo de hoje. A saia e o manto alternam o lado (espelho) e cada cabeça tem a sua inclinação. */
+const PE935_E={Y0:1.14,PESC:[0,1.532,-0.008],U:1.06,OM:[0.182,1.493,-0.012],MARM:0xeae6de,VERDE:0x1e3a2e};
+function pe935SaiaR(y,th){const S=cp579S;const t=Math.max(0,Math.min(1,(0.98-y)/0.98));const fl=S(0.8,1,t);const rx=0.186+0.068*t+0.04*fl,rz=0.15+0.062*t+0.04*fl;const c=Math.cos(th),s=Math.sin(th);
+  const base=1/Math.sqrt((s/rx)*(s/rx)+(c/rz)*(c/rz));let dl=th-0.5;dl-=Math.round(dl/6.283185)*6.283185;const liso=Math.exp(-(dl/0.5)*(dl/0.5))*S(0.12,0.4,y);
+  const A=(0.007+0.024*t)*(1-0.8*liso);const f1=Math.pow(0.5+0.5*Math.cos(12*th+0.9+0.7*Math.sin(3*th+0.4)),1.7),f2=0.3*(0.5+0.5*Math.cos(23*th+2.1+2*y));
+  return base+A*(f1+f2-0.55)+0.018*fl*(0.5+0.5*Math.cos(12*th+2.2));}
+function pe935CamposSaia(H){const {Ell,Cone,UK,Smin}=H;
+  const perna=UK([[Cone([0.088,0.97,0.0],[0.1,0.5,0.15],0.095,0.07),0],[Cone([0.1,0.5,0.15],[0.108,0.06,0.165],0.068,0.075),0.05]]);
+  const pe=UK([[Ell([0.108,0.014,0.262],[0.047,0.014,0.085]),0],[Ell([0.108,0.04,0.25],[0.04,0.026,0.07]),0.01]]);const dedos=[];
+  for(let k=0;k<5;k++)dedos.push(Ell([0.078+k*0.0155,0.03-0.0018*k,0.338-0.0085*k-(k===0?0:0.004)],[k===0?0.0105:0.0082-0.0006*k,k===0?0.0105:0.0085,0.016]));
+  const tiras=[H.Cad([[0.062,0.03,0.3],[0.108,0.07,0.285],[0.154,0.03,0.29]],[0.0055,0.0055,0.0055],0.004),H.Cad([[0.07,0.035,0.245],[0.108,0.071,0.235],[0.148,0.035,0.24]],[0.0055,0.0055,0.0055],0.004)];
+  const f0=(x,y,z)=>{if(y>1.02)return y-0.99;const th=Math.atan2(x,z),rp=Math.sqrt(x*x+z*z);let d=(rp-pe935SaiaR(y,th))*0.72;
+    if(x>-0.08&&z>-0.12)d=Smin(d,perna(x,y,z)-0.008,0.1);d=Math.max(d,y-0.99);
+    if(y<0.12&&z>0.15&&x>0){let p=pe(x,y,z);for(const g of dedos)p=Smin(p,g(x,y,z),0.004);for(const g of tiras)p=Math.min(p,g(x,y,z));d=Smin(d,p,0.012);}
+    return Math.max(d,-y);};
+  return {f:f0,B:[-0.37,0,-0.37,0.37,1.0,0.38]};}
+function pe935CamposTronco(H){const {Ell,Cone,UK,Esp,Smin,S}=H;
+  const corpo=UK([[Ell([0,1.33,-0.005],[0.158,0.17,0.105]),0],[Esp(Ell([0.076,1.35,0.066],[0.064,0.06,0.052])),0.05],[Esp(Ell([0.158,1.495,-0.012],[0.06,0.045,0.056])),0.05],
+    [Cone([0,1.42,-0.02],[0,1.525,-0.012],0.112,0.062),0.05],[Ell([0,1.17,0.0],[0.138,0.11,0.098]),0.06],[Ell([0,1.02,0.0],[0.16,0.12,0.12]),0.06]]);
+  const fib=Esp(Ell([0.15,1.525,0.03],[0.017,0.008,0.017],[0.5,0,0])),no=UK([[Ell([0,1.135,0.123],[0.02,0.014,0.012]),0],[Esp(Cone([0.006,1.13,0.126],[0.02,1.06,0.136],0.008,0.006)),0.004]]);
+  const RO=(y,th)=>{const t=Math.max(0,Math.min(1,(1.135-y)/0.25));const rx=0.152+0.07*t,rz=0.118+0.064*t;const c=Math.cos(th),s=Math.sin(th);
+    return 1/Math.sqrt((s/rx)*(s/rx)+(c/rz)*(c/rz))+(0.002+0.012*t)*(Math.pow(0.5+0.5*Math.cos(13*th+0.4),1.5)-0.4)+0.004*t*Math.cos(27*th+1);};
+  const barra=th=>0.9+0.022*Math.cos(2*th)+0.012*Math.cos(13*th+0.4);
+  const f=(x,y,z)=>{let d=corpo(x,y,z)-0.012;const ax=Math.abs(x);
+    if(y<1.2){const th=Math.atan2(x,z),rp=Math.sqrt(x*x+z*z);d=Smin(d,Math.max((rp-RO(y,th))*0.8,barra(th)-y,y-1.14),0.03);}
+    d-=0.006*S(0.024,0.012,Math.abs(y-1.135));
+    if(y>1.14&&z>-0.03){const fr=S(-0.02,0.05,z);d-=0.0075*S(1.17,1.25,y)*S(1.5,1.4,y)*fr*Math.sin(58*(y-1.9*x*x)+1.0)+0.005*S(1.3,1.19,y)*S(1.145,1.165,y)*fr*Math.cos(56*x)+0.004*S(1.3,1.4,y)*S(0.07,0.02,ax)*fr*Math.cos(120*x);}
+    /* decote: acima da linha (das fíbulas ao meio do peito) é pele, 1 cm mais funda */
+    if(y>1.38){const yn=1.44+0.075*Math.pow(Math.min(1,ax/0.15),1.6);d+=0.008*S(yn-0.004,yn+0.005,y)-0.005*S(0.014,0.004,Math.abs(y-yn+0.008));d=Smin(d,fib(x,y,z),0.004);}
+    if(z>0.08&&y<1.16&&y>1.04&&ax<0.05)d=Smin(d,no(x,y,z),0.005);
+    return Math.max(d,0.86-y);};
+  return {f,B:[-0.27,0.86,-0.2,0.27,1.59,0.22]};}
+/* o manto: lâmina de duas faces que cai dos ombros pelas costas até abaixo dos joelhos (u: de um lado ao outro; v: de cima para baixo) */
+function pe935MantoFn(u,v){const S=cp579S;const tri=q=>Math.abs(q-Math.floor(q)-0.5)*2;const a=2*u-1;const yb=0.31+0.05*tri((a*0.25)*5.5+0.2);const y=1.505-(1.505-yb)*v;const w=0.185+0.075*S(1.5,0.4,y);const x=a*w;
+  const z=-0.12-0.095*S(1.45,0.9,y)-0.05*S(0.9,0.3,y)+1.15*x*x+0.012*Math.cos(38*x+1.7*Math.sin(4*y+x*3))*S(1.52,1.3,y)+0.05*S(1.42,1.505,y)*S(0.05,0.14,Math.abs(x));return [x,y,z];}
+/* os atributos e os braços de cada pose (quadro da figura; o lado −x é o braço que segura, como hoje, salvo no rolo) */
+function pe935Poses(H){const {Ell,Cone,UK,Esp,Menos,Smin,Smax,S,Cx,Esf}=H;const E=PE935_E;const OM=E.OM,OMe=[-OM[0],OM[1],OM[2]];const R=[0.05,0.045,0.0295];const sM=0.185;const P={};
+  /* braço pendente (+x): a mão solta, os dedos um pouco fechados */
+  {const El=[0.262,1.19,-0.005],Wr=[0.268,0.925,0.075];P.pendente={bracos:[pe935Braco(H,OM,El,Wr,R,true)],maos:[pe935Mao(H,Wr,[-0.08,-1,0.2],[1,0,0.25],sM,{curva:0.42,cur:[-0.12,0,0.06,0.14],lado:-1})]};}
+  /* lira (−x): a mão por baixo da caixa */
+  {const El=[-0.275,1.2,0.02],Wr=[-0.15,1.2,0.255];P.lira={bracos:[pe935Braco(H,OMe,El,Wr,R,true)],maos:[pe935Mao(H,Wr,[0.75,0.22,0.42],[0,-1,0.2],sM,{curva:0.62,lado:1,pol:[0.5,0.6,0.6]})]};}
+  /* rolo (+x): a mão erguida, o rolo deitado na palma */
+  {const El=[0.285,1.2,0.05],Wr=[0.24,1.36,0.27];P.rolo={bracos:[pe935Braco(H,OM,El,Wr,R,true)],maos:[pe935Mao(H,Wr,[0,0.6,0.8],[0,-0.8,0.6],sM,{curva:0.95,lado:1,pol:[0.75,0.5,0.45]})]};}
+  /* flauta: as duas mãos à frente da boca, os dedos por cima do tubo */
+  {const El1=[-0.29,1.36,0.215],W1=[-0.15,1.588,0.214],El2=[0.31,1.375,0.21],W2=[0.17,1.613,0.19];const d=[0,0.8,-0.45],n=[0,0.45,0.8];
+    P.flauta={bracos:[pe935Braco(H,OMe,El1,W1,R,true),pe935Braco(H,OM,El2,W2,R,true)],maos:[pe935Mao(H,W1,d,n,sM,{curva:1.12,cur:[0.08,-0.1,0.05,-0.18],lado:1,pol:[0.45,0.25,0.9],pol2:[0.75,-0.2,0.65]}),pe935Mao(H,W2,d,n,sM,{curva:1.12,cur:[-0.14,0.06,-0.1,0.08],lado:-1,pol:[0.45,0.25,0.9],pol2:[0.75,-0.2,0.65]})]};}
+  /* máscara (−x): a mão por trás do queixo da máscara, erguida ao lado do rosto */
+  {const El=[-0.345,1.25,0.07],Wr=[-0.335,1.5,0.19];P.mascara={bracos:[pe935Braco(H,OMe,El,Wr,R,true)],maos:[pe935Mao(H,Wr,[0,0.9,0.4],[0,0.4,-0.9],sM,{curva:0.22,lado:-1,pol:[0.7,0.35,0.75]})]};}
+  /* livro (−x): a mão por baixo do livro, encostado ao peito */
+  {const El=[-0.28,1.2,0.02],Wr=[-0.118,1.068,0.225];P.livro={bracos:[pe935Braco(H,OMe,El,Wr,R,true)],maos:[pe935Mao(H,Wr,[0.9,0.1,-0.05],[0,-1,-0.1],sM,{curva:0.55,lado:1,pol:[0.3,0.5,0.8]})]};}
+  return P;}
+/* máscara de teatro (centro C; trágica: boca em ∩ e sobrancelhas caídas; cômica: boca em ∪ e sobrancelhas erguidas). Devolve o campo e o
+   teste «furo» para a cor (o fundo dos olhos e da boca no mármore verde de hoje) */
+function pe935Mascara(H,C,comica){const {Ell,Cone,UK,Esp,Menos,Smin,Smax,S}=H;const L=(a,b,c)=>[C[0]+a,C[1]+b,C[2]+c];const sg=comica?1:-1;
+  const fora=Ell(C,[0.1,0.128,0.058]),dentro=Ell(L(0,0,-0.014),[0.089,0.117,0.052]);
+  const olhos=[1,-1].map(s=>Ell(L(s*0.043,0.03,0.045),[0.027,0.0165,0.05],[0,0,s*sg*0.28]));
+  const boca=(x,y,z)=>{const px=x-C[0],py=y-(C[1]-0.058),pz=z-(C[2]+0.04);const yy=py-sg*(px*px*9.5-0.012);const e=Math.sqrt((px/0.05)*(px/0.05)+(yy/0.0165)*(yy/0.0165));return Math.max((e-1)*0.0165,Math.abs(pz)-0.06);};
+  const sobr=[1,-1].map(s=>H.Cad([L(s*0.012,0.058+(comica?0.006:0.012),0.052),L(s*0.045,0.066+(comica?0.01:-0.002),0.05),L(s*0.078,0.05+(comica?0.004:-0.014),0.036)],[0.0075,0.008,0.006],0.004));
+  const nariz=Cone(L(0,0.04,0.053),L(0,-0.016,0.074),0.0095,0.0155);const labio=(x,y,z)=>boca(x,y,z)-0.009;
+  const fundo=Ell(L(0,-0.005,0.012),[0.082,0.105,0.008]);
+  const onkos=(x,y,z)=>{const px=x-C[0],py=y-C[1],pz=z-C[2];const a=Math.atan2(px,py);if(Math.abs(a)>1.5)return 1;const r=Math.sqrt(px*px/0.0092+py*py/0.0152);const d=Math.hypot((r-1)*0.105,pz-0.012-0.03*Math.cos(a))-0.017-0.004*Math.cos(a*22);return d;};
+  const f=(x,y,z)=>{let d=Math.max(fora(x,y,z),-dentro(x,y,z),C[2]-0.016-z);d=Smin(d,nariz(x,y,z),0.008);for(const g of sobr)d=Smin(d,g(x,y,z),0.006);
+    const lb=Math.max(labio(x,y,z),fora(x,y,z)-0.012,-(fora(x,y,z)+0.02));d=Smin(d,lb,0.006);d=Smin(d,onkos(x,y,z),0.008);
+    d=Math.max(d,-boca(x,y,z));for(const g of olhos)d=Smax(d,-g(x,y,z),0.003);return Math.min(d,fundo(x,y,z));};
+  const furo=(x,y,z)=>fundo(x,y,z)<0.004||((boca(x,y,z)<0.004||olhos[0](x,y,z)<0.004||olhos[1](x,y,z)<0.004)&&fora(x,y,z)<-0.004);
+  return {f,furo,B:[C[0]-0.125,C[1]-0.15,C[2]-0.04,C[0]+0.125,C[1]+0.16,C[2]+0.105]};}
+/* a coruja no ombro (+x) e o livro fechado contra o peito */
+function pe935Coruja(H){const {Ell,Cone,UK,Esp,Menos,Smin,S,Esf}=H;const c=[0.252,1.6,-0.012];const L=(a,b,d)=>[c[0]+a,c[1]+b,c[2]+d];
+  const corpo=UK([[Ell(L(0,0,0),[0.047,0.066,0.046]),0],[Ell(L(0,0.074,0.004),[0.049,0.041,0.044]),0.02],[Cone(L(0.03,0.103,0),L(0.043,0.135,-0.004),0.012,0.003),0.008],[Cone(L(-0.03,0.103,0),L(-0.043,0.135,-0.004),0.012,0.003),0.008],
+    [Ell(L(0.043,-0.004,-0.008),[0.014,0.052,0.036],[0,0,-0.1]),0.006],[Ell(L(-0.043,-0.004,-0.008),[0.014,0.052,0.036],[0,0,0.1]),0.006],[Cone(L(0,-0.04,-0.03),L(0,-0.085,-0.055),0.022,0.012),0.01]]);
+  const discos=[1,-1].map(s=>Ell(L(s*0.0205,0.078,0.05),[0.0215,0.0215,0.012]));const aros=[1,-1].map(s=>pe935AnelO(L(s*0.0205,0.078,0.04),[s*0.15,0,1],0.0215,0.0042));
+  const olhos=[1,-1].map(s=>Esf(L(s*0.0205,0.078,0.037),0.0098));const bico=Cone(L(0,0.07,0.044),L(0,0.052,0.05),0.0075,0.002);const garras=[];
+  for(const s of [1,-1])for(let k=-1;k<=1;k++)garras.push(Cone(L(s*0.02+k*0.008,-0.058,0.03),L(s*0.02+k*0.012,-0.07,0.05),0.0052,0.0035));
+  const f=(x,y,z)=>{let d=corpo(x,y,z);if(d<0.02){const py=y-c[1];if(py<0.04&&z>c[2])d-=0.0028*Math.pow(0.5+0.5*Math.cos((x-c[0])*230+Math.round(py*55)*3.14159),2)*(0.5+0.5*Math.cos(py*345))*S(0.05,0.03,py);}
+    for(const g of discos)d=Math.max(d,-g(x,y,z));for(const g of aros)d=Smin(d,g(x,y,z),0.003);for(const g of olhos)d=Math.min(d,g(x,y,z));d=Smin(d,bico(x,y,z),0.003);for(const g of garras)d=Smin(d,g(x,y,z),0.004);return d;};
+  const olho=(x,y,z)=>Math.min(olhos[0](x,y,z),olhos[1](x,y,z))<0.0015;
+  return {f,olho,B:[c[0]-0.075,c[1]-0.1,c[2]-0.08,c[0]+0.075,c[1]+0.15,c[2]+0.075]};}
+function pe935Livro(H){const {Cx,Smin,S}=H;const c=[-0.022,1.222,0.208],rot=[-0.2,0,0.2];const capa=Cx(c,[0.1,0.137,0.027],0.005,rot),miolo=Cx([c[0],c[1],c[2]],[0.108,0.129,0.019],0.002,rot),lomb=Cx(c,[0.1,0.137,0.027],0.012,rot);
+  const m=cp579Rot(rot);const loc=(x,y,z)=>{const px=x-c[0],py=y-c[1],pz=z-c[2];return [m[0]*px+m[3]*py+m[6]*pz,m[1]*px+m[4]*py+m[7]*pz,m[2]*px+m[5]*py+m[8]*pz];};
+  const f=(x,y,z)=>{let d=capa(x,y,z);const q=loc(x,y,z);if(d<0.02){/* o corte das folhas (três lados) fica 5 mm para dentro das capas; a lombada (lado −x) com nervos */
+      if(q[0]>-0.085){const mi=Math.max(Math.abs(q[2])-0.019,-(Math.abs(q[2])-0.0275));const borda=Math.max(q[0]-0.094,Math.abs(q[1])-0.131);if(Math.abs(q[2])<0.019)d=Math.max(d,borda+0.0);void mi;}
+      if(q[0]<-0.09)d-=0.003*S(0.008,0.003,Math.abs(Math.abs(q[1])-0.07))+0.003*S(0.008,0.003,Math.abs(q[1]));
+      if(Math.abs(q[2])>0.02)d-=0.0025*S(0.012,0.006,Math.abs(Math.max(Math.abs(q[0])-0.078,Math.abs(q[1])-0.115)))+0.003*S(0.03,0.02,Math.hypot(q[0],q[1])/1.0)*0;
+      if(Math.abs(q[2])<0.019&&q[0]>-0.08)d+=0.0007*Math.cos(q[2]*900);}
+    return d;};
+  return {f,B:[c[0]-0.15,c[1]-0.17,c[2]-0.09,c[0]+0.15,c[1]+0.17,c[2]+0.09]};}
+/* a lira (ouro): caixa, dois braços em chifre, travessa com botões, cavalete e sete cordas */
+function pe935LiraCampo(H){const {Ell,Cone,UK,Esp,Smin}=H;const c=[-0.035,1.228,0.318];const L=(a,b,d)=>[c[0]+a,c[1]+b,c[2]+d];
+  const caixa=UK([[Ell(L(0,0,0),[0.074,0.058,0.03]),0],[Ell(L(0,0.012,0.012),[0.058,0.04,0.024]),0.01]]);
+  const bra=s=>H.Cad([L(s*0.05,0.03,0),L(s*0.1,0.1,-0.004),L(s*0.108,0.17,-0.012),L(s*0.085,0.235,-0.02),L(s*0.092,0.262,-0.022)],[0.0125,0.011,0.0095,0.008,0.0065],0.006);
+  const b1=bra(1),b2=bra(-1);const trav=UK([[Cone(L(-0.118,0.235,-0.02),L(0.118,0.235,-0.02),0.0068,0.0068),0],[Ell(L(-0.122,0.235,-0.02),[0.008,0.011,0.011]),0.002],[Ell(L(0.122,0.235,-0.02),[0.008,0.011,0.011]),0.002]]);
+  const cav=Cone(L(-0.036,-0.012,0.03),L(0.036,-0.012,0.03),0.0045,0.0045);
+  const f=(x,y,z)=>Math.min(Smin(caixa(x,y,z),Math.min(b1(x,y,z),b2(x,y,z)),0.012),trav(x,y,z),cav(x,y,z));
+  const cordas=[];for(let k=0;k<7;k++){const u=(k-3)/3;cordas.push({p:[L(u*0.032,-0.012,0.034),L(u*0.047,0.11,0.008),L(u*0.062,0.235,-0.014)],r:[0.0017,0.0017,0.0017]});}
+  return {f,cordas,B:[c[0]-0.14,c[1]-0.07,c[2]-0.05,c[0]+0.14,c[1]+0.285,c[2]+0.05]};}
+/* a flauta (ouro) e o rolo (pergaminho) */
+function pe935FlautaCampo(H){const {Cone,UK,Ell}=H;const A=[-0.2,1.652,0.125],B=[0.3,1.69,0.105];const p=t=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t];const ax=pe935N([B[0]-A[0],B[1]-A[1],B[2]-A[2]]);
+  const L=[[Cone(A,B,0.0092,0.008),0]];for(const t of [0.02,0.3,0.36,0.98])L.push([pe935AnelO(p(t),ax,0.0095,0.0035),0.001]);L.push([Ell(p(0.4),[0.016,0.007,0.012]),0.004]);
+  return {f:UK(L),B:pe935Cx([A,B],0.03)};}
+function pe935RoloCampo(H){const {Smin,S}=H;const c=[0.24,1.42,0.283],hl=0.205;const ax=pe935N([1,0.09,-0.03]);const u=pe935N(pe935X(ax,[0,0,1])),v=pe935X(ax,u);
+  const f=(x,y,z)=>{const px=x-c[0],py=y-c[1],pz=z-c[2];const a=px*ax[0]+py*ax[1]+pz*ax[2];const q1=px*u[0]+py*u[1]+pz*u[2],q2=px*v[0]+py*v[1]+pz*v[2];const r=Math.sqrt(q1*q1+q2*q2);const an=Math.atan2(q1,q2);
+    /* o rolo: a folha enrolada (o degrau da borda corre ao longo), as pontas em espiral, a fita ao meio */
+    const R=0.027+0.0022*(an/6.283185+0.5)-0.002*S(0.6,1,Math.abs(a)/hl)+0.0035*S(0.022,0.012,Math.abs(a+0.02));
+    let d=Math.max(r-R,Math.abs(a)-hl);if(Math.abs(a)>hl-0.012){const k=(r*260-an)/6.283185;d=Math.max(d,-(Math.abs(a)-hl+0.004+0.004*Math.abs(Math.sin(k*3.14159))));}
+    return d*0.85;};
+  return {f,B:[c[0]-0.23,c[1]-0.06,c[2]-0.06,c[0]+0.23,c[1]+0.07,c[2]+0.06]};}
+function* pe935EstatuaG(){const H=pe935H();const t0=performance.now();const M=pe935NovoM();const E=PE935_E;const T=THREE;const marm=pe935Hex(E.MARM),verde=pe935Hex(E.VERDE);const {Smin}=H;
+  const peca=function*(nome,F,h,cel,cor,op){const g=yield* pe935Forma(H,'estátua '+nome,F.f,F.B,h);const kc=cor||pe935CorMarmore(H,F.f,marm);const gf=yield* pe935RecoloreG(g,kc);
+    const gg0=(op&&op.hG)?(yield* pe935RecoloreG(yield* pe935Forma(H,'estátua '+nome+' grossa',F.f,F.B,op.hG),kc)):(yield* pe935Grossa(gf,cel));yield nome;return pe935Peca(M,nome,(op&&op.pivo)||'corpo',(op&&op.mat)||'marm',gf,gg0,op);};
+  /* partilhadas */
+  yield* peca('saia',pe935CamposSaia(H),0.0185,0.045,null,{pivo:['corpo','~corpo'],sombra:true,hG:0.04});
+  yield* peca('tronco',pe935CamposTronco(H),0.012,0.036,null,{sombra:true,hG:0.027});
+  {const cor=(u,v,lado,P)=>{const k=0.74+0.26*cp579S(-0.04,0.09,Math.cos(38*P[0]+1.7*Math.sin(4*P[1]+P[0]*3))*lado*0.1+0.03);return [marm[0]*k,marm[1]*k,marm[2]*k];};
+    const g=yield* pe935LaminaG(pe935MantoFn,56,52,0.0085,cor,false);yield 'manto';const gg0=yield* pe935LaminaG(pe935MantoFn,22,16,0.0085,cor,false);yield 'manto grosso';pe935Peca(M,'manto',['corpo','~corpo'],'marm',g,gg0,{sombra:true});}
+  {const C=pe935Cabeca(H,{cabelo:'coque',colar:true});const F={f:pe935Esc(C.f,E.U),B:C.B.map(v=>v*E.U)};yield* peca('cabeça',F,0.006,0.02,pe935CorMarmore(H,F.f,marm,0.012,0.55),{pivo:'cab',hG:0.0135});}
+  /* por pose: braços (0,007) e mãos (0,0036) */
+  const P=pe935Poses(H);
+  for(const nm of ['pendente','lira','rolo','flauta','mascara','livro']){const q=P[nm];const esp=(nm==='pendente'||nm==='mascara')?['corpo','~corpo']:'corpo';
+    {const fs=q.bracos.map(b=>b.f);const F={f:fs.length>1?((x,y,z)=>Math.min(fs[0](x,y,z),fs[1](x,y,z))):fs[0],B:q.bracos.map(b=>b.B).reduce(pe935Une)};yield* peca('braço '+nm,F,0.0105,0.03,null,{pivo:esp,hG:0.023});}
+    {const fs=q.maos.map(b=>b.f);const F={f:fs.length>1?((x,y,z)=>Math.min(fs[0](x,y,z),fs[1](x,y,z))):fs[0],B:q.maos.map(b=>b.B).reduce(pe935Une)};yield* peca('mão '+nm,F,0.0046,0.0105,pe935CorMarmore(H,F.f,marm,0.008,0.6),{pivo:esp});}}
+  /* atributos de mármore: máscaras (trágica em −x, cômica em +x), coruja e livro */
+  for(const [nm,cx,com] of [['máscara trágica',-0.335,false],['máscara cômica',0.335,true]]){const F=pe935Mascara(H,[cx,1.675,0.262],com);const base=pe935CorMarmore(H,F.f,marm,0.012,0.6);
+    yield* peca(nm,F,0.0072,0.02,(x,y,z,nx,ny,nz)=>F.furo(x,y,z)?verde:base(x,y,z,nx,ny,nz),{hG:0.0125});}
+  {const F=pe935Coruja(H);const base=pe935CorMarmore(H,F.f,marm,0.008,0.6);yield* peca('coruja',F,0.0052,0.016,(x,y,z,nx,ny,nz)=>F.olho(x,y,z)?verde:base(x,y,z,nx,ny,nz),{hG:0.0105});}
+  yield* peca('livro',pe935Livro(H),0.008,0.024,null,{hG:0.016});
+  /* atributos de ouro (material de hoje, sem cor por vértice) e o rolo de pergaminho (cor de hoje no «vc r1 m0») */
+  {const F=pe935LiraCampo(H);const g=yield* pe935Forma(H,'estátua lira',F.f,F.B,0.006);const fios=pe935Fios(F.cordas,[1,1,1],4);const gf=pe935JuntaSimples([pe935Pinta(g.clone(),[1,1,1]),fios]);const gg0=pe935JuntaSimples([yield* pe935Grossa(pe935Pinta(g.clone(),[1,1,1]),0.018),fios]);yield 'lira';pe935Peca(M,'lira','corpo','ouro',gf,gg0);}
+  {const F=pe935FlautaCampo(H);const g=pe935Pinta((yield* pe935Forma(H,'estátua flauta',F.f,F.B,0.0038)).clone(),[1,1,1]);const gg0=yield* pe935Grossa(g,0.008);yield 'flauta';pe935Peca(M,'flauta','corpo','ouro',g,gg0);}
+  {const F=pe935RoloCampo(H);const perg=pe935Hex(0xf0e6cc);const g=yield* pe935Forma(H,'estátua rolo',F.f,F.B,0.006);const gf=yield* pe935RecoloreG(g,pe935CorAO(H,F.f,()=>perg,0.008,0.62,0.04));const gg0=yield* pe935Grossa(gf,0.018);yield 'rolo';pe935Peca(M,'rolo','corpo','perg',gf,gg0);}
+  M.mats.marm=pe935Mat('mármore (só para a prévia)',{roughness:0.25,metalness:0.05});M.mats.ouro=new T.MeshStandardMaterial({color:0xd8aa48,roughness:0.3,metalness:0.85,emissive:0x3a2608,emissiveIntensity:0.35});M.mats.ouro.name='v935 ouro (só para a prévia)';
+  M.mats.perg=pe935Mat('pergaminho (só para a prévia)',{roughness:0.9});M.caixa=[-0.37,0,-0.37,0.37,1.88,0.38];M.ms=Math.round(performance.now()-t0);return M;}
+/* as peças de cada estátua (i = 0…5: Poesia, História, Música, Tragédia, Comédia, Sabedoria): [nome, espelhada?] e a inclinação da cabeça [rx, ry, rz] */
+const PE935_EST=[
+  {nome:'poesia',pecas:[['saia',0],['manto',0],['braço lira',0],['mão lira',0],['lira',0],['braço pendente',0],['mão pendente',0]],cab:[0.16,-0.12,0.05]},
+  {nome:'historia',pecas:[['saia',1],['manto',1],['braço rolo',0],['mão rolo',0],['rolo',0],['braço pendente',1],['mão pendente',1]],cab:[0.03,0.22,-0.03]},
+  {nome:'musica',pecas:[['saia',0],['manto',1],['braço flauta',0],['mão flauta',0],['flauta',0]],cab:[0.1,0.0,0.0]},
+  {nome:'tragedia',pecas:[['saia',1],['manto',0],['braço mascara',0],['mão mascara',0],['máscara trágica',0],['braço pendente',0],['mão pendente',0]],cab:[0.12,0.2,0.07]},
+  {nome:'comedia',pecas:[['saia',0],['manto',1],['braço mascara',1],['mão mascara',1],['máscara cômica',0],['braço pendente',1],['mão pendente',1]],cab:[-0.05,-0.2,-0.06]},
+  {nome:'sabedoria',pecas:[['saia',1],['manto',0],['braço livro',0],['mão livro',0],['livro',0],['coruja',0],['braço pendente',0],['mão pendente',0]],cab:[0.0,-0.1,0.0]}];
+function pe935FiltroEst(i){const S=new Set(PE935_EST[i].pecas.map(q=>q[0]+'|'+(q[1]?1:0)));return p=>p.k==='tronco'||p.k==='cabeça'||S.has(p.k+'|'+(p.esp?1:0));}
+/* onde estão: o kit «v675 · estátuas»; quadro de cada figura K.push(±(HW − 1,2); 0; z; ±π/2), a figura acima do topo do pedestal (y = 1,14) */
+function pe935AchaEstatua(sc){const R=(typeof ROOMS!=='undefined')&&ROOMS.classicos;if(!R||R.scene!==sc)return [];const kits=pe935Malhas(sc,/^v675 · estátuas · /);if(!kits.length)return [];
+  const vc=kits.find(o=>/ · vc r0\.2 m0$/.test(o.name));if(!vc)return [];let W=39.6;try{const dm=AREA350.rooms.classicos;if(dm&&dm.depth)W=dm.width;}catch(e){}const HW=W/2;const out=[];const E=PE935_E;
+  [[-HW+1.2,-20,0],[-HW+1.2,-28.5,1],[-HW+1.2,-37,2],[HW-1.2,-20,3],[HW-1.2,-28.5,4],[HW-1.2,-37,5]].forEach(([x,z,i])=>{const F0=pe935QuadroK(x,0,z,x<0?Math.PI/2:-Math.PI/2);const F=F0.clone().multiply(pe935QuadroK(0,E.Y0,0));
+    /* tudo o que está acima do pedestal e dentro da coluna da figura (os pilaretes e o cordão ficam fora: z = 1,0 e y < 0,95) */
+    const dentro=pe935DentroF(vc,F0,[-0.62,E.Y0+0.004,-0.6,0.62,3.2,0.62],null);const c=new THREE.Vector3(0,0.95,0).applyMatrix4(F);
+    out.push({chave:vc.uuid+' estátua '+i,g:vc,centro:[c.x,c.y,c.z],raio:1.0,piv:{},mats:{marm:pe935MatOrig(vc)},velhas:[],kitsAlvo:kits,dados:{kit:vc,kits,F,i,dentro,filtro:pe935FiltroEst(i)}});});
+  return out;}
+function pe935TrocaEstatua(rec,M,tr){const D=rec.dados;const ouro=D.kits.find(o=>/ · ouro$/.test(o.name)),pg=D.kits.find(o=>/ · vc r1 m0$/.test(o.name));
+  rec.mats.ouro=ouro?pe935MatOrig(ouro):M.mats.ouro;rec.mats.perg=pg?pe935MatOrig(pg):M.mats.perg;
+  const k0=D.kit;k0.updateMatrix();const M4=new THREE.Matrix4().multiplyMatrices(k0.matrix,D.F);const g=pe935GrupoCom(rec,k0.parent,'figura',M4,['corpo']);
+  const E=PE935_E,r=PE935_EST[D.i].cab;const Mc=new THREE.Matrix4().compose(new THREE.Vector3(E.PESC[0],E.PESC[1],E.PESC[2]),new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0],r[1],r[2],'YXZ')),new THREE.Vector3(1,1,1));
+  rec.piv.cab=pe935Grupo(rec,g,'cabeça',Mc);pe935PoePartes(rec,M,D.filtro);
+  let n=0;for(const o of rec.kitsAlvo){const s=pe935Kit(rec,o,D.dentro);if(s)n+=s.tri;}D.kitTri=n;if(!n)throw Error('estátua: figura velha não achada no kit');}
+function pe935FotosEstatua(r){return [pe935Foto(r,'estatua-'+PE935_EST[r.dados.i].nome,[0,1.15,0],3.4,-0.55,40,'a estátua inteira no pedestal',null,null,[0,0.5]),pe935Foto(r,'rosto-'+PE935_EST[r.dados.i].nome,[0,1.62,0.05],1.5,-0.5,34,'o rosto, as mãos e o atributo',null,null,[0])];}
+
+/* ---------------- 12) AS PEÇAS DA MINHA SALA: achadas pela assinatura da geometria (o modelo de hoje montado uma vez fora da cena) ---------------- */
+/* a geometria de hoje de uma malha (no Papel o LOD de grade pode ter trocado: o original fica no PAPEL_GEO) */
+function pe935GeoDe(o){let g=o&&o.geometry;try{if(typeof PAPEL_GEO!=='undefined'&&PAPEL_GEO.has(o)){const q=PAPEL_GEO.get(o);if(q&&q.g)g=q.g;}}catch(e){}return g;}
+/* a peça de referência: o MESMO construtor do jogo (`m164Montar` em modo estúdio: peça na origem), o mesmo acabamento e a mesma fusão por material */
+const PE935_REF={};
+function pe935Ref(fam,modId){const k=fam+'/'+modId;if(PE935_REF[k]!==undefined)return PE935_REF[k];PE935_REF[k]=null;
+  try{if(typeof M164==='undefined'||typeof m164Montar!=='function'||typeof salaFundirGrupo!=='function')return null;const def=M164.porFam[fam];if(!def||!def.modelos.some(m=>m.id===modId))return null;
+    const g=new THREE.Group();const e0=M164.estudio,u0=M164.ultimoR;M164.estudio=true;let mats;try{mats=m164Montar(def,g,modId,null);}finally{M164.estudio=e0;M164.ultimoR=u0;}
+    try{if(typeof refineAssetsV118==='function')refineAssetsV118(g);}catch(e){}salaFundirGrupo(g);const L=[];g.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.index)L.push(o);});
+    PE935_REF[k]={g,mats:mats||[],malhas:L};}catch(e){pe935Erro('referência '+k,e);}
+  return PE935_REF[k];}
+/* a colocação (rígida, com escala uniforme) que leva a geometria de referência gr à geometria g — a mesma lista de vértices, na mesma ordem — ou null */
+function pe935Casa(gr,g){const A=gr.attributes.position,B=g&&g.attributes&&g.attributes.position;if(!B||!g.index||A.count!==B.count||g.index.count!==gr.index.count||A.count<8)return null;const T=THREE;
+  let t3=gr.userData.pe935t3;const a=A.array,b=B.array,n=A.count;
+  if(!t3){let i1=0,dm=-1;for(let i=1;i<n;i++){const d=(a[i*3]-a[0])**2+(a[i*3+1]-a[1])**2+(a[i*3+2]-a[2])**2;if(d>dm){dm=d;i1=i;}}
+    const ex=a[i1*3]-a[0],ey=a[i1*3+1]-a[1],ez=a[i1*3+2]-a[2];let i2=0,am=-1;for(let i=1;i<n;i++){const px=a[i*3]-a[0],py=a[i*3+1]-a[1],pz=a[i*3+2]-a[2];const cx=ey*pz-ez*py,cy=ez*px-ex*pz,cz=ex*py-ey*px;const ar=cx*cx+cy*cy+cz*cz;if(ar>am){am=ar;i2=i;}}
+    t3=gr.userData.pe935t3=[0,i1,i2];}
+  const base=(P)=>{const p0=new T.Vector3(P[t3[0]*3],P[t3[0]*3+1],P[t3[0]*3+2]),p1=new T.Vector3(P[t3[1]*3],P[t3[1]*3+1],P[t3[1]*3+2]),p2=new T.Vector3(P[t3[2]*3],P[t3[2]*3+1],P[t3[2]*3+2]);
+    const e1=p1.clone().sub(p0);const len=e1.length();e1.normalize();const e3=e1.clone().cross(p2.clone().sub(p0)).normalize();const e2=e3.clone().cross(e1);return {p0,len,M:new T.Matrix4().makeBasis(e1,e2,e3)};};
+  const ra=base(a),rb=base(b);if(!(ra.len>1e-6)||!(rb.len>1e-6))return null;const sc=rb.len/ra.len;if(!(sc>0.05&&sc<20))return null;
+  const R=rb.M.clone().multiply(ra.M.clone().transpose());const M4=new T.Matrix4().makeTranslation(rb.p0.x,rb.p0.y,rb.p0.z).multiply(R).multiply(new T.Matrix4().makeScale(sc,sc,sc)).multiply(new T.Matrix4().makeTranslation(-ra.p0.x,-ra.p0.y,-ra.p0.z));
+  const v=new T.Vector3();const passo=Math.max(1,Math.floor(n/16));for(let i=0;i<n;i+=passo){v.set(a[i*3],a[i*3+1],a[i*3+2]).applyMatrix4(M4);if(Math.abs(v.x-b[i*3])+Math.abs(v.y-b[i*3+1])+Math.abs(v.z-b[i*3+2])>0.004*Math.max(1,sc))return null;}
+  return M4;}
+/* a cena tem peças da Minha Sala? (a própria sala, a sala pessoal ou cópias levadas pelo editor) */
+function pe935TemPecas(sc){try{/* as salas do kit (NR: a Minha Sala, a pessoal) guardam o registro das famílias; o ROOMS[k] é outro objeto, só com a cena */
+    if(typeof NR!=='undefined')for(const k in NR){const R=NR[k];if(R&&R.scene===sc&&R.kit&&(k==='minha'||k==='pessoal'||R.key==='minha'||R.key==='pessoal'))return true;}
+    for(const R of Object.values(ROOMS)){if(R&&R.scene===sc&&((R.kit&&(R.key==='minha'||R.key==='pessoal'))||(R.placed&&Object.keys(R.placed).length)))return true;}
+    if(typeof DEC128!=='undefined')for(const R of Object.values(DEC128.rooms)){if(R&&R.scene===sc&&R.placed&&Object.keys(R.placed).length)return true;}}catch(e){}return false;}
+/* procura na cena as malhas com a assinatura da malha de referência `alvo` (fora das peças do bloco) */
+function pe935Procura(sc,alvo){const out=[];const gr=alvo.geometry,n=gr.attributes.position.count,ni=gr.index.count;
+  sc.traverse(o=>{if(!o.isMesh||(o.userData&&o.userData.pe935))return;const g=pe935GeoDe(o);if(!g||!g.index||!g.attributes.position||g.attributes.position.count!==n||g.index.count!==ni)return;const F=pe935Casa(gr,g);if(F)out.push({o,F});});return out;}
+/* na Minha Sala as peças novas só respondem ao raio com o editor de decoração aberto (a peça continua clicável); o realce do editor guarda a
+   emissão de base em cada malha — as novas partilham o material das velhas e recebem a mesma base, para o realce não ficar preso */
+function pe935RaioEd(rc,hits){try{if(typeof SALA_ED!=='undefined'&&SALA_ED&&SALA_ED.ativo)THREE.Mesh.prototype.raycast.call(this,rc,hits);}catch(e){}}
+function pe935DaSala(rec,pares){for(const m of rec.troca.novos){m.raycast=pe935RaioEd;const v=pares[m.__p.mat];if(!v)continue;m.__velha=v;m.__mo=pe935MatOrig(v);
+    try{if(v.userData.emisBase!==undefined)m.userData.emisBase=v.userData.emisBase;else if(m.material&&m.material.emissive)m.userData.emisBase=m.material.emissive.getHex();}catch(e){}}}
+/* a cada quadro: se o jogo trocou o material da malha velha (acabamento gráfico, pintura por cópia), as novas acompanham */
+function pe935QuadroSala(rec){const tr=rec.troca;if(!tr)return;for(const m of tr.novos){const v=m.__velha;if(!v)continue;const mo=pe935MatOrig(v);if(mo&&mo!==m.__mo){m.__mo=mo;try{if(typeof PAPEL_ORIG!=='undefined')PAPEL_ORIG.delete(m);}catch(e){}m.material=mo;try{if(typeof papelUm==='function')papelUm(m,!!(typeof Q!=='undefined'&&Q.papel));}catch(e){}}}}
+
+/* ---------------- 13) O LEITOR DE BRONZE (`m172Leitor`, Minha Sala) ---------------- */
+/* COMO ERA: sobre a base de mármore, um banco de caixa e a figura de torno (manto), caixas (colo, queda do pano, pés), um toro (capuz), cabeça
+   de duas esferas com um cone de nariz, braços de tubos com esferas nas mãos e o livro de três caixas — tudo no mesmo bronze (0,62 × 0,94 × 0,60).
+   AGORA (quadro da peça: frente +z, chão em y = 0; a base de mármore vai de 0 a 0,12): o estudioso sentado no banco de molduras, de manto com
+   pregas que caem dos joelhos até os pés, o capuz caído nos ombros com a ponta nas costas, mangas largas, as mãos com dedos a segurar o
+   livro aberto (folhas arqueadas, linhas de texto), a cabeça inclinada para a leitura — rosto, pálpebras baixas, orelhas, cabelo em caracóis. */
+const PE935_L={PESC:[0,0.842,-0.038],U:0.77,INCL:0.44,OM:[0.122,0.792,-0.046],EL:[0.182,0.6,0.0],WR:[0.127,0.529,0.179],LIV:[0,0.6,0.262],LN:[0,0.73,-0.683]};
+function pe935LivroAberto(H){const S=H.S;const C=PE935_L.LIV,by=PE935_L.LN,bz=[0,-by[2],by[1]];
+  const f=(x,y,z)=>{const px=x-C[0],py=y-C[1],pz=z-C[2];const qx=px,qy=py*by[1]+pz*by[2],qz=py*bz[1]+pz*bz[2];const ab=Math.abs(qx);const base=0.1*ab;const u=ab/0.03;const topo=base+0.0055+0.0165*u*Math.exp(1-u)*S(0.132,0.1,ab)+0.004*S(0.02,0.13,ab);
+    let d=Math.max(ab-0.126,Math.abs(qz)-0.083,qy-topo,base-0.001-qy);const capa=Math.max(ab-0.132,Math.abs(qz)-0.089,qy-(base+0.0015),(base-0.0065)-qy);d=Math.min(d,capa);
+    if(qy>topo-0.004&&ab>0.022&&ab<0.112&&Math.abs(qz)<0.066)d+=0.001*S(0.0,0.6,Math.sin(qz*392+1));
+    return d*0.8;};
+  return {f,B:[C[0]-0.145,C[1]-0.085,C[2]-0.085,C[0]+0.145,C[1]+0.095,C[2]+0.085]};}
+function pe935CamposLeitor(H){const {Ell,Cone,UK,Esp,Menos,Smin,Smax,S,Cx,Cad}=H;const L=PE935_L;const ci=Math.cos(0.16),si=Math.sin(0.16);
+  const bancoB=UK([[Cx([0,0.27,-0.1],[0.305,0.15,0.155],0.012),0],[Cx([0,0.407,-0.1],[0.32,0.015,0.17],0.009),0.006],[Cx([0,0.136,-0.1],[0.32,0.016,0.17],0.009),0.006]]);
+  const banco=(x,y,z)=>{let d=bancoB(x,y,z);if(d<0.02&&y>0.16&&y<0.385){const k=S(0.17,0.19,y)*S(0.375,0.355,y);const ax=Math.abs(x),az=Math.abs(z+0.1);if(az>0.14)d+=0.007*k*S(0.275,0.255,ax);else if(ax>0.29)d+=0.007*k*S(0.125,0.105,az);}return d;};
+  const corpo=UK([[pe935EllO([0,0.655,-0.078],[1,0,0],[0,ci,si],[0.128,0.185,0.1]),0],[Esp(Ell([0.103,0.787,-0.05],[0.05,0.04,0.055])),0.04],[Ell([0,0.485,-0.05],[0.155,0.085,0.125]),0.05],
+    [Esp(Cone([0.078,0.475,-0.05],[0.088,0.482,0.2],0.072,0.063)),0.04],[Ell([0,0.462,0.08],[0.11,0.04,0.12]),0.03]]);
+  const mangas=Esp(UK([[Cone(L.OM,L.EL,0.05,0.06),0],[Cone(L.EL,[0.139,0.547,0.143],0.06,0.05),0.03],[pe935AnelO([0.135,0.541,0.154],[-0.24,-0.33,0.91],0.044,0.0085),0.004],[pe935AnelO([0.176,0.612,0.012],[0.1,-0.75,0.65],0.052,0.011),0.012],[pe935AnelO([0.168,0.655,-0.01],[0.2,-0.9,0.35],0.05,0.009),0.012]]));
+  const capuz=UK([[pe935AnelO([0,0.828,-0.042],[0,0.95,0.3],0.08,0.03),0],[Ell([0,0.775,-0.15],[0.072,0.085,0.046]),0.03],[Cone([0,0.74,-0.168],[0,0.615,-0.178],0.046,0.01),0.03]]);
+  const pes=UK([[Esp(Ell([0.07,0.146,0.272],[0.037,0.026,0.058])),0],[Esp(Ell([0.07,0.128,0.272],[0.04,0.01,0.062])),0.004]]);
+  const queda=(x,y,z)=>{const ax=Math.abs(x);const w=0.158+0.02*S(0.45,0.14,y);const jo=S(0.03,0.085,ax)*S(0.158,0.1,ax);const zf=0.242-0.03*S(0.47,0.2,y)+0.022*S(0.2,0.12,y)+0.012*jo-0.05*Math.pow(ax/0.17,4)+0.006*Math.cos(64*x+1.2*Math.sin(9*y))*S(0.07,0.11,ax)*S(0.5,0.42,y)
+      -0.014*S(0.085,0.0,ax)*S(0.14,0.26,y)*S(0.5,0.42,y)+0.0055*S(0.1,0.02,ax)*Math.sin(50*(y-3.2*x*x)+0.6)*S(0.5,0.44,y)*S(0.13,0.2,y);
+    const e=Math.max(z-zf,-0.02-z,ax-w,y-0.5,0.121-y);return e>0?e:Math.max(e,-0.03);};
+  const barra=Ell([0,0.132,0.17],[0.18,0.016,0.105]);
+  const f=(x,y,z)=>{let d=corpo(x,y,z);if(y>0.5&&d<0.03)d-=0.0068*Math.cos(52*x+2*Math.sin(7*y))*S(0.5,0.58,y)*S(0.84,0.74,y);
+    d=Smin(d,mangas(x,y,z),0.022);d=Smin(d,capuz(x,y,z),0.02);if(y<0.52&&z>-0.05){d=Smin(d,queda(x,y,z),0.035);if(y<0.2){d=Smin(d,barra(x,y,z),0.02);d=Smin(d,pes(x,y,z),0.008);}}
+    return Math.max(d,0.12-y);};
+  return {banco:{f:(x,y,z)=>Math.max(banco(x,y,z),0.12-y),B:[-0.335,0.12,-0.285,0.335,0.43,0.085]},corpo:{f,B:[-0.26,0.12,-0.22,0.26,0.9,0.38]}};}
+function* pe935LeitorG(){const H=pe935H();const t0=performance.now();const M=pe935NovoM();const L=PE935_L;const br=[1,1,1];
+  const peca=function*(nome,F,h,cel,op){const g=pe935Pinta((yield* pe935Forma(H,'leitor '+nome,F.f,F.B,h)).clone(),br);const gg0=(op&&op.hG)?pe935Pinta((yield* pe935Forma(H,'leitor '+nome+' grossa',F.f,F.B,op.hG)).clone(),br):(yield* pe935Grossa(g,cel));yield nome;return pe935Peca(M,nome,(op&&op.pivo)||'corpo','bz',g,gg0,op);};
+  const F=pe935CamposLeitor(H);yield* peca('banco',F.banco,0.017,0.05,{sombra:true,hG:0.034});yield* peca('corpo',F.corpo,0.0105,0.03,{sombra:true,hG:0.022});yield* peca('livro',pe935LivroAberto(H),0.006,0.017,{hG:0.0115});
+  {const m=pe935Mao(H,L.WR,[-0.3,0.45,0.85],[0.15,-0.73,0.68],0.14,{curva:0.14,lado:-1,pol:[0.15,0.3,1.0],pol2:[0.35,-0.9,0.25]});yield* peca('mão',m,0.004,0.0095,{pivo:['corpo','~corpo']});}
+  {const C=pe935Cabeca(H,{cabelo:'curto',olhar:1});yield* peca('cabeça',{f:pe935Esc(C.f,L.U),B:C.B.map(v=>v*L.U)},0.0046,0.014,{pivo:'cab',hG:0.0098});}
+  M.mats.bz=new THREE.MeshStandardMaterial({color:0x5a4028,roughness:0.38,metalness:0.75});M.mats.bz.name='v935 bronze (só para a prévia)';M.caixa=[-0.335,0.12,-0.285,0.335,1.06,0.34];M.ms=Math.round(performance.now()-t0);return M;}
+function pe935AchaLeitor(sc){if(!pe935TemPecas(sc))return [];const ref=pe935Ref('escultura','leitor');if(!ref||!ref.mats[0])return [];const alvo=ref.malhas.find(m=>m.material===ref.mats[0]);if(!alvo)return [];const out=[];
+  for(const q of pe935Procura(sc,alvo)){const c=new THREE.Vector3(0,0.6,0.02).applyMatrix4(q.F);const e=new THREE.Vector3().setFromMatrixScale(q.F).x;
+    out.push({chave:q.o.uuid+' leitor',g:q.o,centro:[c.x,c.y,c.z],raio:0.55*e,piv:{},mats:{bz:pe935MatOrig(q.o)},velhas:[q.o],kitsAlvo:[],dados:{m:q.o,F:q.F}});}
+  return out;}
+function pe935TrocaLeitor(rec,M,tr){const D=rec.dados,o=D.m;rec.mats.bz=pe935MatOrig(o);o.updateMatrix();const M4=new THREE.Matrix4().multiplyMatrices(o.matrix,D.F);const g=pe935GrupoCom(rec,o.parent,'figura',M4,['corpo']);const L=PE935_L;
+  const Mc=new THREE.Matrix4().compose(new THREE.Vector3(L.PESC[0],L.PESC[1],L.PESC[2]),new THREE.Quaternion().setFromEuler(new THREE.Euler(L.INCL,0.06,0,'YXZ')),new THREE.Vector3(1,1,1));
+  rec.piv.cab=pe935Grupo(rec,g,'cabeça',Mc);pe935PoePartes(rec,M);pe935Vazia(rec,o);pe935DaSala(rec,{bz:o});}
+function pe935MundoSala(r){const o=r.dados.m;o.updateMatrixWorld(true);return new THREE.Matrix4().multiplyMatrices(o.matrixWorld,r.dados.F);}
+function pe935FotoSala(r,id,alvo,dist,dy,fov,nota,altos){const T=THREE;const W=pe935MundoSala(r);const a=new T.Vector3(...alvo).applyMatrix4(W);const fw=new T.Vector3(0,0,1).transformDirection(W).setY(0);if(fw.lengthSq()<1e-6)fw.set(0,0,1);fw.normalize();const s=new T.Vector3().setFromMatrixScale(W).x;
+  return pe935Vista(r,id,a,fw,dist*s,dy*s,fov,nota,null,altos);}
+function pe935FotosLeitor(r){return [pe935FotoSala(r,'leitor-inteiro',[0,0.6,0.05],1.9,0.35,40,'o leitor de bronze no banco',[0,0.3]),pe935FotoSala(r,'leitor-rosto',[0,0.82,0.12],0.85,0.1,36,'o rosto, as mãos e o livro',[0])];}
+
+/* ---------------- 14) O MANEQUIM DA COSTURA (`m165Costura`, Minha Sala) ---------------- */
+/* COMO ERA (grupo Mq da peça, em (0,75; 0; −0,05), giro −0,4): três varetas de tripé e a haste (madeira da peça), o busto de torno achatado
+   (linho 0xd9c6a5), a saia de torno aberta na frente (azul 0x0e2446, uma face só: via-se a sala por dentro), um toro e uma esfera dourados
+   (miúdos) — 0,43 × 1,71 × 0,43.
+   AGORA (quadro do manequim: chão em y = 0, a abertura da saia para +z): tripé de três pernas curvas com pés de bola, o cubo e a haste
+   torneados com anéis e o prato sob o busto (madeira, com o mapa de hoje); o busto de costureira — ancas cortadas a direito, cintura, peito,
+   ombros com as tampas das cavas, o pescoço com a tampa — com as costuras dos panos em relevo (linho, com o mapa de hoje); a saia alinhavada
+   presa às ancas, com pregas que se abrem para a barra, aberta na frente como hoje e com as duas faces (azul); o cordão dourado na cintura,
+   o pomo de latão torneado, os alinhavos brancos na barra e nas bordas e os alfinetes de cabeça (miúdos). */
+const PE935_MQ=new THREE.Matrix4().compose(new THREE.Vector3(0.75,0,-0.05),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,-0.4,0)),new THREE.Vector3(1,1,1));
+function pe935SaiaMq(y,th){const S=cp579S;const t=Math.max(0,Math.min(1,(1.115-y)/0.515));const tt=Math.pow(t,0.8);const rx=0.168+0.036*tt,rz=0.123+0.05*tt;const c=Math.cos(th),s=Math.sin(th);
+  return 1/Math.sqrt((s/rx)*(s/rx)+(c/rz)*(c/rz))+(0.0015+0.017*t)*(Math.pow(0.5+0.5*Math.cos(14*th+0.3),1.4)-0.45)+0.004*t*Math.cos(31*th+1.3);}
+function pe935SaiaMqFn(u,v){const S=cp579S;const a0=0.39;const th=a0+(6.283185-2*a0)*u;const barra=0.6+0.012*Math.sin(th*5+0.7)+0.02*S(0.08,0,Math.min(u,1-u));const y=1.115-(1.115-barra)*v;
+  const r=pe935SaiaMq(y,th)+0.012*S(0.07,0,Math.min(u,1-u))*v;return [r*Math.sin(th),y,r*Math.cos(th)];}
+function pe935CamposManequim(H){const {Ell,Cone,UK,Esp,Smin,Smax,S,Cad,Esf}=H;
+  const pernas=[0,1,2].map(i=>{const a=i*2.0944,c=Math.cos(a),s=Math.sin(a);return UK([[Cad([[c*0.03,0.4,s*0.03],[c*0.08,0.34,s*0.08],[c*0.125,0.2,s*0.125],[c*0.18,0.07,s*0.18],[c*0.208,0.024,s*0.208]],[0.017,0.0195,0.0165,0.0145,0.0155],0.012),0],[Esf([c*0.21,0.019,s*0.21],0.019),0.006]]);});
+  const perfil=y=>{if(y<0.3)return -1;if(y<0.47)return 0.027+0.016*Math.sin((y-0.3)/0.17*3.14159)+0.006*S(0.02,0.006,Math.abs(y-0.455));
+    if(y>0.975)return 0.062*S(0.972,0.985,y);return 0.0148+0.007*S(0.014,0.004,Math.abs(y-0.53))+0.0045*S(0.01,0.003,Math.abs(y-0.56))+0.006*S(0.014,0.004,Math.abs(y-0.93));};
+  const madeira=(x,y,z)=>{let d=Math.max((Math.sqrt(x*x+z*z)-perfil(y))*0.8,y-1.0,0.3-y);for(const g of pernas)d=Smin(d,g(x,y,z),0.01);return Math.max(d,-y);};
+  const corpo=UK([[Ell([0,1.105,0],[0.16,0.125,0.115]),0],[Ell([0,1.28,0],[0.113,0.1,0.083]),0.07],[Ell([0,1.43,-0.005],[0.15,0.12,0.098]),0.06],[Esp(Ell([0.066,1.452,0.062],[0.06,0.056,0.054])),0.045],
+    [Esp(Ell([0.1,1.527,-0.004],[0.055,0.04,0.058])),0.05],[Cone([0,1.54,-0.004],[0,1.62,0],0.058,0.046),0.03]]);
+  const busto=(x,y,z)=>{let d=corpo(x,y,z);const ax=Math.abs(x);if(d<0.02){/* costuras: meio da frente e das costas, princesas, lados, cintura */
+      const xp=0.062+0.028*S(1.3,1.45,y)-0.012*S(1.2,1.05,y);d-=0.0026*(S(0.007,0.0025,ax)+S(0.007,0.0025,Math.abs(ax-xp))+S(0.007,0.0025,Math.abs(z+0.004))*S(1.52,1.48,y)+S(0.007,0.0025,Math.abs(y-1.28)));}
+    /* tampas: cavas (planos inclinados), pescoço e base */
+    d=Math.max(d,(ax-0.146)*0.98+(y-1.53)*0.2,y-1.622,1.0-y);return d;};
+  const pomo=UK([[Cone([0,1.61,0],[0,1.65,0],0.02,0.012),0],[pe935AnelO([0,1.628,0],[0,1,0],0.022,0.0055),0.002],[Esf([0,1.678,0],0.034),0.008],[Esf([0,1.716,0],0.009),0.005]]);
+  return {madeira:{f:madeira,B:[-0.24,0,-0.24,0.24,1.005,0.24]},busto:{f:busto,B:[-0.18,0.995,-0.13,0.18,1.63,0.135]},pomo:{f:pomo,B:[-0.045,1.6,-0.045,0.045,1.73,0.045]}};}
+function pe935MiudosMq(seg){const T=THREE;const ouro=pe935Hex(0xc8a050),branco=pe935Hex(0xf0ece0),G=[];const fn=pe935SaiaMqFn;
+  /* cordão dourado na cintura (por fora da saia), com as duas pontas caídas ao lado da abertura */
+  {const P=[],R=[];const n=seg?28:14;for(let i=0;i<=n;i++){const th=0.2+(6.283185-0.4)*i/n;const r=pe935SaiaMq(1.098,th)+0.0075;P.push([r*Math.sin(th),1.098+0.004*Math.sin(th*3),r*Math.cos(th)]);R.push(0.0068);}G.push(pe935TuboLiso(P,R,seg?8:5,seg?3:2,()=>ouro));
+    for(const s of [1,-1]){const th=s*0.2;const r=pe935SaiaMq(1.098,th)+0.008;const b=[r*Math.sin(th),1.098,r*Math.cos(th)];G.push(pe935TuboLiso([b,[b[0]+s*0.004,1.06,b[2]+0.012],[b[0]-s*0.004,1.0,b[2]+0.018],[b[0]+s*0.003,0.955,b[2]+0.02]],[0.0066,0.006,0.0055,0.0075],seg?7:5,seg?3:2,()=>ouro));}}
+  /* alinhavos: tracinhos brancos ao longo da barra e das duas bordas da abertura; alfinetes de cabeça na cintura */
+  const dash=(u,v,du,dv,len)=>{const e=1e-3;const p=fn(u,v),pu=fn(Math.min(1,u+e),v),pv=fn(u,Math.min(1,v+e));const tu=pe935N([pu[0]-p[0],pu[1]-p[1],pu[2]-p[2]]),tv=pe935N([pv[0]-p[0],pv[1]-p[1],pv[2]-p[2]]);let nn=pe935N(pe935X(tu,tv));if(nn[0]*p[0]+nn[2]*p[2]<0)nn=[-nn[0],-nn[1],-nn[2]];
+    const t=pe935N([tu[0]*du+tv[0]*dv,tu[1]*du+tv[1]*dv,tu[2]*du+tv[2]*dv]);const b=pe935X(nn,t);const g=new T.BoxGeometry(len,0.0032,0.0026);g.deleteAttribute('uv');
+    g.applyMatrix4(new T.Matrix4().makeBasis(new T.Vector3(...t),new T.Vector3(...b),new T.Vector3(...nn)).setPosition(p[0]+nn[0]*0.0042,p[1]+nn[1]*0.0042,p[2]+nn[2]*0.0042));return pe935Pinta(g,branco);};
+  const nb=seg?46:23;for(let i=0;i<nb;i++)G.push(dash(0.04+0.92*(i+0.5)/nb,0.945,1,0,0.011));
+  const nv=seg?9:5;for(const u of [0.03,0.97])for(let i=0;i<nv;i++)G.push(dash(u,0.1+0.8*(i+0.5)/nv,0,1,0.016));
+  for(const u of [0.06,0.25,0.5,0.75,0.94]){const p=fn(u,0.035);const l=Math.hypot(p[0],p[2])||1;const nx=p[0]/l,nz=p[2]/l;G.push(pe935Globo([p[0]+nx*0.011,p[1]+0.006,p[2]+nz*0.011],[0.0048,0.0048,0.0048],[0,0,1],seg?8:5,branco));
+    G.push(pe935TuboLiso([[p[0]+nx*0.01,p[1]+0.005,p[2]+nz*0.01],[p[0]+nx*0.001,p[1]-0.01,p[2]+nz*0.001]],[0.0011,0.0008],4,1,()=>[0.75,0.75,0.78]));}
+  return pe935JuntaSimples(G);}
+function* pe935ManequimG(){const H=pe935H();const t0=performance.now();const M=pe935NovoM();const F=pe935CamposManequim(H);const br=[1,1,1];
+  {const g=pe935Pinta((yield* fat8Call(H.malha,['v935 manequim madeira',F.madeira.f,F.madeira.B,0.0066,null,{eixo:'y',c:[0,0],rep:[1,1],v0:0,v1:1}])).clone(),br);const gg0=yield* pe935Grossa(g,0.0145);yield 'madeira';pe935Peca(M,'tripé e haste','corpo','madeira',g,gg0);}
+  {const g0=yield* fat8Call(H.malha,['v935 manequim busto',F.busto.f,F.busto.B,0.0092,null,{eixo:'y',c:[0,0],rep:[1,1],v0:1.0,v1:1.64}]);const gg0=yield* fat8Call(H.malha,['v935 manequim busto grosso',F.busto.f,F.busto.B,0.019,null,{eixo:'y',c:[0,0],rep:[1,1],v0:1.0,v1:1.64}]);yield 'busto';pe935Peca(M,'busto','corpo','linho',g0,gg0,{sombra:true});}
+  {const cor=()=>br;const g=yield* pe935LaminaG(pe935SaiaMqFn,112,18,0.0032,cor,false);yield 'saia';const gg0=yield* pe935LaminaG(pe935SaiaMqFn,56,6,0.0032,cor,false);yield 'saia grossa';pe935Peca(M,'saia','corpo','azul',g,gg0,{sombra:true});}
+  {const ouro=pe935Hex(0xc8a050);const g=pe935Pinta((yield* pe935Forma(H,'manequim pomo',F.pomo.f,F.pomo.B,0.0034)).clone(),ouro);const gg0=yield* pe935Grossa(g,0.009);yield 'pomo';
+    pe935Peca(M,'miúdos','corpo','miudos',pe935JuntaSimples([g,pe935MiudosMq(true)]),pe935JuntaSimples([gg0,pe935MiudosMq(false)]));}
+  const T=THREE;M.mats.madeira=new T.MeshStandardMaterial({color:0x7a5233,roughness:0.5});M.mats.linho=new T.MeshStandardMaterial({color:0xd9c6a5,roughness:0.95});M.mats.azul=new T.MeshStandardMaterial({color:0x0e2446,roughness:0.9,side:T.DoubleSide});
+  M.mats.miudos=pe935Mat('miúdos (só para a prévia)',{roughness:0.6,metalness:0.04});for(const k in M.mats)if(!/^v935/.test(M.mats[k].name))M.mats[k].name='v935 '+k+' (só para a prévia)';
+  M.caixa=[-0.24,0,-0.24,0.24,1.725,0.24];M.ms=Math.round(performance.now()-t0);return M;}
+/* onde está: a malha do busto (material próprio 0xd9c6a5) dá a colocação da peça; as irmãs (saia, madeira, miúdos) são achadas pela mesma assinatura */
+function pe935AchaManequim(sc){if(!pe935TemPecas(sc))return [];const ref=pe935Ref('atelie','costura');if(!ref)return [];const cor=(m,h)=>m.material&&m.material.color&&m.material.color.getHex()===h&&!m.material.map;
+  const rB=ref.malhas.find(m=>cor(m,0xd9c6a5)),rS=ref.malhas.find(m=>cor(m,0x0e2446)),rW=ref.malhas.find(m=>m.material===ref.mats[0]),rM=ref.malhas.find(m=>/miúdos/.test(m.name||''));if(!rB)return [];const out=[];
+  for(const q of pe935Procura(sc,rB)){const o=q.o,irmas=(o.parent?o.parent.children:[]).filter(m=>m.isMesh&&m!==o&&!(m.userData&&m.userData.pe935));
+    const casa=r=>{if(!r)return null;for(const m of irmas){const F=pe935Casa(r.geometry,pe935GeoDe(m));if(F)return {o:m,F};}return null;};const sa=casa(rS),wd=casa(rW),mi=casa(rM);
+    const F=q.F.clone().multiply(PE935_MQ);const c=new THREE.Vector3(0,0.9,0).applyMatrix4(F);const e=new THREE.Vector3().setFromMatrixScale(F).x;
+    out.push({chave:o.uuid+' manequim',g:o,centro:[c.x,c.y,c.z],raio:0.95*e,piv:{},mats:{linho:pe935MatOrig(o)},velhas:[o].concat(sa?[sa.o]:[]),kitsAlvo:[wd,mi].filter(Boolean).map(k=>k.o),dados:{m:o,F,sa,wd,mi}});}
+  return out;}
+function pe935TrocaManequim(rec,M,tr){const D=rec.dados,o=D.m;rec.mats.linho=pe935MatOrig(o);if(D.sa)rec.mats.azul=pe935MatOrig(D.sa.o);if(D.wd)rec.mats.madeira=pe935MatOrig(D.wd.o);if(D.mi)rec.mats.miudos=pe935MatOrig(D.mi.o);
+  o.updateMatrix();const M4=new THREE.Matrix4().multiplyMatrices(o.matrix,D.F);pe935GrupoCom(rec,o.parent,'figura',M4,['corpo']);
+  /* só entram as peças cuja malha velha foi achada (a velha que não se achar fica como está, com a peça dela) */
+  pe935PoePartes(rec,M,p=>p.mat==='linho'||(p.mat==='azul'&&!!D.sa)||(p.mat==='madeira'&&!!D.wd)||(p.mat==='miudos'&&!!D.mi));
+  pe935Vazia(rec,o);if(D.sa)pe935Vazia(rec,D.sa.o);
+  if(D.wd){const Fw=D.wd.F.clone().multiply(PE935_MQ);if(!pe935Kit(rec,D.wd.o,pe935DentroF(D.wd.o,Fw,[-0.29,-0.03,-0.29,0.29,1.3,0.29],null)))pe935Erro('manequim','tripé velho não achado na malha de madeira');}
+  if(D.mi){const Fm=D.mi.F.clone().multiply(PE935_MQ);if(!pe935Kit(rec,D.mi.o,pe935DentroF(D.mi.o,Fm,[-0.25,1.0,-0.25,0.25,1.8,0.25],null)))pe935Erro('manequim','cinto e pomo velhos não achados nos miúdos');}
+  pe935DaSala(rec,{linho:o,azul:D.sa&&D.sa.o,madeira:D.wd&&D.wd.o,miudos:D.mi&&D.mi.o});}
+function pe935FotosManequim(r){return [pe935FotoSala(r,'manequim-inteiro',[0,0.9,0],2.6,0.3,40,'o manequim com a saia alinhavada',[0,0.5]),pe935FotoSala(r,'manequim-busto',[0,1.4,0],1.1,0.15,36,'o busto, as costuras e o pomo',[0])];}
+
+const PE935_TIPOS={
+  estatua:{conj:'estatua',gera:()=>pe935EstatuaG(),acha:pe935AchaEstatua,troca:pe935TrocaEstatua,raio:1.0,cy:0.95,fotos:pe935FotosEstatua,maxFotos:6},
+  leitor:{conj:'leitor',gera:()=>pe935LeitorG(),acha:pe935AchaLeitor,troca:pe935TrocaLeitor,quadro:pe935QuadroSala,raio:0.55,cy:0.6,fotos:pe935FotosLeitor,maxFotos:2},
+  manequim:{conj:'manequim',gera:()=>pe935ManequimG(),acha:pe935AchaManequim,troca:pe935TrocaManequim,quadro:pe935QuadroSala,raio:0.95,cy:0.9,fotos:pe935FotosManequim,maxFotos:1}};
+function pe935Liga(){}
+/* ---------------- 15) ligar ao jogo e o gancho ---------------- */
+if(PE935.on){try{const p0=polishTick;polishTick=function(dt){const r=p0.apply(this,arguments);try{pe935Quadro(Math.min(0.1,Math.max(0,dt||0)));}catch(e){pe935Erro('polishTick',e);}return r;};}catch(e){pe935Erro('ligar polishTick',e);}
+  try{pe935Liga();}catch(e){pe935Erro('ligar',e);}}
+function pe935Medidas(r){const tr=r.troca;const out={tipo:r.tipo,trocado:!!tr};const caixa=L=>{const b=new THREE.Box3();for(const [o,g] of L){if(!o||!g||(g.userData&&g.userData.pe935vazia))continue;if(!g.boundingBox)g.computeBoundingBox();if(g.boundingBox.isEmpty())continue;o.updateMatrixWorld(true);b.union(g.boundingBox.clone().applyMatrix4(o.matrixWorld));}
+    return b.isEmpty()?null:[b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z].map(v=>+v.toFixed(3));};
+  const tam=c=>c?[c[3]-c[0],c[4]-c[1],c[5]-c[2]].map(v=>+v.toFixed(3)):null;
+  if(tr){const vel=[];for(const q of tr.vazias)vel.push([q.o,q.geo]);for(const q of tr.geos)if(!q.fundo)vel.push([q.o,q.geo]);if(tr.medVelhas)for(const q of tr.medVelhas)if(!vel.some(v=>v[1]===q[1]))vel.push(q);for(const o of tr.escondidas)vel.push([o,o.geometry]);for(const s of tr.kits){s.o.updateMatrixWorld(true);s.velha.matrixWorld.copy(s.o.matrixWorld);vel.push([{updateMatrixWorld(){},matrixWorld:s.o.matrixWorld},s.velha.geometry]);}
+    const nov=[];for(const m of tr.novos)nov.push([m,m.__p.fino]);for(const q of tr.geos)if(!q.fundo)nov.push([q.o,q.p.fino]);   /* a caixa do modelo fino (a grossa não tem os fiapos) */
+    out.caixaVelha=caixa(vel);out.caixaNova=caixa(nov);out.tamVelho=tam(out.caixaVelha);out.tamNovo=tam(out.caixaNova);
+    let tv=0;for(const q of tr.vazias)tv+=pe935Tri(q.geo);for(const q of tr.geos)tv+=q.triV!==undefined?q.triV:pe935Tri(q.geo);for(const o of tr.escondidas)tv+=pe935Tri(o.geometry);for(const s of tr.kits)tv+=s.tri;out.triVelho=tv;
+    let tf=0,tg=0;for(const m of tr.novos){tf+=pe935Tri(m.__p.fino);tg+=pe935Tri(m.__p.grosso);}for(const q of tr.geos){if(q.fundo)continue;tf+=pe935Tri(q.p.fino);tg+=pe935Tri(q.p.grosso);}out.triFino=tf;out.triGrosso=tg;out.nivel=tr.fino?'fino':'grosso';
+    let vv=0;for(const q of tr.vazias)if(q.o.geometry!==q.vz)vv++;for(const o of tr.escondidas){const d=Object.getOwnPropertyDescriptor(o,'visible');if(!d||!d.get)vv++;}for(const s of tr.kits)if(s.geo.index!==s.K.atual)vv++;out.velhosVisiveis=vv;
+    out.kitTri=tr.kits.reduce((a,s)=>a+s.tri,0);out.novos=tr.novos.length;out.semCorte=tr.novos.every(m=>m.frustumCulled===false);out.semRaio=tr.novos.every(m=>{const h=[];try{m.raycast(new THREE.Raycaster(),h);}catch(e){}return h.length===0;});
+    out.papelKeepGeo=tr.novos.every(m=>m.userData.papelKeepGeo===true);out.noCam=tr.novos.every(m=>m.userData.noCam===true);out.foraDaFusao=tr.novos.every(m=>m.userData.placed===true&&m.__fusaoMoveu===9);
+    out.mats=[...new Set(tr.novos.map(m=>m.material&&m.material.name))];}
+  return out;}
+window.__pessoas935={get estado(){return PE935.on?(PE935.ativo?PE935.estado:'desligado'):'chave=0';},stats:PE935.stats,erros:PE935.erros,S:PE935,
+  desliga(){PE935.ativo=false;for(const r of PE935.regs){try{pe935Destroca(r);}catch(e){pe935Erro('desliga',e);}}return this.info();},
+  liga(){PE935.ativo=true;pe935TodosTroca();try{PE935.ult=pe935AtualizaLOD(pe935DaCena(ACTIVE));}catch(e){pe935Erro('liga',e);}return this.info();},
+  /* avança o jogo dt segundos com o leitor na sala (o relógio da sala e o polishTick) */
+  passo(dt){dt=dt||1/60;try{if(typeof CUR!=='undefined'&&CUR==='room'&&ROOM&&ROOM.tick)ROOM.tick(dt);polishTick(dt);}catch(e){pe935Erro('passo',e);}return this.info();},
+  pausa(v){PE935.pausado=v===undefined?true:!!v;if(!PE935.pausado)pe935Descongela();else{try{const sc=ACTIVE;if(sc)pe935Varre(sc);pe935Congela(pe935DaCena(ACTIVE));}catch(e){}}return PE935.pausado;},
+  info(){const m=PE935.M;const mod={};for(const t in PE935_TIPOS)mod[t]=m[t]?{triFino:m[t].triFino,triGrosso:m[t].triGrosso,ms:m[t].ms,caixa:m[t].caixa}:(PE935.falhou[t]?'falhou':null);
+    let L=[];try{L=pe935DaCena(ACTIVE);}catch(e){}const porTipo={};for(const r of L){const q=porTipo[r.tipo]||(porTipo[r.tipo]={n:0,trocados:0});q.n++;if(r.troca)q.trocados++;}
+    let ex;try{ex=PE935.extraInfo?PE935.extraInfo():undefined;}catch(e){ex={erro:String(e&&e.message||e)};}return Object.assign({estado:this.estado,conj:PE935.conj,naSala:porTipo,lod:PE935.ult||null,modelos:mod,tipos:PE935.stats.tipos,erros:PE935.erros.length},ex||{});},
+  medidas(){let L=[];try{L=pe935DaCena(ACTIVE);}catch(e){}return L.map(pe935Medidas);},
+  fotos(sala){const out=[];try{const sc=ACTIVE;if(sc)pe935Varre(sc);const vistos={};for(const r of pe935DaCena(ACTIVE)){const D=PE935_TIPOS[r.tipo];if(!D.fotos)continue;if(sala&&PE935_TIPOS[sala]&&sala!==r.tipo)continue;vistos[r.tipo]=(vistos[r.tipo]||0)+1;if(vistos[r.tipo]>(D.maxFotos||1))continue;
+        try{for(const p of D.fotos(r))out.push(Object.assign({tipo:r.tipo},p));}catch(e){pe935Erro('fotos '+r.tipo,e);}}}catch(e){pe935Erro('fotos',e);}return out;},
+  /* depuração: refaz o modelo de um tipo (destroca as figuras dele e monta de novo) */
+  remonta(t){for(const r of PE935.regs)if(r.tipo===t){try{pe935Destroca(r);}catch(e){}r.falhou=false;}delete PE935.M[t];delete PE935.falhou[t];try{for(const k of [...window.__bichos622.cache.keys()])if(k.indexOf('geo v935 ')===0)window.__bichos622.cache.delete(k);}catch(e){}return 'ok';},
+  modelo(t){return PE935.M[t]||null;},
+  /* depuração e prévias: monta o modelo de um tipo agora, de uma vez (sem precisar da sala) */
+  monta(t){const D=PE935_TIPOS[t];if(!D)return 'tipo?';if(PE935.M[t])return 'já';const f0=fat8Fim;fat8Fim=Infinity;try{const it=D.gera();let r;do{r=it.next();}while(!r.done);const M=r.value;M.caixa=M.caixa||pe935CaixaM(M);PE935.M[t]=M;
+      return {triFino:M.triFino,triGrosso:M.triGrosso,ms:M.ms,caixa:M.caixa,partes:M.partes.map(p=>p.k+':'+pe935Tri(p.fino)+'/'+pe935Tri(p.grosso)).join(' ')};}catch(e){return 'erro '+(e&&e.stack||e).toString().slice(0,600);}finally{fat8Fim=f0;}}};
 
 window.__build434={revision:434,family:"web",edition:"en"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
