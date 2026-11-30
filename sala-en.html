@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v944</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v945</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -147025,6 +147025,386 @@ window.__graficos944={
   stats:GR944.stats,erros:GR944.erros,pede:gr944Pede,escala:gr944PoeEscala,fps:function(n){return fq883Define(+n);},
   extra:function(k,on){if(!(k in GR944.extras))return false;GR944.extras[k]=!!on;mesa943Grava('gr944.'+k,!!on);gr944Extras();return true;},
   sonda:gr944Sonda0,aplicaPR:gr944AplicaPR,nome:gr944Nome
+};
+
+/* ===================== v945 · A ARTE QUE SÓ A EDIÇÃO WINDOWS TINHA: MAPAS DE RELEVO/RUGOSIDADE E A LUZ HDR (bloco `AR945`) =====================
+   Pedido do Luiz (30/11, depois da revisão da Steam, item 1): «ok, siga com todos os ajustes». COMO ERA: a edição Windows (v434/v615)
+   levava um bloco de 18 KB (`DESKTOP424`/`ART424`/`ULTRA423`) inserido por diff no meio do `ruby422Install()…`: 12 mapas de 2048 px
+   (pedra, mármore, madeira, tecido, metal e escamas — relevo e rugosidade) e uma luz HDR, servidos pelo pacote em `assets/`. O bloco
+   parou na v615; na base de hoje não há nada dele. COMO FICA, sem TROCA e só com `MESA943.on` E com os arquivos presentes:
+   (1) MAPAS — os mesmos 6 tipos, escolhidos pelo NOME do material com a mesma regra da v423 (`ar945Tipo`), com as mesmas forças
+       (`AR945.TAB`). Entram NO PRÓPRIO material (nada de trocar o material da malha: o Papel, as fusões e os blocos que comparam material
+       «por identidade» continuam valendo) e saem do mesmo jeito (`ar945Retira`): tudo o que o bloco muda fica anotado e volta ao que era.
+       Conferido contra a base de hoje: · Papel: nunca (o gêmeo «·papel» copiaria o relevo; os mapas saem ANTES da conversão, no embrulho
+       do `lightBudget`). · Níveis: os quatro de mesa (Baixo/Médio/Alto/Ultra = leve/classico/alto/ultra), como na v615 — lá os mapas
+       entravam em qualquer nível; o preset só mudava anisotropia, sombras e partículas. RISCO no Baixo: a fusão por cor da v199 só junta
+       material «simples» (sem `roughnessMap`): pedra/madeira com mapas saem dela (mais chamadas de desenho). `AR945.NIVEIS`,
+       `?arte945niveis=classico,alto,ultra` tira o Baixo — decisão do Luiz depois de medir numa integrada/Deck.
+       · Material que já tem `bumpMap` (pisos novos) fica com o relevo dele e só ganha a rugosidade; o que já tem `normalMap` e
+       `roughnessMap` não é tocado; peças Trellis (`userData.t462`) e malhas sem UV ficam de fora. · Teto de textura: 2048 px (como na v615), 1024 px
+       em placa fraca (`GPU_FRACA`) e sempre que o `memCap()` mandar (hoje 1024 no Papel/Leve; quem decide é o `graficos944`). · Purgas (`memPurga`, `MV659`):
+       os mapas são texturas comuns partilhadas — ficam protegidos quando a cena atual os usa e sobem de novo sozinhos quando não.
+       A varredura é em fatias: antes do aquecimento da cena (`prepareScene130`, atrás do carregamento) e, depois, um passe leve a cada
+       ~4 s para o que as salas montam mais tarde (no máximo 3 materiais novos por quadro). · Fusões (v190/v199/v227, em todos os níveis):
+       se um grupo fundido ou na fila pega uma malha que ganhou mapas, a fusão da cena recomeça (`fusaoLimpar`, `ar945Fusao`).
+   (2) LUZ HDR — desde a v472 cada cena fotografa a si mesma para o `scene.environment` (bloco `A472`), e isso já valia por cima da luz
+       HDR na v615. Aqui a luz HDR fica de RESERVA: só entra (Médio/Alto/Ultra) numa cena em que o ambiente do jogo não veio (`A472`
+       desligado ou captura que falhou), e sai quando o do jogo chega. O arquivo só é pedido nesse caso.
+   (3) ACABAMENTO da v424 (oclusão, brilho, desfoque e grão/vinheta mais limpos, brilho por sala) — DESLIGADO por padrão: muda a imagem
+       de todas as salas e ninguém a viu numa placa de verdade com a base de hoje. `__arte945.acabamento(true)` ou `?arte945fino=1`.
+   FICOU DE FORA (ver RELATORIO.md): presets `DESKTOP424_PRESETS`, sombras, anisotropia e alvo HDR do pós-processamento (agente
+   `graficos944`); luz de enchimento e exposição por sala (a exposição hoje é animada por `V222`/`POL202`/`S580`); partículas; verniz
+   físico (trocava o material da malha).
+   Os arquivos só são procurados no pacote de PC (`castle:` ou a ponte) — no navegador, mesmo com `?mesa943=1`, nada é pedido (sem 404),
+   salvo com `?arte945sonda=1` ou `window.ARTE945_BASE` (outra pasta). Primeiro um HEAD de `stone-normal.png`; sem ele, fica quieto.
+   Chaves: `?arte945=0` (tudo como era) · `?arte945sonda=1` · `?arte945mapas=0|1` · `?arte945fino=0|1` · `?arte945luz=nao|reserva` · `?arte945niveis=…`.
+   Preferências (`mesa943Le`): `ar945.mapas`, `ar945.acabamento`. Opção registrada: `ar945.mapas` («Material detail maps»).
+   Gancho `window.__arte945` (`estado`, `stats`, `erros`, `liga`, `desliga`, `mapas`, `acabamento`, `luz`, `varre`, `retira`, `info`). */
+const AR945=(function(){
+  let q='';try{q=location.search+location.hash;}catch(e){}
+  const chave=(nome)=>{const m=new RegExp('[?&#]'+nome+'=([^&#]*)','i').exec(q);return m?decodeURIComponent(m[1]):null;};
+  const mesa=(typeof MESA943!=='undefined')&&!!MESA943.on;
+  const A={on:mesa&&chave('arte945')!=='0',pausado:false,
+    TIPOS:['stone','marble','wood','cloth','metal','scales'],
+    /* força do relevo (normalScale) e piso da aspereza por tipo — os números da v423 */
+    TAB:{stone:{n:.45,r:.94},marble:{n:.15,r:.76},wood:{n:.32,r:.90},cloth:{n:.24,r:1},metal:{n:.13,r:.85},scales:{n:.60,r:.86}},
+    METAL:.62,
+    NIVEIS:['leve','classico','alto','ultra'],
+    TETO:{leve:0,classico:0,alto:0,ultra:0},
+    CADA:240,COTA:3,FATIA:1.2,
+    FORA:'fant bosque realismo mitologia surrealismo minha pessoal fazenda autoajuda utopia solarpunk cat acropole viagens western adv mys vila outono cordel arena'.split(' '),
+    cfg:{mapas:true,acabamento:false,luz:'reserva'},
+    base:'',sonda:'nao',motivo:'',mapasTex:{},faltam:[],carregados:0,teto:-1,trocas:[],
+    mats:new Map(),semUV:new WeakSet(),malhas:new WeakMap(),nomes:new Map(),ger:1,feitas:new WeakMap(),anda:null,preparando:0,quadros:0,nivel:'',
+    luz:{estado:'nao',env:null,envDentro:null,alvo:null,alvoDentro:null,cenas:0},fino:null,
+    stats:{materiais:0,porTipo:{},visitas:0,reusos:0,semUV:0,comRelevoProprio:0,reaplicados:0,retirados:0,fusoesRefeitas:0,passadas:0,fatias:0,preparos:0,trocasDeTeto:0,msMaior:0},
+    erros:[]};
+  try{
+    if(typeof mesa943Le==='function'){A.cfg.mapas=mesa943Le('ar945.mapas',true)!==false;A.cfg.acabamento=mesa943Le('ar945.acabamento',false)===true;}
+    const km=chave('arte945mapas');if(km==='0')A.cfg.mapas=false;else if(km==='1')A.cfg.mapas=true;
+    const kf=chave('arte945fino');if(kf==='0')A.cfg.acabamento=false;else if(kf==='1')A.cfg.acabamento=true;
+    const kl=chave('arte945luz');if(kl==='nao'||kl==='reserva')A.cfg.luz=kl;
+    const kn=chave('arte945niveis');if(kn){const L=kn.split(',').filter(n=>['leve','classico','alto','ultra'].indexOf(n)>=0);if(L.length)A.NIVEIS=L;}
+    A.base=(typeof window.ARTE945_BASE==='string'&&window.ARTE945_BASE)?window.ARTE945_BASE:new URL('assets/',location.href).href;
+    /* só o pacote tem os arquivos: no navegador (mesmo com ?mesa943=1) nada é pedido — nenhum 404 — salvo com ?arte945sonda=1 */
+    let pacote=false;try{pacote=location.protocol==='castle:'||!!window.__mesaPonte||(typeof MESA943!=='undefined'&&(MESA943.por==='castle'||MESA943.por==='ponte'));}catch(e){}
+    A.procura=pacote||chave('arte945sonda')==='1'||(typeof window.ARTE945_BASE==='string'&&!!window.ARTE945_BASE);
+  }catch(e){A.erros.push('config: '+(e&&e.message||e));}
+  return A;
+})();
+function ar945Erro(onde,e){try{if(AR945.erros.length<30)AR945.erros.push(onde+': '+(e&&e.message||e));}catch(_){}}
+function ar945Nivel(){try{return Q.papel?'papel':Q.name;}catch(e){return 'papel';}}
+function ar945NivelOk(){const n=ar945Nivel();return n!=='papel'&&AR945.NIVEIS.indexOf(n)>=0;}
+function ar945Quer(){return AR945.on&&!AR945.pausado&&AR945.cfg.mapas&&ar945NivelOk();}
+/* tipo do material pelo nome — a regra da v423, sem mudar nada */
+function ar945Tipo(nome){
+  nome=String(nome||'');let k=AR945.nomes.get(nome);if(k!==undefined)return k;
+  const n=nome.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  if(/eye|pupil|olho|retina|sky|ceu|leaf|folha|petal|flor|water|agua|page|pagina|text|sign|placa|canvas|tela|skin|pele humana|porcelain|porcelana/.test(n))k='';
+  else if(/gold|brass|bronze|copper|ouro|dourad|latao|metal|iron|ferro|steel/.test(n))k='metal';
+  else if(/dragon.*(?:body|scale|teal|violet)|(?:379|381).*(?:escama|corpo|asa)|baby (?:teal|violet)|escama/.test(n))k='scales';
+  else if(/marble|marmore/.test(n))k='marble';
+  else if(/cloth|linen|velvet|fabric|felt|wool|tecido|linho|veludo|la |tunic|cloak|mant[oa]|capa|sueter|cachecol|rug|tapete/.test(n))k='cloth';
+  else if(/wood|timber|oak|bark|madeira|carvalho|tronco|casca|parquet/.test(n))k='wood';
+  else if(/stone|granite|limestone|sandstone|slate|rock|masonry|pedra|granito|calcario|arenito|rocha|alvenaria|plaster|reboco|stucco/.test(n))k='stone';
+  else k='';
+  if(AR945.nomes.size<6000)AR945.nomes.set(nome,k);return k;
+}
+/* ---- teto de textura: 1024 em placa fraca e quando o memCap mandar (`AR945.TETO` por nível, hoje vazio) ---- */
+function ar945Teto(){
+  let c=AR945.TETO[ar945Nivel()]||0;
+  try{if(typeof GPU_FRACA!=='undefined'&&GPU_FRACA)c=c?Math.min(c,1024):1024;}catch(e){}
+  try{if(typeof memCap==='function'){const m=memCap();if(m>0)c=c?Math.min(c,m):m;}}catch(e){}
+  return c;
+}
+function ar945Imagem(t,teto){
+  try{
+    const src=t.userData.fonte945;if(!src)return false;const w=src.naturalWidth||src.width,h=src.naturalHeight||src.height,max=Math.max(w,h);let quer=src;
+    if(teto>0&&max>teto){
+      let f=1;while(max/f>teto)f*=2;const W=Math.max(1,Math.round(w/f)),H=Math.max(1,Math.round(h/f));
+      const cache=t.userData.menor945||(t.userData.menor945={});quer=cache[W+'x'+H];
+      if(!quer){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');if(!x)return false;x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(src,0,0,W,H);quer=cache[W+'x'+H]=c;}
+    }
+    if(t.image!==quer){t.image=quer;t.needsUpdate=true;AR945.stats.trocasDeTeto++;return true;}
+  }catch(e){ar945Erro('teto',e);}
+  return false;
+}
+/* ---- carregamento: pergunta pelo primeiro mapa; se não há, fica quieto ---- */
+function ar945Img(url){return new Promise((ok,nao)=>{const im=new Image();im.onload=()=>{const fim=()=>ok(im);try{if(typeof im.decode==='function')im.decode().then(fim,fim);else fim();}catch(e){fim();}};im.onerror=()=>nao(new Error('sem '+url.split('/').pop()));im.src=url;});}
+async function ar945Mapa(tipo,qual){
+  const nome=tipo+'-'+qual+'.png',im=await ar945Img(AR945.base+nome);
+  const t=new THREE.Texture(im);if(!t.userData||typeof t.userData!=='object')t.userData={}; /* o three.js r128 não dá userData às texturas */
+  t.name='AR945 · '+nome;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.LinearEncoding;t.format=THREE.RGBAFormat;
+  t.userData.arte945=nome;t.userData.fonte945=im;t.userData.semTeto=true;t.userData.px945=[im.naturalWidth||im.width,im.naturalHeight||im.height];
+  ar945Imagem(t,AR945.teto>=0?AR945.teto:ar945Teto());t.needsUpdate=true;AR945.carregados++;return t;
+}
+/* um tipo só passa a valer com o par inteiro tentado (relevo e rugosidade): o material é tratado uma vez só */
+function ar945Publica(tipo,par){if(par.normal||par.roughness){AR945.mapasTex[tipo]=par;AR945.ger++;}}
+function ar945Sonda(){
+  if(AR945.sonda!=='nao')return;
+  if(!AR945.procura){AR945.sonda='fora do pacote';AR945.motivo='navegador: os arquivos só existem no pacote de PC (?arte945sonda=1 procura assim mesmo)';return;}
+  AR945.sonda='pedindo';
+  (async()=>{
+    let primeiro=null;
+    try{const h=await fetch(AR945.base+'stone-normal.png',{method:'HEAD',cache:'no-store'});if(!h.ok)throw new Error('HEAD '+h.status);primeiro=await ar945Mapa('stone','normal');}catch(e){AR945.sonda='ausente';AR945.motivo='stone-normal.png não está em '+AR945.base+' ('+(e&&e.message||e)+')';try{if(typeof mesa943Avisa==='function')mesa943Avisa('opcoes',{id:'ar945.mapas'});}catch(_){}return;}
+    AR945.sonda='presente';
+    for(const tipo of AR945.TIPOS){
+      const par={};
+      for(const qual of ['normal','roughness']){
+        if(tipo==='stone'&&qual==='normal'){par.normal=primeiro;continue;}
+        try{par[qual]=await ar945Mapa(tipo,qual);}catch(e){AR945.faltam.push(tipo+'-'+qual+'.png');}
+      }
+      ar945Publica(tipo,par);
+    }
+    AR945.motivo=AR945.faltam.length?('faltam '+AR945.faltam.join(', ')):'';
+  })().catch(e=>ar945Erro('sonda',e));
+}
+/* ---- um material: põe o que falta, anota o que mudou ---- */
+function ar945Material(m,malha,ctx){
+  if(!m||!m.isMeshStandardMaterial)return null;
+  const par0=AR945.mats.get(m);
+  /* material partilhado com uma malha SEM UV: o mapa leria um texel só nela (relevo torto) — esse material fica sem mapas */
+  if(par0&&malha&&malha.geometry&&malha.geometry.attributes&&!malha.geometry.attributes.uv){AR945.semUV.add(m);ar945RetiraUm(m,par0);AR945.mats.delete(m);AR945.stats.semUV++;if(ctx)ctx.mudou++;return null;}
+  if(par0){ /* já tratado: se alguém apagou o mapa (a volta do Papel copia os mapas do gêmeo), põe de novo; se pôs outro, o do jogo vale */
+    const par=AR945.mapasTex[par0.tipo]||{};let mudou=false;
+    if(par0.pusN){if(!m.normalMap&&par.normal){m.normalMap=par.normal;m.normalScale.setScalar(AR945.TAB[par0.tipo].n);mudou=true;}else if(m.normalMap!==par.normal)par0.pusN=false;}
+    if(par0.pusR){if(!m.roughnessMap&&par.roughness){m.roughnessMap=par.roughness;mudou=true;}else if(m.roughnessMap!==par.roughness)par0.pusR=false;}
+    if(mudou){m.needsUpdate=true;AR945.stats.reaplicados++;if(ctx){ctx.novos++;ctx.mudou++;}}
+    return par0;
+  }
+  if(m.userData&&(m.userData.semArte945||m.userData.t462||m.userData.fusaoCor))return null;
+  const tipo=ar945Tipo(m.name);if(!tipo)return null;
+  const par=AR945.mapasTex[tipo];if(!par)return null;
+  if(AR945.semUV.has(m))return null;
+  if(!malha||!malha.geometry||!malha.geometry.attributes||!malha.geometry.attributes.uv){AR945.stats.semUV++;AR945.semUV.add(m);return null;}
+  const podeN=!m.normalMap&&!m.bumpMap&&!!par.normal,podeR=!m.roughnessMap&&!!par.roughness;
+  if(!podeN&&!podeR){AR945.stats.comRelevoProprio++;return null;}
+  const T=AR945.TAB[tipo],rec={tipo:tipo,pusN:false,pusR:false,ns0:m.normalScale?m.normalScale.clone():null,r0:m.roughness,r1:m.roughness,mt0:m.metalness,mt1:m.metalness};
+  if(podeN){m.normalMap=par.normal;if(m.normalScale)m.normalScale.setScalar(T.n);rec.pusN=true;}
+  if(podeR){m.roughnessMap=par.roughness;m.roughness=rec.r1=Math.min(1,Math.max(m.roughness,T.r));rec.pusR=true;}
+  if(tipo==='metal'){m.metalness=rec.mt1=Math.max(m.metalness,AR945.METAL);}
+  m.needsUpdate=true;AR945.mats.set(m,rec);AR945.stats.materiais++;AR945.stats.porTipo[tipo]=(AR945.stats.porTipo[tipo]||0)+1;
+  if(ctx){ctx.novos++;ctx.mudou++;}
+  return rec;
+}
+function ar945Mesmos(a,b){if(!a||a.length!==b.length)return false;for(let i=0;i<b.length;i++)if(a[i]!==b[i])return false;return true;}
+function ar945Malha(o,ctx){
+  const m0=ctx.mudou;try{ar945Malha0(o,ctx);}finally{if(ctx.mudou!==m0)(ctx.afet||(ctx.afet=new Set())).add(o);}
+}
+function ar945Malha0(o,ctx){
+  const mat=o.material,vet=Array.isArray(mat),c=AR945.malhas.get(o);AR945.stats.visitas++;
+  if(c&&c.ger===AR945.ger&&c.g===o.geometry&&(vet?ar945Mesmos(c.itens,mat):c.m===mat)){
+    AR945.stats.reusos++;
+    if(c.rec&&((c.rec.pusN&&!mat.normalMap)||(c.rec.pusR&&!mat.roughnessMap)))ar945Material(mat,o,ctx);
+    return;
+  }
+  let rec=null,fica=false;
+  try{fica=typeof historicalPaper209==='function'&&historicalPaper209(o);}catch(e){} /* peças que são de Papel em qualquer qualidade */
+  if(fica){}else if(vet){for(let i=0;i<mat.length;i++)ar945Material(mat[i],o,ctx);}else rec=ar945Material(mat,o,ctx);
+  AR945.malhas.set(o,{ger:AR945.ger,g:o.geometry,m:vet?null:mat,itens:vet?mat.slice():null,rec:rec});
+}
+/* a varredura de uma cena, em passos (64 objetos por passo; -1 = a cota de materiais novos do quadro acabou) */
+function* ar945Anda(sc,ctx){
+  const pilha=[sc];let n=0;
+  while(pilha.length){
+    const o=pilha.pop(),f=o.children;for(let j=f.length-1;j>=0;j--)pilha.push(f[j]);
+    if(o.isMesh&&o.material&&!(o.userData&&o.userData.semArte945)){
+      try{ar945Malha(o,ctx);}catch(e){ar945Erro('malha '+(o.name||''),e);}
+      if(ctx.cota>0&&ctx.novos>=ctx.cota)yield -1;
+    }
+    if((++n&63)===0)yield n;
+  }
+}
+function ar945FimCena(sc,ctx){
+  AR945.feitas.set(sc,AR945.ger);AR945.stats.passadas++;
+  try{ar945Fusao(sc,ctx.afet);}catch(e){ar945Erro('fusão',e);}ctx.afet=null;
+}
+/* as fusões do jogo (comum v190/v199, rígida v227) rodam em TODOS os níveis e comparam material só por identidade: um grupo fundido
+   antes dos mapas fica sem eles (fusão por cor) ou sem UV, e um grupo na fila foi separado por «balde de cor» que deixou de valer.
+   Se um grupo, a fila ou os candidatos da cena pegam uma malha que mudou, a fusão da cena recomeça do zero (`fusaoLimpar`, que também
+   limpa a rígida) — o mesmo que o jogo faz ao trocar de qualidade. Os materiais com rugosidade deixam de entrar na fusão por cor (v199). */
+function ar945Fusao(sc,afet){
+  if(!afet||!afet.size||typeof fusaoLimpar!=='function')return false;
+  const pega=(L)=>{if(!L)return false;for(const o of L)if(afet.has(o))return true;return false;};let toca=false;
+  try{if(typeof FUSAO!=='undefined'&&FUSAO.cenas){const F=FUSAO.cenas.get(sc);if(F){for(const g of (F.grupos||[]))if(pega(g.originais)){toca=true;break;}
+    if(!toca&&F.fila)for(const L of F.fila)if(pega(L)){toca=true;break;}if(!toca&&pega(F.candidatos))toca=true;}}}catch(e){ar945Erro('fusão comum',e);}
+  try{if(!toca&&typeof F227!=='undefined'&&F227.cenas){const G=F227.cenas.get(sc);if(G){for(const g of (G.grupos||[]))if(pega(g.originais)){toca=true;break;}
+    if(!toca&&G.fila)for(const it of G.fila)if(it&&pega(it.L)){toca=true;break;}}}}catch(e){ar945Erro('fusão rígida',e);}
+  if(toca){fusaoLimpar(sc);AR945.stats.fusoesRefeitas++;}
+  return toca;
+}
+/* varredura inteira de uma vez (testes e `__arte945.varre()`) */
+function ar945Varre(sc){
+  sc=sc||ACTIVE;if(!sc||!sc.isScene||!ar945Quer()||AR945.sonda!=='presente')return 0;
+  const ctx={cota:0,novos:0,mudou:0};for(const x of ar945Anda(sc,ctx)){}ar945FimCena(sc,ctx);return ctx.mudou;
+}
+/* tira tudo o que o bloco pôs: cada material volta ao que era (o que o jogo mudou depois fica como o jogo deixou) */
+function ar945RetiraUm(m,rec){
+  try{
+    const tex=AR945.mapasTex[rec.tipo]||{};
+    if(rec.pusN&&m.normalMap===tex.normal){m.normalMap=null;if(rec.ns0&&m.normalScale)m.normalScale.copy(rec.ns0);}
+    if(rec.pusR&&m.roughnessMap===tex.roughness){m.roughnessMap=null;if(m.roughness===rec.r1)m.roughness=rec.r0;}
+    if(m.metalness===rec.mt1&&rec.mt1!==rec.mt0)m.metalness=rec.mt0;
+    m.needsUpdate=true;return true;
+  }catch(e){ar945Erro('retira',e);return false;}
+}
+function ar945Retira(motivo){
+  let n=0;
+  for(const par of AR945.mats)if(ar945RetiraUm(par[0],par[1]))n++;
+  AR945.mats.clear();AR945.ger++;AR945.anda=null;AR945.stats.retirados+=n;AR945.stats.materiais=0;AR945.stats.porTipo={};AR945.ultimaRetirada=motivo||'';
+  return n;
+}
+/* ---- antes do aquecimento da cena: a cena atual e as que aparecem pelos vãos ---- */
+async function ar945Prepara(){
+  if(!ar945Quer()||AR945.sonda!=='presente'||!AR945.carregados)return;
+  const rev=PERF130.revision,cenas=[];
+  try{if(ACTIVE&&ACTIVE.isScene)cenas.push(ACTIVE);for(const p of PORTALS)if(p.sceneA===ACTIVE&&p.sceneB&&cenas.indexOf(p.sceneB)<0)cenas.push(p.sceneB);}catch(e){}
+  AR945.preparando++;AR945.anda=null;
+  try{
+    for(const sc of cenas){
+      const ctx={cota:0,novos:0,mudou:0},g=ar945Anda(sc,ctx);let fim=false;
+      while(!fim){
+        if(PERF130.revision!==rev||!ar945Quer())return;
+        const t=performance.now();do{fim=!!g.next().done;}while(!fim&&performance.now()-t<3);
+        if(!fim)await breathe130();
+      }
+      ar945FimCena(sc,ctx);
+    }
+    AR945.stats.preparos++;
+  }finally{AR945.preparando--;}
+}
+/* ---- LUZ HDR de reserva ---- */
+function ar945LuzFalta(sc){
+  if(!AR945.on||AR945.pausado||AR945.cfg.luz!=='reserva')return false;
+  if(typeof Q==='undefined'||Q.lite||Q.papel||!sc||!sc.isScene||sc.environment||(sc.userData&&sc.userData.env472))return false;
+  try{if(typeof A472==='undefined'||!A472.on)return true;const E=A472.cenas.get(sc);return !!(E&&E.feitas>=9);}catch(e){return false;}
+}
+function ar945LuzFora(sc){try{for(const k in ROOMS)if(ROOMS[k]&&ROOMS[k].scene===sc)return AR945.FORA.indexOf(k)>=0;}catch(e){}return false;}
+async function ar945LuzCarrega(){
+  const L=AR945.luz;if(L.estado!=='nao')return;L.estado='pedindo';
+  try{
+    const r=await fetch(AR945.base+'daylight-hdr.bin');if(!r.ok)throw new Error('daylight-hdr.bin '+r.status);
+    const buf=await r.arrayBuffer();if(buf.byteLength!==512*256*4*4)throw new Error('daylight-hdr.bin com '+buf.byteLength+' bytes');
+    const dados=new Float32Array(buf),fraca=new Float32Array(dados.length);for(let i=0;i<dados.length;i++)fraca[i]=(i%4===3)?1:dados[i]*.32;
+    L.dados=[dados,fraca];L.estado='carregada';
+  }catch(e){L.estado='ausente';L.motivo=String(e&&e.message||e);}
+}
+function ar945LuzGera(){
+  const L=AR945.luz;if(L.estado!=='carregada')return;
+  try{
+    const gen=new THREE.PMREMGenerator(renderer);gen.compileEquirectangularShader();
+    const faz=(dados)=>{const t=new THREE.DataTexture(dados,512,256,THREE.RGBAFormat,THREE.FloatType);t.mapping=THREE.EquirectangularReflectionMapping;t.flipY=true;t.needsUpdate=true;const alvo=gen.fromEquirectangular(t);t.dispose();return alvo;};
+    L.alvo=faz(L.dados[0]);L.env=L.alvo.texture;L.alvoDentro=faz(L.dados[1]);L.envDentro=L.alvoDentro.texture;gen.dispose();L.dados=null;L.estado='pronta';
+  }catch(e){L.estado='erro';L.motivo=String(e&&e.message||e);ar945Erro('luz',e);}
+}
+function ar945LuzQuadro(){
+  const sc=(typeof ACTIVE!=='undefined')?ACTIVE:null;if(!sc||!sc.isScene)return;const L=AR945.luz,meu=sc.userData.env945;
+  if(meu){
+    if(sc.environment!==meu){delete sc.userData.env945;return;} /* o ambiente do jogo chegou */
+    if(!AR945.on||AR945.pausado||AR945.cfg.luz!=='reserva'||Q.lite||Q.papel){sc.environment=null;delete sc.userData.env945;}
+    return;
+  }
+  if(!ar945LuzFalta(sc))return;
+  if(L.estado==='nao'){ar945LuzCarrega();return;}
+  if(L.estado==='carregada'){if(PERF130.busy)return;ar945LuzGera();}
+  if(L.estado!=='pronta')return;
+  const env=ar945LuzFora(sc)?L.env:L.envDentro;sc.environment=env;sc.userData.env945=env;L.cenas++;
+}
+/* ---- ACABAMENTO da v424 (desligado por padrão) ---- */
+const AR945_SALAS=(function(){
+  const S={},poe=(nomes,v)=>{for(const k of nomes.split(' '))S[k]=v;};
+  poe('fant bosque realismo mitologia surrealismo',{fora:true,brilho:.31});poe('minha pessoal fazenda autoajuda',{fora:true,brilho:.22});
+  poe('utopia solarpunk',{fora:true,brilho:.28});poe('cat acropole viagens western',{fora:true,brilho:.20});poe('adv mys',{fora:true,brilho:.24});
+  poe('vila outono cordel',{fora:true,brilho:.24});poe('arena',{fora:true,brilho:.20});poe('guerra',{brilho:.22});poe('sci digital ciencia',{brilho:.27});
+  poe('poesia infantil quadrinhos',{brilho:.26});poe('classicos biografia cronica filosofia epistolar teatro steampunk',{brilho:.23});
+  poe('lib noir',{brilho:.22,escura:true});poe('dungeon395',{brilho:.19,escura:true});S['']={brilho:.25};return S;
+})();
+function ar945FinoSala(sc){
+  let k='';try{for(const n in ROOMS)if(ROOMS[n]&&ROOMS[n].scene===sc){k=n;break;}}catch(e){}
+  let fundo=false;try{fundo=typeof DUNGEON395!=='undefined'&&DUNGEON395.active&&DUNGEON395.room&&DUNGEON395.room.scene===sc;}catch(e){}
+  const p=fundo?AR945_SALAS.dungeon395:(AR945_SALAS[k]||AR945_SALAS['']);
+  bloom.strength=p.brilho;bloom.radius=.56;bloom.threshold=.90;sao.params.saoIntensity=p.escura?.035:p.fora?.045:.050;
+  AR945.fino.cena=sc;AR945.fino.fundo=fundo;AR945.fino.sala=fundo?'dungeon395':k;
+}
+function ar945FinoLiga(){
+  if(AR945.fino)return;
+  try{
+    const F={sao:{},bloom:{strength:bloom.strength,radius:bloom.radius,threshold:bloom.threshold},bokeh:{aperture:bokeh.uniforms.aperture.value,maxblur:bokeh.uniforms.maxblur.value},frag:grade.material.fragmentShader,cena:null,fundo:false,sala:''};
+    const novo={saoBias:.60,saoIntensity:.055,saoBlurRadius:8,saoBlurStdDev:4,saoBlurDepthCutoff:.003};for(const k in novo){F.sao[k]=sao.params[k];sao.params[k]=novo[k];}
+    bloom.strength=.38;bloom.radius=.64;bloom.threshold=.90;bokeh.uniforms.aperture.value=.000025;bokeh.uniforms.maxblur.value=.0022;
+    grade.material.fragmentShader=F.frag.replace('mix(.008,.001,clarity)','.0003').replace('mix(.7,1.,vig)','mix(.91,1.,vig)').replace('mix(.022,.006,clarity)','.002').replace('vec3(1.0,1.0,1.04)','vec3(1.0,1.0,1.01)');
+    F.trocou=grade.material.fragmentShader!==F.frag;grade.material.needsUpdate=true;AR945.fino=F;
+  }catch(e){ar945Erro('acabamento',e);}
+}
+function ar945FinoDesliga(){
+  const F=AR945.fino;if(!F)return;
+  try{for(const k in F.sao)sao.params[k]=F.sao[k];bloom.strength=F.bloom.strength;bloom.radius=F.bloom.radius;bloom.threshold=F.bloom.threshold;bokeh.uniforms.aperture.value=F.bokeh.aperture;bokeh.uniforms.maxblur.value=F.bokeh.maxblur;grade.material.fragmentShader=F.frag;grade.material.needsUpdate=true;}catch(e){ar945Erro('acabamento volta',e);}
+  AR945.fino=null;
+}
+function ar945FinoQuadro(){
+  const quer=AR945.on&&!AR945.pausado&&AR945.cfg.acabamento;
+  if(!quer){if(AR945.fino)ar945FinoDesliga();return;}
+  if(!AR945.fino)ar945FinoLiga();const F=AR945.fino;if(!F)return;
+  const sc=(typeof ACTIVE!=='undefined')?ACTIVE:null;if(!sc)return;
+  let fundo=false;try{fundo=typeof DUNGEON395!=='undefined'&&DUNGEON395.active&&DUNGEON395.room&&DUNGEON395.room.scene===sc;}catch(e){}
+  if(F.cena!==sc||F.fundo!==fundo)ar945FinoSala(sc);
+}
+/* ---- o quadro ---- */
+function ar945Quadro(){
+  const A=AR945;A.quadros++;
+  const nivel=ar945Nivel();if(nivel!==A.nivel){A.nivel=nivel;A.ger++;A.anda=null;}
+  if((A.quadros&15)===0){try{ar945LuzQuadro();}catch(e){ar945Erro('luz quadro',e);}}
+  if(A.cfg.acabamento||A.fino){try{ar945FinoQuadro();}catch(e){ar945Erro('acabamento quadro',e);}}
+  if(!ar945Quer()){if(A.mats.size)ar945Retira(A.pausado?'desligado':!A.cfg.mapas?'opção':'nível '+nivel);return;}
+  if(A.sonda==='nao'){ar945Sonda();return;}
+  if(A.sonda!=='presente'||!A.carregados)return;
+  const teto=ar945Teto();if(teto!==A.teto){A.teto=teto;A.trocas=[];for(const k in A.mapasTex)for(const qq in A.mapasTex[k])A.trocas.push(A.mapasTex[k][qq]);}
+  if(A.trocas.length){ar945Imagem(A.trocas.shift(),teto);return;}
+  if(A.preparando)return;
+  const sc=(typeof ACTIVE!=='undefined')?ACTIVE:null;if(!sc||!sc.isScene)return;
+  let ocupado=false;try{ocupado=!!PERF130.busy;}catch(e){}if(ocupado)return;
+  if(A.anda&&A.anda.sc!==sc)A.anda=null;
+  if(!A.anda){
+    if(A.feitas.get(sc)===A.ger&&A.quadros-(A.ultima||0)<A.CADA)return;
+    A.anda={sc:sc,ctx:{cota:A.COTA,novos:0,mudou:0},g:null};A.anda.g=ar945Anda(sc,A.anda.ctx);
+  }
+  const W=A.anda,t0=performance.now();W.ctx.novos=0;let fim=false;
+  for(;;){const r=W.g.next();if(r.done){fim=true;break;}if(r.value===-1||performance.now()-t0>A.FATIA)break;}
+  const ms=performance.now()-t0;if(ms>A.stats.msMaior)A.stats.msMaior=+ms.toFixed(2);A.stats.fatias++;
+  if(fim){ar945FimCena(sc,W.ctx);A.anda=null;A.ultima=A.quadros;}
+}
+function ar945PoeMapas(v){AR945.cfg.mapas=!!v;try{if(typeof mesa943Grava==='function')mesa943Grava('ar945.mapas',!!v);}catch(e){}if(!v&&AR945.mats.size)ar945Retira('opção');return AR945.cfg.mapas;}
+function ar945PoeFino(v){AR945.cfg.acabamento=!!v;try{if(typeof mesa943Grava==='function')mesa943Grava('ar945.acabamento',!!v);}catch(e){}try{ar945FinoQuadro();}catch(e){}return AR945.cfg.acabamento;}
+/* ---- ligação: só na edição de mesa ---- */
+if(AR945.on){
+  /* a qualidade vai mudar: o `setQuality` chama o `lightBudget` de cada cena ANTES de converter para o Papel/Leve — os mapas saem aqui */
+  try{const lb0=lightBudget;lightBudget=function(sc){try{if(AR945.mats.size&&!ar945Quer())ar945Retira('nível '+ar945Nivel());}catch(e){ar945Erro('lightBudget',e);}return lb0.apply(this,arguments);};}catch(e){ar945Erro('ligar lightBudget',e);}
+  try{const ps0=prepareScene130;prepareScene130=async function(){try{await ar945Prepara();}catch(e){ar945Erro('prepara',e);}return ps0.apply(this,arguments);};}catch(e){ar945Erro('ligar prepareScene130',e);}
+  try{const d0=draw;draw=function(dt){try{ar945Quadro();}catch(e){ar945Erro('quadro',e);}return d0.apply(this,arguments);};}catch(e){ar945Erro('ligar draw',e);}
+  try{if(typeof mesa943Opcao==='function')mesa943Opcao({id:'ar945.mapas',secao:'graficos',ordem:60,tipo:'chave',
+    rotulo:()=>text428('Mapas de detalhe dos materiais','Material detail maps'),
+    dica:()=>text428('Relevo e rugosidade em pedra, mármore, madeira, tecido, metal e escamas.','Surface relief and roughness on stone, marble, wood, cloth, metal and scales.'),
+    le:()=>AR945.cfg.mapas,poe:v=>{ar945PoeMapas(v);},visivel:()=>AR945.sonda!=='ausente'&&AR945.sonda!=='fora do pacote'});}catch(e){ar945Erro('opção',e);}
+}
+window.__arte945={
+  estado:function(){
+    const A=AR945,mp={};for(const k of A.TIPOS){const p=A.mapasTex[k]||{};mp[k]={normal:p.normal?(p.normal.image?(p.normal.image.width+'px'):'?'):null,roughness:p.roughness?(p.roughness.image?(p.roughness.image.width+'px'):'?'):null};}
+    const porTipo={};for(const par of A.mats){const t=par[1].tipo;porTipo[t]=(porTipo[t]||0)+1;}
+    return {on:A.on,pausado:A.pausado,procura:A.procura,mesa:(typeof MESA943!=='undefined')&&!!MESA943.on,nivel:ar945Nivel(),niveis:A.NIVEIS.slice(),quer:ar945Quer(),cfg:Object.assign({},A.cfg),base:A.base,sonda:A.sonda,motivo:A.motivo,
+      carregados:A.carregados,faltam:A.faltam.slice(),mapas:mp,teto:A.teto,materiais:A.mats.size,porTipo:porTipo,
+      luz:{estado:A.luz.estado,motivo:A.luz.motivo||'',cenas:A.luz.cenas,naCena:!!(typeof ACTIVE!=='undefined'&&ACTIVE&&ACTIVE.userData&&ACTIVE.userData.env945)},
+      acabamento:A.fino?{ligado:true,sala:A.fino.sala,brilho:bloom.strength,grao:A.fino.trocou}:{ligado:false},ultimaRetirada:A.ultimaRetirada||''};
+  },
+  stats:AR945.stats,erros:AR945.erros,
+  liga:function(){AR945.pausado=false;return AR945.on;},
+  desliga:function(){AR945.pausado=true;const n=ar945Retira('desligado');try{ar945LuzQuadro();ar945FinoQuadro();}catch(e){}return n;},
+  mapas:function(v){return ar945PoeMapas(v);},
+  acabamento:function(v){return ar945PoeFino(v);},
+  luz:function(m){if(m==='nao'||m==='reserva')AR945.cfg.luz=m;try{ar945LuzQuadro();}catch(e){}return AR945.cfg.luz;},
+  varre:function(sc){return ar945Varre(sc);},
+  retira:function(){return ar945Retira('pedido');},
+  info:'AR945 · mapas de relevo/rugosidade (6 tipos) e luz HDR de reserva da edição de mesa; só com MESA943.on e os arquivos em assets/',
+  tipo:ar945Tipo
 };
 
 window.__build434={revision:434,family:"web",edition:"en"};
