@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v946</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v947</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -147934,6 +147934,450 @@ window.__pausa946={
   estado:function(){return {on:MP946.on,aberta:MP946.aberta,gelo:MP946.gelo,motivo:MP946.motivo,motivoGelo:MP946.motivoGelo,pagina:MP946.pagina,secao:MP946.secao,cedido:MP946.cedido,cantos:MP946.on&&MP946.cantos,
     fora:MP946.on?mp946Fora():false,tela:MP946.on?mp946TelaLe():null,painel:MP946.on?mp946Painel():false,fatorSom:MP946.on?mp946FatorSom():1};},
   reavalia:mp946Reavalia,stats:MP946.stats,erros:MP946.erros,interno:MP946
+};
+
+/* ===================== v947 · TECLADO E MOUSE DE JOGO DE PC (bloco `TC947`) =====================
+   Pedido do Luiz (30/11), depois da revisão da edição da Steam (itens 7, 17 e «correr» do 19): «ok, siga com todos os ajustes».
+   COMO ERA: o jogo lia a LETRA digitada (`e.key`) em 68 ouvintes de `keydown` e 4 de `keyup` — em teclado russo, grego ou coreano o
+   W-A-S-D, o E e todos os poderes não respondiam, e no AZERTY o W-A-S-D ficava espalhado; 1, 2 e 3 trocavam a qualidade no meio do
+   jogo; não havia como trocar as teclas; o mouse entrava com a aceleração do sistema; o campo de visão era fixo em 70° e o balanço da
+   1.ª pessoa só saía pelo «reduzir movimento» do sistema; correr era só segurando.
+   COMO FICA:
+   · LAYOUT (todas as edições): as teclas de jogo valem pela POSIÇÃO física (`e.code` → letra do QWERTY). Seis ouvintes de captura da
+     janela leem letras e são registrados antes de qualquer bloco novo, então um ouvinte de captura posto aqui chegaria tarde: o
+     tradutor troca o acessor `key` de `KeyboardEvent.prototype` (vale para todo ouvinte, em qualquer ordem, no `keydown` e no
+     `keyup`); se o navegador não deixar, a reserva é um ouvinte de captura que redefine `key` no próprio evento. Só traduz tecla de
+     verdade (`isTrusted` — as teclas que o controle emite pelo `p787Tecla` passam como estão), fora de campos de texto e de janelas
+     `dialog` (ali vale o caractere digitado), sem Alt/Meta; com Ctrl só troca letra que não é latina (Ctrl+Z/Ctrl+D do Decorar).
+     No QWERTY nada muda. Os rótulos das teclas (barra de poderes, Grimório, janela de Controles) seguem o teclado de quem joga
+     (`navigator.keyboard.getLayoutMap`, mais o que as próprias teclas ensinam).
+   · SÓ NA EDIÇÃO DE MESA (`MESA943.on`): 1/2/3 deixam de trocar a qualidade; janela «Teclas» (ação → tecla física, guardada em
+     `tc947.teclas`); mouse bruto (`unadjustedMovement`, com reserva); campo de visão 60–100; chave do balanço da 1.ª pessoa; correr
+     segurando ou alternando; sensibilidade e inverter eixo registrados nas Opções (apontam para o `SET` de sempre).
+   · A tecla V (modo de câmera E Três Esferas) continua igual por padrão; na janela «Teclas» são duas linhas: com teclas diferentes,
+     cada uma faz só a sua parte.
+   Chaves: `?teclado947=0` (tudo como era) · `?tc947trad=0` (só o tradutor de layout desligado).
+   Gancho `window.__teclado947`: `estado()`, `stats`, `erros`, `tecla(acao)`, `teclas()`, `define(acao,codigo)`, `padrao()`, `abre()`,
+   `fecha()`, `sinteticos(bool)` (teste: aceita eventos sintéticos), `traduz({code,key,…})`, `fov(v)`, `desliga()`, `liga()`. */
+const TC947=(function(){
+  const T={on:true,trad:true,mesa:false,modo:'',sint:false,captura:null,custom:false,erros:[],
+    stats:{traduzidas:0,neutras:0,camera:0,esferasSo:0,alterna:0,capturas:0,bruto:0,brutoReserva:0,balanco:0,rotulos:0,mapaLayout:0},
+    teclas:{},porCodigo:{},jogo:{},aprendido:{},layout:{},cache:new WeakMap(),desc:null,
+    correr:'segurar',corrAlt:false,fov:70,balanco:true,
+    bruto:{quer:true,tentando:false,semSuporte:false,ativo:false,engole:0},dlg:null,evEsf:null};
+  let q='';try{q=location.search+location.hash;}catch(e){}
+  if(/[?&#]teclado947=0/i.test(q))T.on=false;
+  if(/[?&#]tc947trad=0/i.test(q))T.trad=false;
+  try{T.mesa=!!(typeof MESA943!=='undefined'&&MESA943.on);}catch(e){}
+  return T;
+})();
+function tc947Erro(onde,e){try{TC947.erros.push(onde+': '+(e&&e.message||e));if(TC947.erros.length>30)TC947.erros.shift();}catch(_){}}
+function tc947T(pt,en){try{return text428(pt,en);}catch(e){return en;}}
+
+/* ---------- as ações de jogo: `k` é a letra que os ouvintes do jogo esperam; `cod` é a tecla física de fábrica ---------- */
+const TC947_ACOES=[
+  {id:'frente',g:'mov',k:'w',cod:'KeyW',pt:'Andar para a frente',en:'Move forward'},
+  {id:'tras',g:'mov',k:'s',cod:'KeyS',pt:'Andar para trás',en:'Move backward'},
+  {id:'esquerda',g:'mov',k:'a',cod:'KeyA',pt:'Andar para a esquerda',en:'Move left'},
+  {id:'direita',g:'mov',k:'d',cod:'KeyD',pt:'Andar para a direita',en:'Move right'},
+  {id:'correr',g:'mov',k:'Shift',cod:'Shift',pt:'Correr',en:'Run'},
+  {id:'interagir',g:'acao',k:'e',cod:'KeyE',pt:'Interagir · conversar',en:'Interact · talk'},
+  {id:'atacar',g:'acao',k:' ',cod:'Space',pt:'Atacar (o melhor poder pronto)',en:'Attack (best power ready)'},
+  {id:'vento',g:'pod',k:'f',cod:'KeyF',pod:1,pt:'Raio de Vento',en:'Wind Beam'},
+  {id:'fogo',g:'pod',k:'g',cod:'KeyG',pod:1,pt:'Bola de Fogo Azul',en:'Blue Fireball'},
+  {id:'escudo',g:'pod',k:'r',cod:'KeyR',pod:1,pt:'Escudo de Páginas',en:'Shield of Pages',maisPt:' · girar a peça no Decorar',maisEn:' · rotate a piece while decorating'},
+  {id:'tinta',g:'pod',k:'t',cod:'KeyT',pod:1,pt:'Rajada de Tinta',en:'Ink Burst',maisPt:' · vista de cima no Decorar',maisEn:' · top view while decorating'},
+  {id:'raio',g:'pod',k:'q',cod:'KeyQ',pod:1,pt:'Raio do Marcador',en:'Bookmark Lightning'},
+  {id:'coruja',g:'pod',k:'x',cod:'KeyX',pod:1,pt:'Canto da Coruja',en:'Owl\'s Song'},
+  {id:'tempestade',g:'pod',k:'z',cod:'KeyZ',pod:1,pt:'Tempestade de Letras',en:'Storm of Letters'},
+  {id:'dragao',g:'pod',k:'i',cod:'KeyI',pod:1,pt:'Poder do Dragão',en:'Dragon Power'},
+  {id:'asa',g:'pod',k:'c',cod:'KeyC',pod:1,pt:'Asa Azul',en:'Blue Wing',maisPt:' · carinho no companheiro',maisEn:' · pet your companion'},
+  {id:'esferas',g:'pod',k:'v',cod:'KeyV',pod:1,pt:'Três Esferas Azuis',en:'Three Blue Orbs'},
+  {id:'camera',g:'jan',k:'v',cod:'KeyV',pt:'Modo de câmera (Gamer › Clique › 1.ª pessoa)',en:'Camera mode (Gamer › Click › 1st person)'},
+  {id:'mapa',g:'jan',k:'m',cod:'KeyM',pt:'Mapa das salas',en:'Room map'},
+  {id:'diario',g:'jan',k:'j',cod:'KeyJ',pt:'Diário do Leitor',en:'Reader\'s Journal'},
+  {id:'estante',g:'jan',k:'b',cod:'KeyB',pt:'Minha Estante',en:'My Bookshelf'},
+  {id:'retrato',g:'jan',k:'p',cod:'KeyP',pt:'Retrato',en:'Portrait'},
+  {id:'visual',g:'jan',k:'u',cod:'KeyU',pt:'Visual',en:'Look'},
+  {id:'menu',g:'jan',k:'n',cod:'KeyN',pt:'Menu e «Ir para»',en:'Menu and «Go to»'},
+  {id:'ajuda',g:'jan',k:'h',cod:'KeyH',pt:'Ajuda dos controles',en:'Controls help'}
+];
+const TC947_POR={};for(const a of TC947_ACOES)TC947_POR[a.id]=a;
+const TC947_GRUPOS=[['mov','Movimento','Movement'],['acao','Ações','Actions'],['pod','Poderes','Powers'],['jan','Câmera e janelas','Camera and windows']];
+const TC947_APELIDOS={interact:'interagir',use:'interagir',talk:'interagir',e:'interagir',run:'correr',sprint:'correr',shift:'correr',attack:'atacar',space:'atacar',espaco:'atacar',' ':'atacar',
+  map:'mapa',m:'mapa',journal:'diario',diary:'diario',j:'diario',bookshelf:'estante',shelf:'estante',b:'estante',portrait:'retrato',p:'retrato',look:'visual',u:'visual',n:'menu',help:'ajuda',h:'ajuda',
+  forward:'frente',w:'frente',back:'tras',backward:'tras',s:'tras',left:'esquerda',a:'esquerda',right:'direita',d:'direita',
+  wind:'vento',f:'vento',fire:'fogo',g:'fogo',shield:'escudo',r:'escudo',ink:'tinta',t:'tinta',lightning:'raio',q:'raio',owl:'coruja',x:'coruja',storm:'tempestade',z:'tempestade',
+  dragon:'dragao',i:'dragao',wing:'asa',c:'asa',orbs:'esferas',spheres:'esferas',v:'esferas',mode:'camera',modo:'camera',cam:'camera'};
+/* teclas físicas que podem receber uma ação (as demais ficam com o que já fazem: Esc, Enter, Tab, setas, F1–F12, PgUp/PgDn, [ ] + − …) */
+function tc947Ligavel(cod){return /^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|Shift|Space|Comma|Period|Slash|Semicolon|Quote|Backquote|Backslash|IntlBackslash|NumpadDecimal|NumpadMultiply|NumpadDivide)$/.test(cod);}
+function tc947Norm(cod){return (cod==='ShiftLeft'||cod==='ShiftRight')?'Shift':cod;}
+
+/* ---------- a tabela ação → tecla física (só a edição de mesa guarda trocas) ---------- */
+function tc947Carrega(){
+  const T=TC947;T.teclas={};for(const a of TC947_ACOES)T.teclas[a.id]=a.cod;
+  if(T.mesa){try{const g=mesa943Le('tc947.teclas',null);if(g&&typeof g==='object'){for(const id in g){if(!TC947_POR[id])continue;const c=g[id];if(c===null||(typeof c==='string'&&tc947Ligavel(c)))T.teclas[id]=c;}}}catch(e){tc947Erro('carrega',e);}}
+  tc947Indice();
+}
+function tc947Indice(){
+  const T=TC947,M={},J={};let custom=false;
+  const sep=!(T.teclas.camera&&T.teclas.camera===T.teclas.esferas);
+  for(const a of TC947_ACOES){
+    J[a.k.toLowerCase()]=1;const c=T.teclas[a.id];if(c!==a.cod)custom=true;if(!c)continue;
+    let b;if(a.id==='camera'){if(!sep)continue;b={k:'v',esp:'camera',acao:a.id};}else if(a.id==='esferas')b={k:'v',esp:sep?'esferas':'',acao:a.id};else b={k:a.k,esp:'',acao:a.id};
+    if(c==='Shift'){M.ShiftLeft=b;M.ShiftRight=b;}else M[c]=b;
+  }
+  T.porCodigo=M;T.jogo=J;T.custom=custom;T.camSep=sep;
+}
+/* muda uma tecla; quem estava nela fica com a tecla antiga desta ação (ou sem tecla, se a antiga continuar em uso) */
+function tc947Define(id,cod){
+  const T=TC947,a=TC947_POR[id];if(!a)return {ok:false,motivo:'acao'};
+  if(cod!==null){cod=tc947Norm(String(cod));if(!tc947Ligavel(cod))return {ok:false,motivo:'reservada'};}
+  const velha=T.teclas[id];if(velha===cod)return {ok:true,igual:true};
+  const par=id==='camera'?'esferas':(id==='esferas'?'camera':'');const trocou=[];
+  if(cod!==null){
+    const donos=TC947_ACOES.filter(o=>o.id!==id&&o.id!==par&&T.teclas[o.id]===cod).map(o=>o.id);
+    if(donos.length){const livre=velha&&!TC947_ACOES.some(o=>o.id!==id&&T.teclas[o.id]===velha);for(const d of donos){T.teclas[d]=livre?velha:null;trocou.push(d);}}
+  }
+  T.teclas[id]=cod;tc947Indice();tc947Guarda();return {ok:true,trocou:trocou};
+}
+function tc947Guarda(){
+  const T=TC947;try{const dif={};let n=0;for(const a of TC947_ACOES){if(T.teclas[a.id]!==a.cod){dif[a.id]=T.teclas[a.id];n++;}}
+    try{for(const k in keys)keys[k]=false;}catch(e){}T.corrAlt=false;
+    if(T.mesa)mesa943Grava('tc947.teclas',n?dif:undefined);}catch(e){tc947Erro('guarda',e);}
+  tc947Refresca();
+}
+function tc947Padrao(){for(const a of TC947_ACOES)TC947.teclas[a.id]=a.cod;tc947Indice();tc947Guarda();}
+
+/* ---------- rótulos: o que está escrito na tecla de quem joga ---------- */
+const TC947_US={Space:['Espaço','Space'],Shift:['Shift','Shift'],Comma:[',',','],Period:['.','.'],Slash:['/','/'],Semicolon:[';',';'],Quote:['\'','\''],Backquote:['`','`'],Backslash:['\\','\\'],IntlBackslash:['\\','\\'],
+  NumpadDecimal:['Num .','Num .'],NumpadMultiply:['Num *','Num *'],NumpadDivide:['Num /','Num /']};
+function tc947Rotulo(cod){
+  const T=TC947;if(!cod)return '—';let m;
+  if((m=/^Digit([0-9])$/.exec(cod)))return m[1];
+  if((m=/^Numpad([0-9])$/.exec(cod)))return 'Num '+m[1];
+  if(TC947_US[cod]&&!/^(Comma|Period|Slash|Semicolon|Quote|Backquote|Backslash|IntlBackslash)$/.test(cod))return tc947T(TC947_US[cod][0],TC947_US[cod][1]);
+  const v=T.aprendido[cod]||T.layout[cod];
+  if(v&&/^[\u0021-\u024F]+$/.test(v))return v;   /* teclado latino (AZERTY, QWERTZ, Dvorak…): o que está impresso na tecla */
+  if((m=/^Key([A-Z])$/.exec(cod)))return m[1];    /* russo, grego, coreano…: a tecla também traz a letra do QWERTY impressa */
+  if(TC947_US[cod])return TC947_US[cod][1];
+  return cod;
+}
+function tc947Curto(cod){const r=tc947Rotulo(cod);if(cod==='Space')return '␣';if(cod==='Shift')return '⇧';if(/^Num /.test(r))return 'N'+r.slice(4);return r;}
+function tc947Tecla(nome){
+  try{let id=String(nome==null?'':nome);if(!TC947_POR[id]){const l=id.toLowerCase();id=TC947_POR[l]?l:(TC947_APELIDOS[l]||'');
+      if(!id&&/^(andar|walk|move|wasd)$/.test(l)){const L=['frente','esquerda','tras','direita'].map(x=>tc947Rotulo(TC947.teclas[x]));return L.join(L.every(x=>x.length===1)?'':' ');}}
+    if(!id)return null;return tc947Rotulo(TC947.teclas[id]);}catch(e){return null;}
+}
+function tc947Retrato(){let r='';for(let i=65;i<91;i++)r+=tc947Rotulo('Key'+String.fromCharCode(i))+'|';for(const c of ['Comma','Period','Slash','Semicolon','Quote','Backquote','Backslash','IntlBackslash'])r+=tc947Rotulo(c)+'|';return r;}
+function tc947Mapa(){
+  try{const K=navigator.keyboard;if(!K||typeof K.getLayoutMap!=='function')return;
+    K.getLayoutMap().then(function(mp){const L={};try{mp.forEach(function(v,c){if(/^Key[A-Z]$/.test(c)||/^(Comma|Period|Slash|Semicolon|Quote|Backquote|Backslash|IntlBackslash)$/.test(c)){if(typeof v==='string'&&v.length&&v.length<=2)L[c]=v.toUpperCase();}});}catch(e){}
+      let mudou=false;for(const c in L)if(L[c]!==TC947.layout[c])mudou=true;for(const c in TC947.layout)if(!(c in L))mudou=true;
+      if(mudou){const antes=tc947Retrato();TC947.layout=L;TC947.aprendido={};TC947.stats.mapaLayout++;if(tc947Retrato()!==antes)tc947Refresca(true);}}).catch(function(){});
+  }catch(e){}
+}
+function tc947Aprende(e,orig){
+  try{const cod=e.code;if(!cod||typeof orig!=='string'||orig.length!==1||orig===' ')return;
+    const letra=orig.toLowerCase()!==orig.toUpperCase();const ok=/^Key[A-Z]$/.test(cod)?(letra||!e.shiftKey):(/^(Comma|Period|Slash|Semicolon|Quote|Backquote|Backslash|IntlBackslash)$/.test(cod)&&!e.shiftKey);
+    if(!ok)return;const r=orig.toUpperCase();if(r.length>2)return;if(TC947.aprendido[cod]===r)return;
+    const antes=tc947Rotulo(cod);TC947.aprendido[cod]=r;if(antes!==r){TC947.stats.rotulos++;tc947Refresca(true);}}catch(x){}
+}
+/* tudo o que mostra tecla na tela é redesenhado (e os outros blocos são avisados) */
+function tc947Refresca(soRotulo){
+  clearTimeout(TC947.tRef);TC947.tRef=setTimeout(function(){
+    try{if(typeof podHud==='function')podHud();}catch(e){}
+    try{if(typeof ctrlOpen!=='undefined'&&ctrlOpen&&typeof fillCtrl==='function')fillCtrl();}catch(e){}
+    try{if(TC947.dlg&&TC947.dlg.open)tc947Pinta();}catch(e){}
+    try{if(typeof hintFor==='function')hintFor();}catch(e){}
+    try{if(soRotulo&&typeof mesa943Avisa==='function')mesa943Avisa('cfg',{chave:'tc947.rotulos'});}catch(e){}
+  },soRotulo?120:0);
+}
+
+/* ---------- o tradutor ---------- */
+function tc947EmTexto(t){
+  try{if(!t||!t.tagName)return false;const n=t.tagName;if(n==='INPUT'||n==='TEXTAREA'||n==='SELECT')return true;if(t.isContentEditable)return true;
+    if(t.closest&&t.closest('dialog'))return true;}catch(e){}
+  return false;
+}
+/* a conta pura: tecla física + caractere do layout → o que os ouvintes do jogo recebem */
+function tc947Calc(cod,orig,maius){
+  const T=TC947,b=T.porCodigo[cod];
+  if(b){
+    if(b.esp==='camera')return 'Unidentified';
+    if(typeof orig==='string'&&orig.toLowerCase()===b.k.toLowerCase())return orig;
+    return (b.k.length===1&&maius)?b.k.toUpperCase():b.k;
+  }
+  let p=orig;const m=/^Key([A-Z])$/.exec(cod);
+  if(m){const l=m[1].toLowerCase();p=(typeof orig==='string'&&orig.toLowerCase()===l)?orig:(maius?m[1]:l);}
+  if(T.custom&&typeof p==='string'&&T.jogo[p.toLowerCase()])return 'Unidentified';   /* a tecla antiga de uma ação que mudou de lugar */
+  if(T.mesa&&(p==='1'||p==='2'||p==='3'))return 'Unidentified';                      /* mesa: 1/2/3 não trocam a qualidade */
+  return p;
+}
+function tc947Resolve(e,orig){
+  const T=TC947,tp=e.type;if(tp!=='keydown'&&tp!=='keyup')return orig;
+  if(!e.isTrusted&&!T.sint)return orig;
+  const cod=e.code;if(!cod||typeof orig!=='string')return orig;
+  if(e.isComposing)return orig;
+  if(T.captura)return 'Unidentified';
+  if(tc947EmTexto(e.target))return orig;
+  if(e.altKey||e.metaKey)return orig;
+  let maius=!!e.shiftKey;try{if(e.getModifierState&&e.getModifierState('CapsLock'))maius=!maius;}catch(x){}
+  if(e.ctrlKey){const m=/^Key([A-Z])$/.exec(cod);if(m&&orig.length===1&&!/^[a-z]$/i.test(orig))return maius?m[1]:m[1].toLowerCase();return orig;}
+  const r=tc947Calc(cod,orig,maius);
+  if(r!==orig){if(r==='Unidentified')T.stats.neutras++;else T.stats.traduzidas++;}
+  const b=T.porCodigo[cod];if(b&&b.esp==='esferas')T.evEsf=e;
+  return r;
+}
+function tc947Entrega(e,orig){
+  const T=TC947;if(!T.on||!T.trad)return orig;
+  const c=T.cache.get(e);if(c!==undefined)return c;
+  if(!e.eventPhase)return orig;   /* fora do despacho (evento ainda não emitido): não decide nada */
+  const r=tc947Resolve(e,orig);T.cache.set(e,r);return r;
+}
+function tc947Original(e){try{return TC947.desc?TC947.desc.get.call(e):e.key;}catch(x){return e.key;}}
+function tc947InstalaAcessor(){
+  const T=TC947;
+  try{const d=Object.getOwnPropertyDescriptor(KeyboardEvent.prototype,'key');
+    if(d&&typeof d.get==='function'&&d.configurable){T.desc=d;
+      Object.defineProperty(KeyboardEvent.prototype,'key',{configurable:true,enumerable:d.enumerable,get:function(){const o=d.get.call(this);try{return tc947Entrega(this,o);}catch(x){return o;}}});
+      T.modo='acessor';return;}
+  }catch(e){tc947Erro('acessor',e);}
+  T.modo='captura';
+}
+function tc947TiraAcessor(){try{if(TC947.modo==='acessor'&&TC947.desc){Object.defineProperty(KeyboardEvent.prototype,'key',TC947.desc);TC947.modo='';}}catch(e){tc947Erro('tira acessor',e);}}
+
+/* ---------- V separado: a tecla das Esferas não troca o modo; a tecla do modo não dispara as Esferas ---------- */
+function tc947ModoSegue(){return MODE==='gm'?'tp':(MODE==='tp'?'fp':'gm');}
+function tc947CameraPode(e){
+  try{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||tc947EmTexto(e.target))return false;
+    if(typeof NPC127!=='undefined'&&NPC127.open)return false;
+    if((typeof leituraOpen!=='undefined'&&leituraOpen)||(typeof livroOpen!=='undefined'&&livroOpen))return false;
+    if(typeof TV836!=='undefined'&&TV836.topo)return false;
+    if(window.__pausa946&&typeof window.__pausa946.aberta==='function'&&window.__pausa946.aberta())return false;
+    return true;}catch(x){return false;}
+}
+
+/* ---------- o ouvinte de captura do bloco: aprende rótulos, captura a tecla nova, câmera separada, correr alternando ---------- */
+function tc947Ouve(e){
+  const T=TC947;if(!T.on)return;
+  try{
+    const real=e.isTrusted||T.sint;if(!real)return;
+    const orig=tc947Original(e);
+    if(T.modo==='captura'&&T.trad&&!T.cache.has(e)){const r=tc947Resolve(e,orig);T.cache.set(e,r);if(r!==orig){try{Object.defineProperty(e,'key',{value:r,configurable:true});}catch(x){tc947Erro('redefine',x);}}}
+    if(e.type!=='keydown'){if(T.captura){e.preventDefault();e.stopImmediatePropagation();}return;}
+    if(T.captura){tc947Captura(e);return;}
+    if(e.isTrusted&&!e.ctrlKey&&!e.altKey&&!e.metaKey)tc947Aprende(e,orig);
+    if(!T.trad)return;
+    const b=T.porCodigo[e.code];
+    if(b&&b.esp==='camera'&&tc947CameraPode(e)){e.preventDefault();T.stats.camera++;setMode(tc947ModoSegue());return;}
+    if(T.mesa&&T.correr==='alternar'&&b&&b.acao==='correr'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!tc947EmTexto(e.target)&&!(typeof uiBlocked==='function'&&uiBlocked())){T.corrAlt=!T.corrAlt;T.stats.alterna++;}
+  }catch(x){tc947Erro('ouvinte',x);}
+}
+
+/* ---------- janela «Teclas» (só na mesa) ---------- */
+function tc947Css(){
+  if(document.getElementById('tc947Css'))return;const st=document.createElement('style');st.id='tc947Css';
+  st.textContent='dialog.tc947dlg{background:var(--panel,rgba(18,11,6,.96));color:var(--ink,#e9dcc4);border:1px solid var(--line2,rgba(233,220,196,.32));border-radius:3px;padding:20px 22px 16px;width:min(640px,94vw);max-height:88vh;overflow:auto;box-sizing:border-box;font-family:Georgia,"Times New Roman",serif}'+
+    'dialog.tc947dlg::backdrop{background:rgba(6,4,3,.6)}'+
+    'dialog.tc947dlg h3{margin:0 0 6px;font-size:15px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold2,#e6c878);font-weight:normal;padding-right:40px}'+
+    'dialog.tc947dlg h4{margin:14px 0 6px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink3,rgba(233,220,196,.4));font-weight:normal}'+
+    'dialog.tc947dlg p{margin:0 0 4px;font-size:13px;line-height:1.45;color:var(--ink2,rgba(233,220,196,.62))}'+
+    'dialog.tc947dlg .x{position:absolute;right:12px;top:10px;background:none;border:1px solid var(--line,rgba(233,220,196,.16));color:var(--ink2,rgba(233,220,196,.62));font:inherit;font-size:18px;line-height:1;width:30px;height:30px;cursor:pointer;border-radius:2px}'+
+    'dialog.tc947dlg .tc947lin{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;box-sizing:border-box;margin:0 0 4px;padding:7px 10px;background:rgba(0,0,0,.22);border:1px solid var(--line,rgba(233,220,196,.16));border-radius:2px;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}'+
+    'dialog.tc947dlg .tc947lin:hover,dialog.tc947dlg .tc947lin:focus-visible,dialog.tc947dlg .tc947lin.p788foco{border-color:var(--gold,#c9a24a);outline:none}'+
+    'dialog.tc947dlg .tc947lin kbd{flex:none;min-width:2.2em;text-align:center;padding:3px 9px;border:1px solid var(--line2,rgba(233,220,196,.32));border-bottom-width:2px;border-radius:4px;background:rgba(60,36,14,.5);color:#f3e6c8;font:600 13px system-ui,sans-serif}'+
+    'dialog.tc947dlg .tc947lin.mudou kbd{border-color:var(--gold,#c9a24a);color:var(--gold2,#e6c878)}'+
+    'dialog.tc947dlg .tc947lin.sem kbd{border-color:#b0503c;color:#f0a08c}'+
+    'dialog.tc947dlg .tc947lin.cap{border-color:var(--gold2,#e6c878);background:rgba(60,36,14,.6)}dialog.tc947dlg .tc947lin.cap kbd{font-weight:400;font-style:italic}'+
+    'dialog.tc947dlg .tc947pe{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:12px}'+
+    'dialog.tc947dlg .tc947pe button{background:none;border:1px solid var(--line2,rgba(233,220,196,.32));color:var(--ink,#e9dcc4);font:inherit;font-size:13px;padding:7px 14px;cursor:pointer;border-radius:2px}'+
+    'dialog.tc947dlg .tc947pe button:hover,dialog.tc947dlg .tc947pe button:focus-visible{border-color:var(--gold,#c9a24a);outline:none}'+
+    'dialog.tc947dlg .tc947av{min-height:1.4em;color:var(--gold2,#e6c878)}';
+  document.head.appendChild(st);
+}
+function tc947Nome(a){
+  let n='';try{if(a.pod&&typeof POD_POR!=='undefined'&&POD_POR[a.id]&&POD_POR[a.id].nome)n=String(POD_POR[a.id].nome);}catch(e){}
+  if(!n)n=tc947T(a.pt,a.en);if(a.maisPt)n+=tc947T(a.maisPt,a.maisEn);return n;
+}
+function tc947Monta(){
+  const T=TC947;if(T.dlg)return T.dlg;tc947Css();
+  const d=document.createElement('dialog');d.id='tc947Dlg';d.className='tc947dlg';d.setAttribute('translate','no');
+  const x=document.createElement('button');x.type='button';x.className='x';x.setAttribute('aria-label',tc947T('Fechar','Close'));x.textContent='×';x.addEventListener('click',function(){tc947Fecha();});d.appendChild(x);
+  const h=document.createElement('h3');h.textContent=tc947T('Teclas','Key bindings');d.appendChild(h);
+  const p=document.createElement('p');p.textContent=tc947T('Escolha uma ação e aperte a tecla nova. Esc cancela. As teclas valem pela posição no teclado, em qualquer idioma.','Pick an action, then press the new key. Esc cancels. Keys are bound by their position on the keyboard, whatever the layout.');d.appendChild(p);
+  const av=document.createElement('p');av.className='tc947av';av.setAttribute('aria-live','polite');d.appendChild(av);T.dlgAviso=av;
+  const corpo=document.createElement('div');corpo.className='tc947corpo';d.appendChild(corpo);T.dlgCorpo=corpo;
+  const pe=document.createElement('div');pe.className='tc947pe';
+  const bp=document.createElement('button');bp.type='button';bp.id='tc947Padrao';bp.textContent=tc947T('Voltar às teclas de fábrica','Restore defaults');bp.addEventListener('click',function(){if(T.captura)tc947CapturaFim();tc947Padrao();tc947Aviso(tc947T('Teclas de fábrica de volta.','Default keys restored.'));tc947Pinta();});pe.appendChild(bp);
+  const bo=document.createElement('button');bo.type='button';bo.id='tc947Ok';bo.textContent=tc947T('Pronto','Done');bo.addEventListener('click',function(){tc947Fecha();});pe.appendChild(bo);d.appendChild(pe);
+  const nota=document.createElement('p');nota.style.marginTop='10px';nota.textContent=tc947T('As setas também andam e o Tab também abre o mapa. Esc, Enter, Tab, setas e teclas F não podem ser trocadas.','The arrow keys also walk and Tab also opens the map. Esc, Enter, Tab, the arrows and the F keys can\'t be reassigned.');d.appendChild(nota);
+  corpo.addEventListener('click',function(ev){const b=ev.target&&ev.target.closest?ev.target.closest('.tc947lin'):null;if(!b)return;if(performance.now()<(T.capIgnora||0))return;
+    if(T.captura===b.dataset.a){tc947CapturaFim();tc947Aviso('');tc947Pinta();return;}
+    T.captura=b.dataset.a;T.stats.capturas++;tc947Aviso(tc947T('Aperte a tecla para «','Press a key for «')+tc947Nome(TC947_POR[T.captura])+tc947T('» — Esc cancela.','» — Esc cancels.'));tc947Pinta();try{b.focus({preventScroll:true});}catch(e){}});
+  d.addEventListener('keydown',function(ev){ev.stopPropagation();});d.addEventListener('keyup',function(ev){ev.stopPropagation();});
+  d.addEventListener('cancel',function(ev){if(T.captura){ev.preventDefault();tc947CapturaFim();tc947Aviso('');tc947Pinta();}});
+  d.addEventListener('close',function(){tc947CapturaFim();try{for(const k in keys)keys[k]=false;}catch(e){}});
+  document.body.appendChild(d);T.dlg=d;return d;
+}
+function tc947Aviso(t){try{if(TC947.dlgAviso)TC947.dlgAviso.textContent=t||'';}catch(e){}}
+function tc947Pinta(){
+  const T=TC947,c=T.dlgCorpo;if(!c)return;const foco=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.a:null;c.textContent='';
+  for(const G of TC947_GRUPOS){const h=document.createElement('h4');h.textContent=tc947T(G[1],G[2]);c.appendChild(h);
+    for(const a of TC947_ACOES){if(a.g!==G[0])continue;const cod=T.teclas[a.id];const b=document.createElement('button');b.type='button';b.className='tc947lin';b.dataset.a=a.id;
+      if(cod!==a.cod)b.classList.add('mudou');if(!cod)b.classList.add('sem');if(T.captura===a.id)b.classList.add('cap');
+      const s=document.createElement('span');s.textContent=tc947Nome(a);b.appendChild(s);
+      const k=document.createElement('kbd');k.textContent=T.captura===a.id?tc947T('aperte a tecla…','press a key…'):(cod?tc947Rotulo(cod):tc947T('sem tecla','unbound'));b.appendChild(k);c.appendChild(b);}}
+  if(foco){const b=c.querySelector('.tc947lin[data-a="'+foco+'"]');if(b)try{b.focus({preventScroll:true});}catch(e){}}
+}
+function tc947CapturaFim(){TC947.captura=null;TC947.capIgnora=performance.now()+250;}
+function tc947Captura(e){
+  const T=TC947;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
+  const id=T.captura,cod=tc947Norm(e.code||'');
+  if(cod==='Escape'){tc947CapturaFim();tc947Aviso('');tc947Pinta();return;}
+  if(!tc947Ligavel(cod)){tc947Aviso(tc947T('Essa tecla é reservada — escolha outra (Esc cancela).','That key is reserved — pick another (Esc cancels).'));return;}
+  if(e.isTrusted)tc947Aprende(e,tc947Original(e));
+  const r=tc947Define(id,cod);tc947CapturaFim();
+  let msg='«'+tc947Nome(TC947_POR[id])+'» → '+tc947Rotulo(cod)+'.';
+  if(r.trocou&&r.trocou.length){for(const o of r.trocou){const c2=T.teclas[o];msg+=' «'+tc947Nome(TC947_POR[o])+'» '+(c2?'→ '+tc947Rotulo(c2)+'.':tc947T('ficou sem tecla.','is now unbound.'));}}
+  tc947Aviso(msg);tc947Pinta();
+}
+function tc947Abre(){
+  const T=TC947;if(!T.on)return false;
+  try{const d=tc947Monta();try{if(typeof unlock==='function')unlock();}catch(e){}tc947Aviso('');tc947Pinta();if(!d.open)d.showModal();
+    try{for(const k in keys)keys[k]=false;}catch(e){}
+    setTimeout(function(){try{const b=d.querySelector('.tc947lin'),a=document.activeElement;if(b&&!(a&&a.classList&&a.classList.contains('tc947lin')))b.focus({preventScroll:true});}catch(e){}},0);return true;
+  }catch(e){tc947Erro('abre',e);return false;}
+}
+function tc947Fecha(){try{tc947CapturaFim();if(TC947.dlg&&TC947.dlg.open)TC947.dlg.close();}catch(e){tc947Erro('fecha',e);}}
+function tc947Aberto(){try{return !!(TC947.dlg&&TC947.dlg.open);}catch(e){return false;}}
+
+/* ---------- campo de visão, balanço, mouse bruto ---------- */
+function tc947Fov(v){
+  const T=TC947;v=Math.max(60,Math.min(100,Math.round(+v||70)));T.fov=v;
+  try{if(camera.fov!==v){camera.fov=v;camera.updateProjectionMatrix();}if(typeof fxCam!=='undefined'&&fxCam.fov!==v){fxCam.fov=v;fxCam.updateProjectionMatrix();}}catch(e){tc947Erro('fov',e);}
+  return v;
+}
+
+/* ===================== ligar ===================== */
+if(TC947.on){
+  tc947Carrega();
+  if(TC947.trad)tc947InstalaAcessor();
+  try{addEventListener('keydown',tc947Ouve,true);addEventListener('keyup',tc947Ouve,true);}catch(e){tc947Erro('ouvinte instalar',e);}
+  try{tc947Mapa();addEventListener('focus',function(){try{tc947Mapa();}catch(e){}});addEventListener('blur',function(){TC947.corrAlt=false;});}catch(e){tc947Erro('layout',e);}
+
+  /* a tecla das Esferas (quando separada da do modo de câmera) não troca o modo */
+  try{const sm0=setMode;setMode=function(m){try{const ev=window.event;if(ev&&TC947.on&&TC947.camSep&&ev===TC947.evEsf&&ev.type==='keydown'){TC947.stats.esferasSo++;return;}}catch(e){}return sm0.apply(this,arguments);};}catch(e){tc947Erro('setMode',e);}
+
+  /* barra de poderes e Grimório: a letra mostrada é a da tecla de quem joga (igual à de sempre no QWERTY sem trocas) */
+  try{const tc947ComRotulos=function(f){return function(){const sv=[];
+      try{if(TC947.on&&typeof PODERES!=='undefined'){for(const p of PODERES){const a=TC947_POR[p.id];if(!a||!a.pod)continue;const c=TC947.teclas[a.id];const r=c?tc947Curto(c):'—';if(r!==p.tecla){sv.push([p,p.tecla]);p.tecla=r;}}}}catch(e){tc947Erro('rótulos',e);}
+      try{return f.apply(this,arguments);}finally{for(const s of sv){try{s[0].tecla=s[1];}catch(e){}}}};};
+    if(typeof podHud==='function'){const ph0=tc947ComRotulos(podHud);podHud=function(){const r=ph0.apply(this,arguments);
+        try{if(TC947.on){const bar=document.getElementById('podBar');if(bar){for(const b of bar.querySelectorAll('.podBt[data-id]')){const a=TC947_POR[b.dataset.id],sm=b.querySelector('small');if(!a||!a.pod||!sm||sm.classList.contains('pad787'))continue;const c=TC947.teclas[a.id];const r2=c?tc947Curto(c):'—';if(sm.textContent!==r2){sm.textContent=r2;try{const p=POD_POR[b.dataset.id];if(p)b.title=p.nome+' ('+(c?tc947Rotulo(c):'—')+') — '+p.desc;}catch(e){}}}}}}catch(e){tc947Erro('barra',e);}
+        return r;};}
+    if(typeof podGrimorio==='function')podGrimorio=tc947ComRotulos(podGrimorio);
+  }catch(e){tc947Erro('poderes',e);}
+
+  /* janela de Controles: as teclas do alto de cada linha seguem a tabela; na mesa sai a linha «1 · 2 · 3» */
+  try{if(typeof fillCtrl==='function'){const fc0=fillCtrl;fillCtrl=function(){const r=fc0.apply(this,arguments);
+      try{if(TC947.on&&typeof ctrlKeys!=='undefined'&&ctrlKeys){
+          const R=function(id){return tc947Rotulo(TC947.teclas[id]);};
+          const TK={Shift:'correr',E:'interagir',M:'mapa',J:'diario',B:'estante',P:'retrato',Space:'atacar','Espaço':'atacar',Espacio:'atacar',F:'vento',G:'fogo',C:'asa'};
+          for(const dt of Array.from(ctrlKeys.querySelectorAll('dt'))){const tx=dt.textContent;
+            if(TC947.mesa&&tx==='1 · 2 · 3'){const dd=dt.nextElementSibling;if(dd&&dd.tagName==='DD')dd.remove();dt.remove();continue;}
+            const novo=tx.split(' · ').map(function(tk){
+              if(tk==='W A S D')return ['frente','esquerda','tras','direita'].map(R).join(' ');
+              if(tk==='V')return TC947.camSep?R('camera')+' · '+R('esferas'):R('esferas');
+              if(tk==='Space'||tk==='Espaço'||tk==='Espacio'){return TC947.teclas.atacar==='Space'?tk:R('atacar');}
+              return TK[tk]?R(TK[tk]):tk;}).join(' · ');
+            if(novo!==tx)dt.textContent=novo;}
+        }}catch(e){tc947Erro('controles',e);}
+      return r;};}}catch(e){tc947Erro('fillCtrl',e);}
+
+  /* ---------- só na edição de mesa ---------- */
+  if(TC947.mesa){
+    try{TC947.correr=mesa943Le('tc947.correr','segurar')==='alternar'?'alternar':'segurar';TC947.balanco=mesa943Le('tc947.balanco',true)!==false;TC947.bruto.quer=mesa943Le('tc947.bruto',true)!==false;
+      const f=+mesa943Le('tc947.fov',70);if(f>=60&&f<=100&&f!==70)tc947Fov(f);}catch(e){tc947Erro('preferências',e);}
+
+    /* correr alternando: o estado da tecla de correr que o jogo lê passa a ser o da chave */
+    try{const mv0=move;move=function(dt){if(TC947.correr!=='alternar'||!TC947.on)return mv0.apply(this,arguments);const sh=keys['shift'];keys['shift']=TC947.corrAlt;try{return mv0.apply(this,arguments);}finally{keys['shift']=sh;}};
+      const mt0=moveTP;moveTP=function(dt){if(TC947.correr!=='alternar'||!TC947.on)return mt0.apply(this,arguments);const sh=keys['shift'];keys['shift']=TC947.corrAlt;try{return mt0.apply(this,arguments);}finally{keys['shift']=sh;}};
+    }catch(e){tc947Erro('correr',e);}
+
+    /* balanço da 1.ª pessoa: o `tick` soma o balanço à altura da câmera; com a chave desligada ele é tirado logo depois (só se a
+       câmera estiver exatamente onde o `tick` a deixou — ninguém mais a moveu neste quadro) */
+    try{const tk0=tick;tick=function(dt){const r=tk0.apply(this,arguments);
+        try{if(TC947.on&&!TC947.balanco&&MODE==='fp'&&!reduce){const bob=Math.sin(t*9)*0.025*Math.min(1,Math.hypot(vx,vz));
+            if(bob!==0){const y0=EYE+floorAt(P.x,P.z);if(Math.abs(camera.position.y-(y0+bob))<1e-6&&camera.position.x===P.x&&camera.position.z===P.z){camera.position.y=y0;camera.updateMatrixWorld();fxCam.position.copy(camera.position);fxCam.updateMatrixWorld();TC947.stats.balanco++;}}}}catch(e){}
+        return r;};}catch(e){tc947Erro('tick',e);}
+
+    /* mouse bruto: pede a trava sem a aceleração do sistema; se a máquina não tiver (NotSupportedError), pede a trava de sempre sem
+       acusar erro ao jogo — o `pointerlockerror` da 1.ª tentativa é engolido (senão o `lockFail` do jogo desligaria a trava de vez) */
+    try{const rpl0=cv.requestPointerLock;
+      if(typeof rpl0==='function'){TC947.bruto.rpl=rpl0;
+        cv.requestPointerLock=function(op){const B=TC947.bruto;
+          const pede=B.rpl||rpl0;
+          if(!TC947.on||!B.quer||B.semSuporte||(op&&typeof op==='object'))return pede.apply(this,arguments);
+          let r;B.tentando=true;
+          try{r=pede.call(this,{unadjustedMovement:true});}catch(e){B.tentando=false;B.semSuporte=true;TC947.stats.brutoReserva++;return pede.call(this);}
+          if(!r||typeof r.then!=='function'){B.tentando=false;return r;}
+          const el=this;
+          return r.then(function(v){B.tentando=false;B.ativo=true;TC947.stats.bruto++;return v;},function(err){B.tentando=false;B.ativo=false;
+            B.engole=performance.now()+120;   /* o `pointerlockerror` desta tentativa pode chegar depois da rejeição: também é engolido */
+            if(err&&err.name==='NotSupportedError'){B.semSuporte=true;TC947.stats.brutoReserva++;return pede.call(el);}
+            throw err;});   /* outro erro: a rejeição segue para quem pediu (o `tryLock` do jogo chama `lockFail` no `.catch`) */
+        };
+        addEventListener('pointerlockerror',function(ev){const B=TC947.bruto;if(B.tentando||performance.now()<B.engole){try{ev.stopImmediatePropagation();}catch(x){}}},true);
+        document.addEventListener('pointerlockchange',function(){if(document.pointerLockElement!==cv)TC947.bruto.ativo=false;});
+      }}catch(e){tc947Erro('mouse bruto',e);}
+
+    /* a janela «Teclas» também trava o jogo */
+    try{const ub0=uiBlocked;uiBlocked=function(){if(tc947Aberto())return true;return ub0.apply(this,arguments);};}catch(e){tc947Erro('uiBlocked',e);}
+
+    /* janela de Controles (H): um botão «Teclas…» junto da sensibilidade, para quem não passa pelo menu de pausa */
+    try{const poeBotao=function(){const set=document.querySelector('#ctrl .ctrlSet');if(!set||document.getElementById('tc947BtCtrl'))return;
+        const m=document.createElement('div');m.className='modes';const b=document.createElement('button');b.type='button';b.id='tc947BtCtrl';b.textContent='⌨ '+tc947T('Teclas…','Key bindings…');
+        b.addEventListener('click',function(){try{if(typeof showCtrl==='function')showCtrl(false);}catch(e){}tc947Abre();});m.appendChild(b);set.appendChild(m);};
+      poeBotao();if(!document.getElementById('tc947BtCtrl'))setTimeout(poeBotao,1500);}catch(e){tc947Erro('botão dos Controles',e);}
+
+    /* Opções (quem desenha é o menu de pausa) */
+    try{
+      mesa943Opcao({id:'tc947.teclas',secao:'controles',ordem:10,tipo:'acao',rotulo:function(){return tc947T('Teclas…','Key bindings…');},dica:function(){return tc947T('Escolha a tecla de cada ação: andar, correr, interagir, poderes, mapa, Diário, modo de câmera.','Choose the key for each action: move, run, interact, powers, map, Journal, camera mode.');},acao:function(){tc947Abre();},le:function(){return null;},poe:function(){tc947Abre();}});
+      mesa943Opcao({id:'tc947.sens',secao:'controles',ordem:20,tipo:'faixa',min:0.3,max:2.5,passo:0.1,rotulo:function(){return tc947T('Sensibilidade do mouse','Mouse sensitivity');},formato:function(v){return (+v).toFixed(1);},le:function(){return SET.sens;},
+        poe:function(v){v=Math.max(0.3,Math.min(2.5,Math.round((+v||1)*10)/10));SET.sens=v;try{localStorage.setItem('bibsens',String(v));}catch(e){}try{const sl=document.getElementById('setSens'),sv=document.getElementById('setSensV');if(sl)sl.value=v;if(sv)sv.textContent=v.toFixed(1);}catch(e){}}});
+      mesa943Opcao({id:'tc947.invY',secao:'controles',ordem:22,tipo:'chave',rotulo:function(){return tc947T('Inverter o eixo vertical','Invert vertical axis');},le:function(){return !!SET.invY;},
+        poe:function(v){SET.invY=!!v;try{localStorage.setItem('bibinv',SET.invY?'1':'0');}catch(e){}try{const i=document.getElementById('setInv');if(i)i.checked=SET.invY;}catch(e){}}});
+      mesa943Opcao({id:'tc947.bruto',secao:'controles',ordem:24,tipo:'chave',rotulo:function(){return tc947T('Mouse sem aceleração (entrada bruta)','Raw mouse input');},dica:function(){return tc947T('Ignora a aceleração do ponteiro do sistema. Vale na próxima vez que o mouse for preso.','Ignores the system\'s pointer acceleration. Applies the next time the mouse is captured.');},
+        le:function(){return !!TC947.bruto.quer;},poe:function(v){TC947.bruto.quer=!!v;mesa943Grava('tc947.bruto',!!v);},visivel:function(){return !TC947.bruto.semSuporte;}});
+      mesa943Opcao({id:'tc947.correr',secao:'controles',ordem:30,tipo:'lista',rotulo:function(){return tc947T('Correr','Run');},valores:function(){return [{v:'segurar',rotulo:tc947T('Segurando a tecla','Hold')},{v:'alternar',rotulo:tc947T('Alternar (um toque liga, outro desliga)','Toggle')}];},
+        le:function(){return TC947.correr;},poe:function(v){TC947.correr=v==='alternar'?'alternar':'segurar';TC947.corrAlt=false;mesa943Grava('tc947.correr',TC947.correr);}});
+      mesa943Opcao({id:'tc947.fov',secao:'controles',ordem:40,tipo:'faixa',min:60,max:100,passo:1,rotulo:function(){return tc947T('Campo de visão','Field of view');},dica:function(){return tc947T('Ângulo vertical da câmera. O padrão é 70°.','Vertical camera angle. The default is 70°.');},formato:function(v){return Math.round(+v)+'°';},
+        le:function(){return TC947.fov;},poe:function(v){mesa943Grava('tc947.fov',tc947Fov(v));}});
+      mesa943Opcao({id:'tc947.balanco',secao:'acesso',ordem:40,tipo:'chave',rotulo:function(){return tc947T('Balanço da câmera ao andar (1.ª pessoa)','Camera bob when walking (first person)');},dica:function(){return tc947T('Desligue se o balanço der enjoo.','Turn it off if the bobbing makes you queasy.');},
+        le:function(){return !!TC947.balanco;},poe:function(v){TC947.balanco=!!v;mesa943Grava('tc947.balanco',!!v);},visivel:function(){try{return !reduce;}catch(e){return true;}}});
+    }catch(e){tc947Erro('opções',e);}
+  }
+}
+
+window.__teclado947={
+  estado:function(){const T=TC947;return {on:T.on,trad:T.trad,mesa:T.mesa,modo:T.modo,sinteticos:T.sint,custom:T.custom,camSep:T.camSep,captura:T.captura,aberto:tc947Aberto(),teclas:Object.assign({},T.teclas),
+    correr:T.correr,corrAlt:T.corrAlt,fov:T.fov,fovCamera:(function(){try{return camera.fov;}catch(e){return null;}})(),balanco:T.balanco,bruto:Object.assign({},T.bruto),layout:Object.keys(T.layout).length,aprendido:Object.assign({},T.aprendido)};},
+  stats:TC947.stats,erros:TC947.erros,acoes:TC947_ACOES.map(function(a){return a.id;}),
+  tecla:tc947Tecla,
+  codigo:function(id){return TC947.teclas[TC947_POR[id]?id:(TC947_APELIDOS[String(id).toLowerCase()]||id)]||null;},
+  teclas:function(){return TC947_ACOES.map(function(a){return {id:a.id,grupo:a.g,nome:tc947Nome(a),codigo:TC947.teclas[a.id],rotulo:tc947Rotulo(TC947.teclas[a.id]),padrao:a.cod};});},
+  define:function(id,cod){const r=tc947Define(id,cod);if(tc947Aberto())tc947Pinta();return r;},
+  padrao:function(){tc947Padrao();if(tc947Aberto())tc947Pinta();},
+  abre:tc947Abre,fecha:tc947Fecha,aberto:tc947Aberto,
+  sinteticos:function(v){TC947.sint=!!v;return TC947.sint;},
+  /* a conta do tradutor para um evento descrito à mão (teste): {code,key,shiftKey,ctrlKey,altKey,metaKey,caps,texto} */
+  traduz:function(o){o=o||{};const T=TC947;if(!T.on||!T.trad)return o.key;if(o.texto||o.altKey||o.metaKey)return o.key;let maius=!!o.shiftKey;if(o.caps)maius=!maius;
+    if(o.ctrlKey){const m=/^Key([A-Z])$/.exec(o.code||'');if(m&&String(o.key).length===1&&!/^[a-z]$/i.test(o.key))return maius?m[1]:m[1].toLowerCase();return o.key;}
+    return tc947Calc(o.code||'',o.key,maius);},
+  fov:function(v){return tc947Fov(v);},
+  desliga:function(){TC947.on=false;tc947TiraAcessor();try{tc947Fov(70);}catch(e){}tc947Fecha();return 'desligado';},
+  liga:function(){TC947.on=true;if(TC947.trad&&TC947.modo!=='acessor')tc947InstalaAcessor();try{if(TC947.mesa)tc947Fov(+mesa943Le('tc947.fov',70)||70);}catch(e){}return 'ligado';}
 };
 
 window.__build434={revision:434,family:"web",edition:"en"};
