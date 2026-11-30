@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v954</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v955</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -150640,6 +150640,288 @@ window.__save954={
   grava:function(m){return sv954Grava(m||'manual',true);},
   reserva:function(){return SV954.reservaInfo;},troca:sv954TrocaReserva,
   arquivoAtivo:function(){return !!(SV954.on&&SV954.pronto&&!SV954.parado);}
+};
+
+/* ===================== v955 · CONQUISTAS E ESTATÍSTICAS DA STEAM (bloco `CQ955`) =====================
+   Pedido do Luiz (30/11, depois da revisão do jogo como produto da Steam — item 13, lado do jogo, e a seção E): «ok, siga com todos os
+   ajustes».
+   COMO ERA: o jogo não tinha conquistas nem estatísticas. Já emitia eventos internos `mundo:<nome>` pelo `MEV` da v198 (bau, moeda,
+   sala, hall, loja, inimigo, conto, livro…; depois andar, poder, viagem, rival530…) e guardava o progresso de tudo no `localStorage`,
+   mas ninguém os levava à Steam.
+   COMO FICA (só com `MESA943.on`; sem a chave este bloco não instala NADA e o jogo do navegador não muda):
+   · 38 conquistas (`CQ955_DEFS`, a mesma lista de `conquistas.json`) e 4 estatísticas (`STAT_COINS` = `COINS.total`, `STAT_ENEMIES` =
+     `POD.estado.mortes`, `STAT_ROOMS` = salas de gênero diferentes visitadas, `STAT_PAGES` = páginas dos livros lidos da Estante).
+   · Cada conquista é decidida pelo ESTADO guardado do jogo (`CQ955_COND`): ao abrir (LOADED + 3 s) há uma RECONCILIAÇÃO com o progresso
+     que já existe — quem já abriu o 3.º andar recebe as dos andares 2 e 3 — e depois uma conferência a cada 4 s; os eventos `mundo:*`
+     só a adiantam (e `mundo:sala` alimenta as salas visitadas). Estado CRU: nada que o modo Sem Inimigos ou o Webmaster finjam
+     (`asaTem`, `lojaOwned`, `pronto` dos poderes, alçapão aberto) conta.
+   · Ponte: `mesa943Ponte().conquista(id)` uma vez por conquista; as dadas ficam em `mesa943Grava('cq955.dadas')` e as confirmadas pela
+     ponte (true) em `'cq955.enviadas'`. `false` NÃO é erro definitivo (a Steam ainda não aceitou; o processo principal tenta de novo
+     sozinho por 5 min): o bloco não repete em laço — a que ficou sem confirmação volta a ser enviada UMA vez na abertura seguinte.
+     Com `ponte.info.conquistas===false` (Steam fora) nada é chamado e tudo fica para a abertura seguinte. `estat(nome, inteiro de 32
+     bits)` quando o valor sobe, no máximo a cada 15 s por estatística; o valor enviado nunca desce (`'cq955.est'`). Sem a ponte: só
+     registra (`window.__conquistas955.dadas()`).
+   · Webmaster (`WEBMASTER`, ou `ponte.info.edicao==='webmaster'`): NUNCA dá conquista nem estatística. Visita a um amigo
+     (`window.VISITA`, o progresso dele fica por cima do seu): nada é conferido. Sem Inimigos (`PAC.on`): tudo menos as de combate
+     (`k:1` — revanche, mestres, Chave dos Ecos, salas limpas); essas ficam seguradas e saem na primeira conferência com o modo desligado.
+   · Aviso discreto dentro do jogo ao ganhar (canto de baixo à direita, 4 s): opção «Achievement Pop-ups» (`cq955.aviso`, seção Jogo),
+     DESLIGADA por padrão — a Steam mostra o dela. Na abertura (reconciliação) não há aviso.
+   Chaves: `?conquistas955=0` (nada instalado). Gancho `window.__conquistas955`: `estado()`, `stats`, `erros`, `dadas()`, `enviadas()`,
+   `lista()`, `condicao(id)`, `confere()`, `salas()`, `estats()`, `defs`, `mostra(id)` (prévia do aviso), `esquece()` (só o registro
+   local; testes). */
+const CQ955={on:false,por:'',bloqueio:'',pronto:false,aoVivo:false,dadas:{},enviadas:{},emEnvio:{},salas:{},estMax:{},estEnviada:{},estQuando:{},
+  estSujo:false,estGravado:0,marcas:{decor:false,masmorra:false},decor:{chave:null,sig:null},aviso:false,filaAviso:[],avisoAtivo:false,
+  esperas:0,tique:0,passada:0,memo:{},ultimaEv:0,evAgendada:false,generos:null,erros:[],
+  stats:{conferencias:0,porEvento:0,eventos:0,dadas:0,enviadas:0,falhas:0,estat:0,estatFalhas:0,avisos:0,salasNovas:0,seguradasPac:0,reenvios:0,gravacoes:0}};
+/*CQ955_DEFS*/
+const CQ955_DEFS=[
+{id:'ACH_THE_CORRIDOR',c:'historia',h:0,k:0,en:["The Corridor","Wake up in the Corridor and live through the Collector's ambush."],pt:["O Corredor","Acorde no Corredor e sobreviva à emboscada do Acumulador."]},
+{id:'ACH_PAYBACK',c:'historia',h:0,k:1,en:["Payback","Defeat the Story Collector in the rematch."],pt:["Acerto de Contas","Derrote o Acumulador de Histórias na revanche."]},
+{id:'ACH_FLOOR_2',c:'historia',h:0,k:0,en:["The Gallery","Open the way to the Gallery, the castle's 2nd floor."],pt:["A Galeria","Abra o caminho para a Galeria, o 2.º andar do castelo."]},
+{id:'ACH_FLOOR_3',c:'historia',h:0,k:0,en:["The Keep","Get past the iron gate to the Keep, on the 3rd floor."],pt:["O Torreão","Passe o portão de ferro do Torreão, no 3.º andar."]},
+{id:'ACH_FLOOR_4',c:'historia',h:0,k:0,en:["The Observatory","Open the gate to the Observatory, on the 4th floor."],pt:["O Observatório","Abra o portão do Observatório, no 4.º andar."]},
+{id:'ACH_FLOOR_5',c:'historia',h:0,k:0,en:["The Battlements","Wake the stone golem and reach the Battlements, on the 5th floor."],pt:["As Ameias","Acorde o golem de pedra e chegue às Ameias, no 5.º andar."]},
+{id:'ACH_FLOOR_6',c:'historia',h:0,k:0,en:["Garden of Possibilities","Break the chain and reach the Garden of Possibilities, on the 6th floor."],pt:["Jardim das Possibilidades","Parta a corrente e chegue ao Jardim das Possibilidades, no 6.º andar."]},
+{id:'ACH_FLOOR_7',c:'historia',h:0,k:0,en:["Atlas of Stories","Reach the Atlas of Stories, the castle's 7th floor."],pt:["Atlas das Histórias","Chegue ao Atlas das Histórias, o 7.º andar do castelo."]},
+{id:'ACH_PHARAOH',c:'mestres',h:0,k:1,en:["Back to Sleep","Defeat the Pharaoh."],pt:["De Volta ao Sono","Derrote o Faraó."]},
+{id:'ACH_STEEL_TITAN',c:'mestres',h:0,k:1,en:["Scrap Metal","Defeat the Steel Titan."],pt:["Ferro-Velho","Derrote o Titã de Aço."]},
+{id:'ACH_PARANORMAL_MASTER',c:'mestres',h:0,k:1,en:["Ghostbuster","Defeat the Paranormal Master."],pt:["Caça-Assombração","Derrote o Mestre do Paranormal."]},
+{id:'ACH_ROBOT_GOD',c:'mestres',h:1,k:1,en:["Gods Can Rust","Defeat the Tyrannical Robot God."],pt:["Até Deuses Enferrujam","Derrote o Deus Tirânico Robô."]},
+{id:'ACH_FIRST_TALE',c:'leitura',h:0,k:0,en:["Once Upon a Time","Read a tale on a lectern all the way to the end."],pt:["Era Uma Vez","Leia um conto num atril até o fim."]},
+{id:'ACH_FLOOR_TALES',c:'leitura',h:0,k:0,en:["A Whole Floor","Read every room tale on one floor."],pt:["Um Andar Inteiro","Leia todos os contos das salas de um mesmo andar."]},
+{id:'ACH_LEVEL_6',c:'leitura',h:0,k:0,en:["Gallery Guide","Reach reader Level 6 by reading tales."],pt:["Guia da Galeria","Chegue ao nível 6 de leitor lendo contos."]},
+{id:'ACH_TALES_20',c:'leitura',h:0,k:0,en:["Twenty Tales","Read 20 tales all the way to the end."],pt:["Vinte Contos","Leia 20 contos até o fim."]},
+{id:'ACH_ALL_TALES',c:'leitura',h:0,k:0,en:["The Whole Book","Read every tale in the Book of Tales."],pt:["O Livro Inteiro","Leia todos os contos do Livro dos Contos."]},
+{id:'ACH_FIRST_CHEST',c:'exploracao',h:0,k:0,en:["Unlocked","Open your first chest."],pt:["Destrancado","Abra o seu primeiro baú."]},
+{id:'ACH_READERS_CROWN',c:'exploracao',h:0,k:0,en:["Reader's Crown","Open every room's gold chest and gather all the relics."],pt:["Coroa do Leitor","Abra o baú dourado de todas as salas e reúna todas as relíquias."]},
+{id:'ACH_DUNGEONS',c:'exploracao',h:1,k:0,en:["Gallery of Echoes","Go down into the dungeons beneath the Horror room."],pt:["Galeria dos Ecos","Desça às masmorras debaixo da sala de Terror."]},
+{id:'ACH_ECHO_KEY',c:'exploracao',h:1,k:1,en:["Echo Key","Defeat the Warden in the Steampunk room and claim the Echo Key."],pt:["Chave dos Ecos","Derrote o Guardião na sala Steampunk e fique com a Chave dos Ecos."]},
+{id:'ACH_ALL_QUILLS',c:'exploracao',h:0,k:0,en:["Fifty Quills","Find all 50 quills hidden around the castle."],pt:["Cinquenta Penas","Encontre as 50 penas escondidas pelo castelo."]},
+{id:'ACH_BLUE_FIREBALL',c:'exploracao',h:0,k:1,en:["The Book Awakens","Clear every room of enemies and earn the Blue Fireball."],pt:["O Livro Desperta","Limpe todas as salas de inimigos e ganhe a Bola de Fogo Azul."]},
+{id:'ACH_BLUE_WING',c:'exploracao',h:1,k:1,en:["Blue Wing","Clear every room of enemies twice."],pt:["Asa Azul","Limpe todas as salas de inimigos duas vezes."]},
+{id:'ACH_GRAND_TOUR',c:'exploracao',h:0,k:0,en:["Grand Tour","Visit all 35 genre rooms in the castle."],pt:["Volta ao Castelo","Visite as 35 salas de gênero do castelo."]},
+{id:'ACH_FIRST_COMPANION',c:'companheiros',h:0,k:0,en:["Never Read Alone","Get your first companion."],pt:["Nunca Leia Sozinho","Ganhe o seu primeiro companheiro."]},
+{id:'ACH_DRAGON_HATCHED',c:'companheiros',h:0,k:0,en:["Hatchling","Hatch the dragon egg with 1,000 rubies."],pt:["Filhote","Choque o ovo de dragão com 1.000 rubis."]},
+{id:'ACH_DRAGON_GROWN',c:'companheiros',h:0,k:0,en:["Here Be Dragons","Feed your dragon until it reaches full size."],pt:["Aqui Há Dragões","Alimente o seu dragão até ele chegar ao tamanho máximo."]},
+{id:'ACH_ROBOT_CREW',c:'companheiros',h:0,k:0,en:["Well Oiled","Give Mechanical Oil to all six robots."],pt:["Bem Lubrificados","Dê Óleo Mecânico aos seis robôs."]},
+{id:'ACH_BENTO_HOME',c:'companheiros',h:0,k:0,en:["Home Sweet Home","Escort Bento home to his garden in Solarpunk."],pt:["Lar, Doce Lar","Leve Bento de volta à horta dele, em Solarpunk."]},
+{id:'ACH_BENTO_GARDEN',c:'companheiros',h:1,k:0,en:["Green Thumb","Bring Bento home a second time and learn to grow pumpkins."],pt:["Dedo Verde","Leve Bento para casa uma segunda vez e aprenda a plantar abóboras."]},
+{id:'ACH_FIRST_BOOK',c:'estante',h:0,k:0,en:["First Shelf","Add your first book to the Bookshelf."],pt:["Primeira Prateleira","Cadastre o seu primeiro livro na Estante."]},
+{id:'ACH_BOOKS_10',c:'estante',h:0,k:0,en:["Avid Reader","Mark 10 books as read on your Bookshelf."],pt:["Leitor Assíduo","Marque 10 livros como lidos na Estante."]},
+{id:'ACH_BOOKS_50',c:'estante',h:0,k:0,en:["Bookworm","Mark 50 books as read on your Bookshelf."],pt:["Rato de Biblioteca","Marque 50 livros como lidos na Estante."]},
+{id:'ACH_BOOKS_100',c:'estante',h:0,k:0,en:["A Hundred Worlds","Mark 100 books as read on your Bookshelf."],pt:["Cem Mundos","Marque 100 livros como lidos na Estante."]},
+{id:'ACH_FIRST_REVIEW',c:'estante',h:0,k:0,en:["Critic's Corner","Write a review for a book on your Bookshelf."],pt:["Cantinho do Crítico","Escreva uma resenha para um livro da Estante."]},
+{id:'ACH_FIRST_DECOR',c:'estante',h:0,k:0,en:["Interior Designer","Place or move a piece of furniture in Decorate mode."],pt:["Decorador","Ponha ou mude uma peça de lugar no modo Decorar."]},
+{id:'ACH_FIRST_INSCRIPTION',c:'estante',h:0,k:0,en:["Written on the Wall","Write something on a castle wall with a quill."],pt:["Escrito na Parede","Escreva algo numa parede do castelo com uma pena."]}
+];
+/*FIM_DEFS*/
+function cq955Erro(onde,e){try{const m=onde+': '+(e&&e.message||e);if(CQ955.erros.indexOf(m)<0){CQ955.erros.push(m);if(CQ955.erros.length>30)CQ955.erros.shift();}}catch(_){}}
+function cq955V(fn,def){try{const v=fn();return v===undefined?def:v;}catch(e){return def;}}
+function cq955T(pt,en){try{if(typeof text428==='function')return text428(pt,en);}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'')?en:pt;}
+function cq955Def(id){for(const d of CQ955_DEFS)if(d.id===id)return d;return null;}
+function cq955Nome(d){return /^en/i.test((document.documentElement&&document.documentElement.lang)||'')?d.en[0]:d.pt[0];}
+function cq955Pac(){const a=cq955V(()=>PAC.on,undefined);if(a!==undefined)return !!a;return !!cq955V(()=>window.__v198.PAC.on,false);}
+function cq955Webmaster(){if(cq955V(()=>WEBMASTER,false))return true;if(cq955V(()=>window.__WEBMASTER,false))return true;
+  const p=cq955V(()=>mesa943Ponte(),null);return !!cq955V(()=>p&&p.info&&String(p.info.edicao).toLowerCase()==='webmaster',false);}
+function cq955Visita(){return !!cq955V(()=>window.VISITA,null);}
+/* ---- ligar: a chave da edição de mesa, a chave própria, a visita ---- */
+(function(){try{
+  const q=cq955V(()=>location.search+location.hash,'');
+  if(/[?&#]conquistas955=0/i.test(q)){CQ955.por='chave 0';return;}
+  if(!(typeof MESA943!=='undefined'&&MESA943&&MESA943.on)){CQ955.por='navegador (sem MESA943)';return;}
+  if(cq955Visita()){CQ955.por='visita';return;}
+  CQ955.on=true;CQ955.por=MESA943.por||'mesa';
+  if(cq955Webmaster())CQ955.bloqueio='webmaster';
+}catch(e){cq955Erro('liga',e);}})();
+/* ---- registro (preferências da edição de mesa) ---- */
+function cq955Le(){
+  const o=(k,d)=>{const v=cq955V(()=>mesa943Le(k,d),d);return v&&typeof v==='object'?v:d;};
+  CQ955.dadas=Object.assign({},o('cq955.dadas',{}));CQ955.enviadas=Object.assign({},o('cq955.enviadas',{}));
+  const s=cq955V(()=>mesa943Le('cq955.salas',[]),[]);CQ955.salas={};if(Array.isArray(s))for(const g of s)if(typeof g==='string')CQ955.salas[g]=1;
+  CQ955.estMax=Object.assign({},o('cq955.est',{}));CQ955.estEnviada={};
+  CQ955.aviso=!!cq955V(()=>mesa943Le('cq955.aviso',false),false);
+}
+function cq955Grava(k,v){try{mesa943Grava(k,v);CQ955.stats.gravacoes++;}catch(e){cq955Erro('grava '+k,e);}}
+/* ---- leituras do estado do jogo (cada uma protegida; um nome que não existe dá «não») ---- */
+function cq955Rec(id){return !!cq955V(()=>COINS.recompensas&&COINS.recompensas[id],false);}
+function cq955Aberto(n){
+  if(n===2)return !!cq955V(()=>gate372Open(),false);
+  if(n===3)return !!cq955V(()=>p439Aberto(),false);
+  if(n===4)return !!cq955V(()=>r440Aberto(),false);
+  return !!cq955V(()=>g444Aberto(n),false);
+}
+/* um andar conta aberto se ele ou qualquer um acima estiver aberto (o legado e os saves antigos podem ter só o de cima) */
+function cq955Andar(n){for(let k=n;k<=7;k++)if(cq955Aberto(k))return true;return false;}
+function cq955Memo(nome,fn){const M=CQ955.memo;if(M.p!==CQ955.passada){CQ955.memo={p:CQ955.passada};}if(!(nome in CQ955.memo))CQ955.memo[nome]=fn();return CQ955.memo[nome];}
+function cq955Nivel(){return cq955V(()=>nivelAtual(),cq955V(()=>1+Object.keys(LEITOR.lidos).filter(g=>window.CONTOS[g]).length,1))|0;}
+function cq955Contos(){return cq955Memo('contos',()=>{const r={lidos:0,total:0,lidosLivro:0,andar:false};try{
+    const L=LEITOR.lidos||{},C=window.CONTOS||{};r.lidos=Object.keys(L).filter(g=>C[g]).length;
+    const A=cq955V(()=>EST.ANDARES,null)||{};const todos=new Set();
+    for(let n=1;n<=7;n++){const lista=(A[n]||[]).filter(g=>C[g]);for(const g of lista)todos.add(g);if(lista.length>=3&&lista.every(g=>L[g]))r.andar=true;}
+    const ext=cq955V(()=>Object.keys(C195_LUGAR),[]);for(const k of ext)if(C[k])todos.add(k);
+    r.total=todos.size;for(const k of todos)if(L[k])r.lidosLivro++;
+  }catch(e){cq955Erro('contos',e);}return r;});}
+function cq955Livros(){return cq955Memo('livros',()=>{const r={reais:0,lidos:0,resenha:false,paginas:0};try{
+    const L=(window.EST&&EST.DB&&EST.DB.livros)||[];
+    for(const b of L){if(!b||b.exemplo||String(b.id||'').indexOf('conto:')===0)continue;r.reais++;
+      if(!r.resenha&&typeof b.resenha==='string'&&b.resenha.trim().length>0)r.resenha=true;
+      let lido=false;try{lido=!!EST.lido(b);}catch(e){lido=b.status==='lido';}
+      if(lido){r.lidos++;const p=Math.floor(Number(b.paginas)||0);if(p>0)r.paginas+=Math.min(p,20000);}}
+  }catch(e){cq955Erro('livros',e);}return r;});}
+function cq955Penas(){return cq955Memo('penas',()=>{const r={n:0,tot:0};try{const P=window.__penas745;
+    if(P&&typeof P.achadas==='function'){r.n=P.achadas()|0;r.tot=(P.penas&&P.penas.length)|0;}
+    else{const k=cq955V(()=>SKEY('mundo.penas745.v1'),'mundo.penas745.v1');const d=JSON.parse(localStorage.getItem(k)||'null');r.n=d&&d.achados?Object.keys(d.achados).length:0;r.tot=50;}
+  }catch(e){cq955Erro('penas',e);}return r;});}
+function cq955Inscricoes(){return cq955Memo('inscr',()=>{try{const pre=cq955V(()=>SKEY('mundo.inscricoes413.'),'mundo.inscricoes413.');
+    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||k.indexOf(pre)!==0)continue;const v=localStorage.getItem(k)||'';
+      if(v.length<3)continue;try{const a=JSON.parse(v);if(Array.isArray(a)&&a.length>0)return true;}catch(e){}}
+  }catch(e){cq955Erro('inscrições',e);}return false;});}
+function cq955Generos(){if(CQ955.generos&&CQ955.generos.length)return CQ955.generos;
+  const A=cq955V(()=>EST.ANDARES,null);if(!A)return [];const g=[];for(let n=1;n<=7;n++)for(const k of (A[n]||[]))if(g.indexOf(k)<0)g.push(k);
+  CQ955.generos=g;return g;}
+function cq955SalasN(){const G=cq955Generos();let n=0;for(const g of G)if(CQ955.salas[g])n++;return n;}
+function cq955Masmorra(){const S=cq955V(()=>DUNGEON395,null);if(!S)return false;if(S.active)return true;const v=S.saved||{};
+  return !!((v.keys||[]).some(Boolean)||(v.chests||[]).some(Boolean));}
+function cq955Algum(o){try{for(const k in o)if(o[k])return true;}catch(e){}return false;}
+/* ---- as condições (uma por conquista) ---- */
+const CQ955_COND={
+  ACH_THE_CORRIDOR:()=>{const E=cq955V(()=>PRO.estado,null);if(!E)return false;if(E.roubo||E.vencido||E.fase==='busca'||E.fase==='revanche')return true;
+    return E.fase==='feito'&&E.motivo==='sem-inimigos'&&!!(E.kitVestido||Object.keys(E.roubados||{}).length);},
+  ACH_PAYBACK:()=>!!(cq955V(()=>PRO.estado.vencido,false)||cq955V(()=>MASTER392.earned.colecionador,false)||cq955Rec('colecionador')),
+  ACH_FLOOR_2:()=>cq955Andar(2),ACH_FLOOR_3:()=>cq955Andar(3),ACH_FLOOR_4:()=>cq955Andar(4),
+  ACH_FLOOR_5:()=>cq955Andar(5),ACH_FLOOR_6:()=>cq955Andar(6),ACH_FLOOR_7:()=>cq955Andar(7),
+  ACH_PHARAOH:()=>!!cq955V(()=>MASTER392.earned.farao,false),
+  ACH_STEEL_TITAN:()=>!!(cq955Rec('tita')||cq955V(()=>MASTER392.earned.tita,false)),
+  ACH_PARANORMAL_MASTER:()=>!!(cq955Rec('mestre')||cq955V(()=>MASTER392.earned.mestre,false)),
+  ACH_ROBOT_GOD:()=>!!(cq955V(()=>DEITY428.save.won,false)||cq955Rec('deity428')),
+  ACH_FIRST_TALE:()=>cq955Contos().lidos>=1,
+  ACH_FLOOR_TALES:()=>cq955Contos().andar,
+  ACH_LEVEL_6:()=>cq955Nivel()>=6,
+  ACH_TALES_20:()=>cq955Contos().lidos>=20,
+  ACH_ALL_TALES:()=>{const c=cq955Contos();return c.total>=26&&c.lidosLivro>=c.total;},
+  ACH_FIRST_CHEST:()=>!!(cq955V(()=>cq955Algum(KEYS.baus),false)||cq955V(()=>cq955Algum(KEYS.baus2),false)),
+  ACH_READERS_CROWN:()=>{const g=cq955V(()=>relicGoal(),0)|0;return g>0&&(cq955V(()=>relicCount(),0)|0)>=g;},
+  ACH_DUNGEONS:()=>CQ955.marcas.masmorra||cq955Masmorra(),
+  ACH_ECHO_KEY:()=>!!(cq955V(()=>DUNGEON_KEY433.owned,false)||cq955V(()=>MASTER392.earned.jailer433,false)),
+  ACH_ALL_QUILLS:()=>{const p=cq955Penas();return p.tot>=50&&p.n>=p.tot;},
+  ACH_BLUE_FIREBALL:()=>{if(cq955V(()=>CAV.estado.fogo,false))return true;const t=cq955V(()=>cavSalasTotal(),0)|0;return t>0&&(cq955V(()=>cavLimpasN(),0)|0)>=t;},
+  ACH_BLUE_WING:()=>{const t=cq955V(()=>asaSalas().length,0)|0;return t>0&&(cq955V(()=>asaN(),0)|0)>=t;},
+  ACH_GRAND_TOUR:()=>{const G=cq955Generos();return G.length>=30&&cq955SalasN()>=G.length;},
+  ACH_FIRST_COMPANION:()=>!!(cq955V(()=>podTemCompanheiro(),false)||cq955V(()=>cq955Algum(RV530.estado.premios),false)),
+  ACH_DRAGON_HATCHED:()=>(cq955V(()=>RUBY422.data.donated,0)||0)>=1000,
+  ACH_DRAGON_GROWN:()=>(cq955V(()=>RUBY422.data.donated,0)||0)>=1000&&(cq955V(()=>RUBY422.data.growth,0)||0)>=800,
+  ACH_ROBOT_CREW:()=>(cq955V(()=>OIL428.save.given.length,0)|0)>=6,
+  ACH_BENTO_HOME:()=>['done','lostAgain','followingAgain','farming'].indexOf(cq955V(()=>ESCORT428.save.phase,''))>=0,
+  ACH_BENTO_GARDEN:()=>cq955V(()=>ESCORT428.save.phase,'')==='farming'||cq955V(()=>ESCORT428.save.taught===true,false),
+  ACH_FIRST_BOOK:()=>cq955Livros().reais>=1,
+  ACH_BOOKS_10:()=>cq955Livros().lidos>=10,
+  ACH_BOOKS_50:()=>cq955Livros().lidos>=50,
+  ACH_BOOKS_100:()=>cq955Livros().lidos>=100,
+  ACH_FIRST_REVIEW:()=>cq955Livros().resenha,
+  ACH_FIRST_DECOR:()=>!!CQ955.marcas.decor,
+  ACH_FIRST_INSCRIPTION:()=>cq955Inscricoes()
+};
+/* ---- salas visitadas: eventos mundo:sala e, na abertura, as provas que o save já tem ---- */
+function cq955PoeSala(g,motivo){try{if(typeof g!=='string'||!g||CQ955.salas[g])return false;const G=cq955Generos();if(G.length&&G.indexOf(g)<0)return false;
+  CQ955.salas[g]=1;CQ955.stats.salasNovas++;if(motivo!=='semente')cq955Grava('cq955.salas',Object.keys(CQ955.salas));return true;}catch(e){cq955Erro('sala',e);return false;}}
+function cq955SalaAtual(){const c=cq955V(()=>CUR,''),g=cq955V(()=>CUR_GENRE,null);if(c==='room'&&g)cq955PoeSala(g,'atual');}
+function cq955SementeSalas(){try{const antes=Object.keys(CQ955.salas).length;const inv={};cq955V(()=>{for(const g in GENRE_ROOM)inv[GENRE_ROOM[g]]=g;},0);
+  const poe=(k)=>{if(!k)return;cq955PoeSala(k,'semente');if(inv[k])cq955PoeSala(inv[k],'semente');};
+  const de=(o)=>{try{for(const k in o)if(o[k])poe(k);}catch(e){}};
+  de(cq955V(()=>KEYS.baus,{}));de(cq955V(()=>KEYS.baus2,{}));de(cq955V(()=>KEYS.tem,{}));de(cq955V(()=>KEYS.tem2,{}));
+  de(cq955V(()=>LEITOR.lidos,{}));de(cq955V(()=>CAV.estado.limpas,{}));
+  cq955V(()=>{for(const g in GATE372.seconds)if(GATE372.seconds[g]>0)poe(g);},0);
+  cq955SalaAtual();
+  if(Object.keys(CQ955.salas).length!==antes)cq955Grava('cq955.salas',Object.keys(CQ955.salas));
+}catch(e){cq955Erro('semente',e);}}
+/* ---- Decorar: o mapa da sala mudou com o modo aberto ---- */
+function cq955DecorSig(k){try{return JSON.stringify(salaMapa128(k)||{});}catch(e){return null;}}
+function cq955Decor(){try{if(CQ955.marcas.decor)return;const D=CQ955.decor;
+  const ativo=!!cq955V(()=>SALA_ED.ativo,false);const chave=ativo?cq955V(()=>salaId128(DEC128.active),null):null;
+  if(!ativo||!chave){if(D.chave){const s=cq955DecorSig(D.chave);if(D.sig!==null&&s!==null&&s!==D.sig)cq955MarcaDecor();}D.chave=null;D.sig=null;return;}
+  if(D.chave!==chave){D.chave=chave;D.sig=cq955DecorSig(chave);return;}
+  const s=cq955DecorSig(chave);if(D.sig!==null&&s!==null&&s!==D.sig)cq955MarcaDecor();
+}catch(e){cq955Erro('decor',e);}}
+function cq955MarcaDecor(){CQ955.marcas.decor=true;cq955Agenda('decor');}
+/* ---- dar, enviar, avisar ---- */
+function cq955Da(id,motivo){if(CQ955.dadas[id])return false;CQ955.dadas[id]=Date.now();CQ955.stats.dadas++;cq955Grava('cq955.dadas',CQ955.dadas);
+  cq955Envia(id);if(CQ955.aoVivo)cq955Aviso(id);
+  return true;}
+function cq955PonteOk(m){const p=cq955V(()=>mesa943Ponte(),null);if(!p||typeof p[m]!=='function')return null;if(cq955V(()=>p.info&&p.info.conquistas===false,false))return null;return p;}
+function cq955Envia(id){try{const p=cq955PonteOk('conquista');if(!p)return false;if(CQ955.enviadas[id]||CQ955.emEnvio[id])return false;
+  CQ955.emEnvio[id]=1;Promise.resolve().then(()=>p.conquista(id)).then(ok=>{delete CQ955.emEnvio[id];
+      if(ok===true){CQ955.enviadas[id]=Date.now();CQ955.stats.enviadas++;cq955Grava('cq955.enviadas',CQ955.enviadas);}else CQ955.stats.falhas++;},
+    e=>{delete CQ955.emEnvio[id];CQ955.stats.falhas++;cq955Erro('ponte '+id,e);});return true;}catch(e){cq955Erro('envia '+id,e);return false;}}
+function cq955Reenvia(){for(const id in CQ955.dadas)if(!CQ955.enviadas[id]&&cq955Def(id)){if(cq955Envia(id))CQ955.stats.reenvios++;}}
+function cq955AvisoCss(){if(document.getElementById('cq955Css'))return;const st=document.createElement('style');st.id='cq955Css';
+  st.textContent='.cq955Aviso{position:fixed;right:18px;bottom:18px;z-index:40;max-width:min(360px,calc(100vw - 36px));display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:10px;background:rgba(24,20,16,.9);color:#f4ead2;border:1px solid rgba(201,162,74,.65);box-shadow:0 6px 20px rgba(0,0,0,.35);font-family:inherit;font-size:14px;line-height:1.3;font-weight:600;pointer-events:none;opacity:0;transform:translateY(12px);transition:opacity .35s,transform .35s}'+
+  '.cq955Aviso.on{opacity:1;transform:none}.cq955Aviso i{font-style:normal;font-size:22px}.cq955Aviso small{display:block;font-weight:400;font-size:12px;opacity:.8}'+
+  '@media (prefers-reduced-motion:reduce){.cq955Aviso{transition:none;transform:none}}';(document.head||document.documentElement).appendChild(st);}
+function cq955Aviso(id,forca){try{if(!CQ955.aviso&&!forca)return;const d=cq955Def(id);if(!d)return;CQ955.filaAviso.push(d);if(!CQ955.avisoAtivo)cq955AvisoProx();}catch(e){cq955Erro('aviso',e);}}
+function cq955AvisoProx(){try{const d=CQ955.filaAviso.shift();if(!d){CQ955.avisoAtivo=false;return;}CQ955.avisoAtivo=true;cq955AvisoCss();
+  let el=document.getElementById('cq955Aviso');if(!el){el=document.createElement('div');el.id='cq955Aviso';el.className='cq955Aviso';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.setAttribute('translate','no');document.body.appendChild(el);}
+  el.textContent='';const i=document.createElement('i');i.textContent='🏆';const t=document.createElement('div');const s=document.createElement('small');s.textContent=cq955T('Conquista desbloqueada','Achievement unlocked');
+  t.appendChild(s);t.appendChild(document.createTextNode(cq955Nome(d)));el.appendChild(i);el.appendChild(t);CQ955.stats.avisos++;
+  requestAnimationFrame(()=>el.classList.add('on'));setTimeout(()=>{el.classList.remove('on');setTimeout(cq955AvisoProx,450);},4200);
+}catch(e){CQ955.avisoAtivo=false;cq955Erro('aviso',e);}}
+/* ---- estatísticas ---- */
+function cq955EstValores(){return {STAT_COINS:Math.max(0,cq955V(()=>COINS.total,0)|0),STAT_ENEMIES:Math.max(0,cq955V(()=>POD.estado.mortes,0)|0),
+  STAT_ROOMS:cq955SalasN(),STAT_PAGES:Math.max(0,cq955Livros().paginas|0)};}
+function cq955Estats(){try{const V=cq955EstValores(),agora=Date.now(),p=cq955PonteOk('estat');
+  for(const k in V){const v=Math.min(2147483647,V[k]|0);if(v>(CQ955.estMax[k]|0)){CQ955.estMax[k]=v;CQ955.estSujo=true;}
+    const alvo=CQ955.estMax[k]|0;if(!p||alvo<=0||CQ955.estEnviada[k]===alvo)continue;
+    if(agora-(CQ955.estQuando[k]||0)<15000)continue;CQ955.estQuando[k]=agora;
+    Promise.resolve().then(()=>p.estat(k,alvo)).then(ok=>{if(ok===true){CQ955.estEnviada[k]=alvo;CQ955.stats.estat++;}else CQ955.stats.estatFalhas++;},e=>{CQ955.stats.estatFalhas++;cq955Erro('estat '+k,e);});}
+  if(CQ955.estSujo&&agora-CQ955.estGravado>60000)cq955EstGrava();
+}catch(e){cq955Erro('estats',e);}}
+function cq955EstGrava(){if(!CQ955.estSujo)return;CQ955.estSujo=false;CQ955.estGravado=Date.now();cq955Grava('cq955.est',CQ955.estMax);}
+/* ---- a conferência ---- */
+function cq955Confere(motivo){const novas=[];try{if(!CQ955.on||CQ955.bloqueio||!CQ955.pronto)return novas;if(cq955Visita()||cq955Webmaster()){CQ955.bloqueio=cq955Visita()?'visita':'webmaster';return novas;}
+  CQ955.passada++;CQ955.stats.conferencias++;cq955SalaAtual();if(cq955V(()=>DUNGEON395.active,false))CQ955.marcas.masmorra=true;
+  const pac=cq955Pac();
+  for(const d of CQ955_DEFS){if(CQ955.dadas[d.id])continue;const f=CQ955_COND[d.id];if(typeof f!=='function')continue;
+    let ok=false;try{ok=!!f();}catch(e){cq955Erro('cond '+d.id,e);}
+    if(!ok)continue;if(d.k&&pac){CQ955.stats.seguradasPac++;continue;}
+    if(cq955Da(d.id,motivo))novas.push(d.id);}
+  cq955Estats();
+}catch(e){cq955Erro('confere',e);}return novas;}
+function cq955Agenda(motivo){if(!CQ955.pronto||CQ955.evAgendada)return;CQ955.evAgendada=true;const espera=Math.max(250,800-(Date.now()-CQ955.ultimaEv));
+  setTimeout(()=>{CQ955.evAgendada=false;CQ955.ultimaEv=Date.now();CQ955.stats.porEvento++;cq955Confere(motivo||'evento');},espera);}
+function cq955Tique(){try{CQ955.tique++;cq955Decor();if(cq955V(()=>DUNGEON395.active,false))CQ955.marcas.masmorra=true;
+  if(CQ955.tique%2===0&&!cq955V(()=>document.hidden,false))cq955Confere('tique');}catch(e){cq955Erro('tique',e);}}
+const CQ955_EVENTOS=['sala','hall','bau','moeda','inimigo','conto','livro','andar','loja','viagem','poder','rival530','fagulha636','pacifico','asa246','progresso'];
+function cq955Abre(){try{if(CQ955.pronto)return;CQ955.pronto=true;cq955SementeSalas();cq955Confere('abertura');CQ955.aoVivo=true;cq955Reenvia();
+  setInterval(cq955Tique,2000);}catch(e){cq955Erro('abre',e);}}
+function cq955Inicia(){try{if(!CQ955.on)return;cq955Le();
+  if(CQ955.bloqueio)return;
+  mesa943Opcao({id:'cq955.aviso',secao:'jogo',ordem:70,tipo:'chave',
+    rotulo:()=>cq955T('Avisos de conquista','Achievement Pop-ups'),
+    dica:()=>cq955T('Mostra um aviso pequeno no jogo quando você ganha uma conquista. A Steam já mostra o dela.','Shows a small notice in the game when you unlock an achievement. Steam shows its own.'),
+    le:()=>!!CQ955.aviso,poe:(v)=>{CQ955.aviso=!!v;cq955Grava('cq955.aviso',!!v);}});
+  for(const n of CQ955_EVENTOS)window.addEventListener('mundo:'+n,(ev)=>{try{CQ955.stats.eventos++;
+      if(n==='sala'&&ev&&ev.detail&&CQ955.pronto&&!cq955Visita()&&!cq955Webmaster())cq955PoeSala(ev.detail.sala,'evento');cq955Agenda(n);}catch(e){cq955Erro('evento '+n,e);}});
+  try{mesa943Ouve((tipo)=>{if(tipo==='sair')cq955EstGrava();});}catch(e){}
+  try{window.addEventListener('pagehide',()=>{try{cq955EstGrava();}catch(e){}});}catch(e){}
+  try{const p=mesa943Ponte();if(p&&typeof p.ao==='function')p.ao('sair',()=>{try{cq955EstGrava();}catch(e){}});}catch(e){}
+  const espera=setInterval(()=>{CQ955.esperas++;const ok=cq955V(()=>LOADED===true,false);if(ok||CQ955.esperas>=120){clearInterval(espera);setTimeout(cq955Abre,3000);}},1000);
+}catch(e){cq955Erro('inicia',e);}}
+cq955Inicia();
+window.__conquistas955={
+  estado:()=>({on:CQ955.on,por:CQ955.por,bloqueio:CQ955.bloqueio,pronto:CQ955.pronto,ponte:!!cq955V(()=>mesa943Ponte(),null),pac:cq955Pac(),
+    total:CQ955_DEFS.length,dadas:Object.keys(CQ955.dadas).length,enviadas:Object.keys(CQ955.enviadas).length,salas:cq955SalasN(),
+    est:Object.assign({},CQ955.estMax),aviso:CQ955.aviso,marcas:Object.assign({},CQ955.marcas)}),
+  stats:CQ955.stats,erros:CQ955.erros,defs:CQ955_DEFS,
+  dadas:()=>Object.keys(CQ955.dadas).sort((a,b)=>CQ955.dadas[a]-CQ955.dadas[b]),
+  enviadas:()=>Object.keys(CQ955.enviadas),
+  lista:()=>{CQ955.passada++;return CQ955_DEFS.map(d=>{let c=null;try{c=!!CQ955_COND[d.id]();}catch(e){c='erro';}
+    return {id:d.id,nome:cq955Nome(d),cat:d.c,escondida:!!d.h,combate:!!d.k,dada:!!CQ955.dadas[d.id],enviada:!!CQ955.enviadas[d.id],condicao:c};});},
+  condicao:(id)=>{CQ955.passada++;const f=CQ955_COND[id];try{return f?!!f():null;}catch(e){return 'erro: '+e.message;}},
+  confere:()=>cq955Confere('manual'),
+  salas:()=>Object.keys(CQ955.salas),
+  estats:()=>{CQ955.passada++;return cq955EstValores();},
+  mostra:(id)=>cq955Aviso(id||CQ955_DEFS[0].id,true),
+  esquece:()=>{CQ955.dadas={};CQ955.enviadas={};CQ955.salas={};CQ955.estMax={};CQ955.estEnviada={};CQ955.marcas={decor:false,masmorra:false};
+    for(const k of ['cq955.dadas','cq955.enviadas','cq955.salas','cq955.est'])cq955Grava(k,undefined);return true;}
 };
 
 window.__build434={revision:434,family:"web",edition:"pt"};
