@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v935</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v936</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -144956,6 +144956,128 @@ window.__pessoas935={get estado(){return PE935.on?(PE935.ativo?PE935.estado:'des
   /* depuração e prévias: monta o modelo de um tipo agora, de uma vez (sem precisar da sala) */
   monta(t){const D=PE935_TIPOS[t];if(!D)return 'tipo?';if(PE935.M[t])return 'já';const f0=fat8Fim;fat8Fim=Infinity;try{const it=D.gera();let r;do{r=it.next();}while(!r.done);const M=r.value;M.caixa=M.caixa||pe935CaixaM(M);PE935.M[t]=M;
       return {triFino:M.triFino,triGrosso:M.triGrosso,ms:M.ms,caixa:M.caixa,partes:M.partes.map(p=>p.k+':'+pe935Tri(p.fino)+'/'+pe935Tri(p.grosso)).join(' ')};}catch(e){return 'erro '+(e&&e.stack||e).toString().slice(0,600);}finally{fat8Fim=f0;}}};
+
+/* ===================== v936 · PAPEL: OS PISOS E OS TAPETES FICAM NÍTIDOS DE LONGE (bloco `PA936`) =====================
+   Relatos do Luiz (25/11): «estou andando no segundo andar e é o mesmo padrão de tábuas grandes e com pouca definição» e «o mesmo com
+   esse tapete na sala do acumulador, só vai carregando a cor mesmo conforme anda».
+   CAUSAS (medidas no navegador, no Papel, 30/11 — ver RELATORIO.md do bloco):
+   (1) OS PISOS NOVOS DO 2.º ANDAR NUNCA ENTRAVAM NO PAPEL. `ps615Troca` (v615: Mistério, Romance, Quadrinhos, Distopia) e `so614Chao`
+       (v614: Paranormal) procuram o piso da sala por `material.isMeshStandardMaterial`, depois do `finishRoom`; mas o `finishRoom`
+       (`polishRoom` → `lightBudget` → `papelApply`) já converteu a sala, e o piso é um `MeshToonMaterial` «·papel» — ainda por cima um
+       CLONE do gêmeo, feito pelo `polishSecondFloorV108`. Medido: `__pisos615.stats.mys.chao === 'não achei o piso'` (e `vila` idem); o
+       piso em uso é a imagem de 1024 px da v108 esticada em 56 × 60 m (25–35 texels por metro: «tábuas grandes e com pouca definição»).
+       Por isso também «pôr anisotropy=4 no chão não mudou nada»: naquele piso um texel já é maior que um pixel até uns 10 m.
+   (2) O PAPEL TIRA O FILTRO ANISOTRÓPICO DE TUDO, E O CHÃO É QUEM MAIS PRECISA DELE. O `papelTex` põe anisotropia 1 em todas as texturas
+       (menos as de texto) e a varredura fatiada `papelPasso190` → `papelUm` → `papelTex` → `aniso206` repassa a cena inteira sem parar
+       (medido: o 4 posto à mão volta a 1 em 23–51 chamadas da varredura, menos de 2 s). Visto rasante, um pixel do chão cobre um
+       retângulo comprido de textura; sem o filtro a placa escolhe o mipmap pelo lado COMPRIDO (2–4 degraus mais borrado do que a tela
+       pede): a grega da passadeira de 56 m da Sala do Acumulador só se lia nas 2 repetições mais próximas.
+   O QUE MUDA (só no Papel; nenhuma textura nova, nenhum material novo, nenhum reenvio à placa):
+   (1) enquanto a busca do piso da v614/v615 corre (uma vez por sala), os chãos da cena mostram o material ORIGINAL por trás do toon; a
+       busca acha o piso e troca-o pelo piso novo (o mesmo material `papelKeep` que a sala já recebia quando montada no Leve); o que não
+       foi trocado recebe o toon de volta;
+   (2) cada malha que o Papel visita (`papelUm`) é medida pela caixa no mundo: deitada (até 0,5 m de altura), com pelo menos 0,6 × 1,5 m e
+       1,5 m², e que não seja um plano virado para baixo (teto) — ou relevo largo (lado ≥ 12 m, altura ≤ 12 % do lado) com as normais
+       para cima — é CHÃO: piso, tapete, passadeira, tablado, terreno. As texturas de cor dela (`map`, `emissiveMap`) com mipmap ganham
+       a marca `userData.pa936`, e o `papelTex` deixa as marcadas com o filtro no nível do bloco (8×, o que o Leve usa em tudo; limitado
+       ao que a placa oferece) em vez de 1×. Relevo e aspereza do mesmo material e todo o resto da cena continuam em 1×. A mudança vai
+       pelo `aniso206` (um `texParameterf`, sem reenviar a textura). Saindo do Papel volta o valor original, como antes.
+   Chaves: `?papelchao936=0` volta tudo ao de antes; `?pisos936=0` só a parte 1; `?aniso936=0` só a parte 2; `?aniso936=4` (2 a 16)
+   escolhe o nível. Gancho `window.__papelchao936` (`estado`, `stats`, `erros`, `liga()`, `desliga()`, `nivel(n)`, `info()`). */
+const PA936={on:!/[?&#]papelchao936=0/i.test(location.search+location.hash),pisos:!/[?&#]pisos936=0/i.test(location.search+location.hash),aniso:!/[?&#]aniso936=0/i.test(location.search+location.hash),
+  nivel:8,max:0,erros:[],stats:{chaos:0,texturas:0,postas:0,seguradas:0,caixas:0,pisos:{}},caixa:new WeakMap(),lado:0.6,comp:1.5,area:1.5,alt:0.5,terreno:12,incl:0.12};
+try{const pa936q=/[?&#]aniso936=(\d+)/i.exec(location.search+location.hash);if(pa936q&&+pa936q[1]>=2)PA936.nivel=Math.min(16,+pa936q[1]);}catch(e){}
+function pa936Erro(k,e){if(PA936.erros.length<30)PA936.erros.push(k+': '+(e&&e.message||e));try{console.warn('v936',k,e);}catch(x){}}
+function pa936Nivel(){if(!PA936.max){try{PA936.max=renderer.capabilities.getMaxAnisotropy()||1;}catch(e){PA936.max=1;}}return Math.max(1,Math.min(PA936.nivel,PA936.max));}
+/* meia caixa da geometria (x, y, z em centímetros, 17 bits cada) num número só por geometria; -1 = sem caixa. Não toca em `boundingBox`
+   (uma caixa parada numa geometria que o jogo deforma faria o raio do three.js errar a malha). */
+function pa936Caixa(g){let c=PA936.caixa.get(g);if(c!==undefined)return c;c=-1;
+  try{let x0=0,y0=0,z0=0,x1=0,y1=0,z1=0,ok=false;const b=g.boundingBox;
+    if(b&&isFinite(b.min.x)&&isFinite(b.max.x)){x0=b.min.x;y0=b.min.y;z0=b.min.z;x1=b.max.x;y1=b.max.y;z1=b.max.z;ok=true;}
+    else{const p=g.attributes.position;if(p&&p.itemSize===3&&p.count>=3&&p.count<=400000&&p.array&&!p.isInterleavedBufferAttribute){const a=p.array,n=p.count*3;
+        x0=y0=z0=Infinity;x1=y1=z1=-Infinity;for(let i=0;i<n;i+=3){const x=a[i],y=a[i+1],z=a[i+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z;}
+        ok=isFinite(x0)&&isFinite(x1)&&isFinite(y0)&&isFinite(y1)&&isFinite(z0)&&isFinite(z1);}}
+    if(ok){const q=v=>Math.max(0,Math.min(131071,Math.round(v*50)));c=q(x1-x0)*17179869184+q(y1-y0)*131072+q(z1-z0);}
+  }catch(e){c=-1;}
+  PA936.caixa.set(g,c);PA936.stats.caixas++;return c;}
+/* a malha é chão? (caixa no mundo deitada e grande; um plano com as normais para baixo é teto) */
+function pa936Chao(o,semNormal){const g=o.geometry;if(!g||!g.attributes)return 0;const c=pa936Caixa(g);if(c<0)return 0;
+  const hz=(c%131072)/100,hy=(Math.floor(c/131072)%131072)/100,hx=Math.floor(c/17179869184)/100,e=o.matrixWorld.elements;
+  const W=2*(Math.abs(e[0])*hx+Math.abs(e[4])*hy+Math.abs(e[8])*hz),H=2*(Math.abs(e[1])*hx+Math.abs(e[5])*hy+Math.abs(e[9])*hz),D=2*(Math.abs(e[2])*hx+Math.abs(e[6])*hy+Math.abs(e[10])*hz);
+  const a=W<D?W:D,b=W<D?D:W;if(!(a>=PA936.lado&&b>=PA936.comp&&a*b>=PA936.area))return 0;
+  const plano=H<=PA936.alt;if(!plano&&!(a>=PA936.terreno&&H<=a*PA936.incl))return 0;
+  /* 8 normais espalhadas pela malha: o plano com todas para baixo é teto; o relevo largo só é terreno com quase todas para cima
+     (um anel de paredes ou um rodapé comprido tem a mesma caixa de um terreno, mas as normais deitadas) */
+  const n=(semNormal&&plano)?null:g.attributes.normal;
+  if(n&&n.count>0&&typeof n.getX==='function'){const s=Math.hypot(e[1],e[5],e[9])||1,q=(n.count-1)/7;let baixo=0,cima=0;
+    for(let i=0;i<8;i++){const j=Math.round(i*q),y=(e[1]*n.getX(j)+e[5]*n.getY(j)+e[9]*n.getZ(j))/s;if(y<-0.5)baixo++;else if(y>0.7)cima++;}
+    if(plano?baixo===8:cima<6)return 0;}
+  else if(!plano)return 0;
+  return 1;}
+function pa936MarcaTex(tx){if(!tx||!tx.isTexture)return 0;const u=tx.userData||(tx.userData={});if(u.pa936)return 0;
+  if(u.texto843||tx.isVideoTexture||tx.isRenderTargetTexture||tx.isCubeTexture||tx.isDataTexture||tx.isCompressedTexture)return 0;
+  if(tx.generateMipmaps===false||tx.minFilter===THREE.LinearFilter||tx.minFilter===THREE.NearestFilter)return 0;
+  u.pa936=1;PA936.stats.texturas++;return 1;}
+function pa936Marca(m){if(!m||!m.isMaterial)return 0;const b=(typeof papelBase==='function')?papelBase(m):m;
+  let n=pa936MarcaTex(m.map)+pa936MarcaTex(m.emissiveMap);if(b&&b!==m)n+=pa936MarcaTex(b.map)+pa936MarcaTex(b.emissiveMap);
+  if(n&&Q.papel)try{papelTex(b||m,true);}catch(e){pa936Erro('pôr',e);}return n;}
+/* chamada a cada `papelUm`: quem já tem a textura marcada sai na 1.ª linha; o resto custa uma consulta e uma dúzia de contas */
+function pa936Olha(o){if(!o||!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh)return;const mm=o.material;if(!mm)return;
+  if(mm.isMaterial){const t=mm.map||mm.emissiveMap;if(!t||(t.userData&&t.userData.pa936))return;if(pa936Chao(o)&&pa936Marca(mm))PA936.stats.chaos++;return;}
+  if(Array.isArray(mm)){let falta=false;for(let i=0;i<mm.length;i++){const m=mm[i],t=m&&(m.map||m.emissiveMap);if(t&&!(t.userData&&t.userData.pa936)){falta=true;break;}}
+    if(falta&&pa936Chao(o)){let k=0;for(let i=0;i<mm.length;i++)k+=pa936Marca(mm[i]);if(k)PA936.stats.chaos++;}}}
+if(typeof papelTex==='function'&&typeof papelUm==='function'&&typeof aniso206==='function'&&typeof PAPEL_TEXKEYS!=='undefined'&&typeof PAPEL_ANISO!=='undefined'){
+  try{const pa936Tex0=papelTex;
+    papelTex=function(m,on){if(!PA936.on||!PA936.aniso||!on||!m)return pa936Tex0.apply(this,arguments);
+      let marcada=false;for(let i=0;i<PAPEL_TEXKEYS.length;i++){const tx=m[PAPEL_TEXKEYS[i]];if(tx&&tx.userData&&tx.userData.pa936){marcada=true;break;}}
+      if(!marcada)return pa936Tex0.apply(this,arguments);
+      /* o mesmo que o `papelTex` da v206/v843, com o nível do bloco nas texturas de chão */
+      const nv=pa936Nivel();
+      for(let i=0;i<PAPEL_TEXKEYS.length;i++){const tx=m[PAPEL_TEXKEYS[i]];if(!tx||!tx.isTexture)continue;if(tx.userData&&tx.userData.texto843)continue;
+        if(!PAPEL_ANISO.has(tx))PAPEL_ANISO.set(tx,tx.anisotropy);
+        const alvo=tx.userData&&tx.userData.pa936?nv:1;
+        if(tx.anisotropy!==alvo){aniso206(tx,alvo);if(alvo>1)PA936.stats.postas++;}else if(alvo>1)PA936.stats.seguradas++;}};
+    const pa936Um0=papelUm;
+    /* a marca vem ANTES da conversão: a textura de chão que entra no Papel com 8× nem chega a descer para 1× (nenhuma chamada à placa) */
+    papelUm=function(o,on){if(PA936.on&&PA936.aniso){try{pa936Olha(o);}catch(e){pa936Erro('olha',e);}}return pa936Um0.apply(this,arguments);};
+  }catch(e){pa936Erro('ligar',e);}
+}else PA936.on=false;
+/* ---------- os pisos novos do 2.º andar (v614/v615) no Papel ----------
+   `so614Chao` e `ps615Troca` procuram o piso da sala por `material.isMeshStandardMaterial`, DEPOIS do `finishRoom` — e o `finishRoom`
+   (`polishRoom` → `lightBudget` → `papelApply`) já trocou o material do piso pelo gêmeo «·papel» (`MeshToonMaterial`): no Papel a busca
+   não acha nada («não achei o piso») e fica o piso velho da v108 (que, para piorar, é um CLONE do gêmeo, feito pelo `polishSecondFloorV108`:
+   o `PAPEL_DE` não o conhece, só o `userData.papelDeUuid`). Aqui, só enquanto a busca corre, os chãos da cena mostram o material
+   ORIGINAL por trás do gêmeo; o que não foi trocado recebe o gêmeo de volta; o piso trocado sai dos registros do Papel. */
+function pa936Original(t){let b=PAPEL_DE.get(t)||null;if(!b&&t.userData&&t.userData.papelDeUuid)b=PAPEL_BY_UUID.get(t.userData.papelDeUuid)||null;
+  if(!b||!b.isMeshStandardMaterial)return null;if(b.map)return b;
+  if(t.map&&typeof papelRestore324==='function')try{return papelRestore324(t,b,true);}catch(e){}
+  return null;}
+function pa936ComOriginal(sc,chave,f){if(!PA936.on||!PA936.pisos||!Q.papel||!sc||!sc.isScene||typeof PAPEL_DE==='undefined'||typeof PAPEL_BY_UUID==='undefined')return f();
+  const L=[];
+  try{sc.updateMatrixWorld(true);sc.traverse(o=>{if(!o.isMesh||!o.geometry)return;const t=o.material;if(!t||!t.isMeshToonMaterial||!pa936Chao(o,true))return;
+      const b=pa936Original(t);if(!b)return;L.push(o,t,b);o.material=b;});}catch(e){pa936Erro('pisos antes',e);}
+  try{return f();}
+  finally{const st={candidatos:L.length/3,trocados:0};
+    for(let i=0;i<L.length;i+=3){const o=L[i],t=L[i+1];try{
+        if(o.material===L[i+2]){o.material=t;continue;}
+        st.trocados++;st.antes=(t.name||'')+' ('+t.type+(PAPEL_DE.get(t)?'':', clone do gêmeo')+')'+(t.map&&t.map.image?' '+t.map.image.width+'×'+t.map.image.height+' px':'');st.agora=o.material&&((o.material.name||'')+' ('+o.material.type+')');
+        try{PAPEL_ORIG.delete(o);if(typeof PAPEL_GEO!=='undefined')PAPEL_GEO.delete(o);}catch(e){}
+        papelUm(o,true);}catch(e){pa936Erro('pisos depois',e);}}
+    PA936.stats.pisos[chave]=st;}}
+if(PA936.on){
+  try{if(typeof ps615Troca==='function'){const pa936Troca0=ps615Troca;ps615Troca=function(R,key){const s=this,a=arguments;return pa936ComOriginal(R&&R.scene,'v615 '+key,()=>pa936Troca0.apply(s,a));};}}catch(e){pa936Erro('ligar v615',e);}
+  try{if(typeof so614Chao==='function'){const pa936Chao0=so614Chao;so614Chao=function(R){const s=this,a=arguments;return pa936ComOriginal(R&&R.scene,'v614 outono',()=>pa936Chao0.apply(s,a));};}}catch(e){pa936Erro('ligar v614',e);}
+}
+/* refaz a cena ativa agora (só para o gancho: ligar, desligar e trocar o nível à mão) */
+function pa936Refaz(){let n=0;try{const sc=(typeof ACTIVE!=='undefined')?ACTIVE:null;if(!sc)return 0;const on=!!Q.papel;sc.traverse(o=>{if(o.isMesh&&o.material){n++;try{papelUm(o,on);}catch(e){}}});}catch(e){pa936Erro('refaz',e);}return n;}
+window.__papelchao936={estado:PA936,stats:PA936.stats,erros:PA936.erros,chao:o=>pa936Chao(o),nivelEfetivo:()=>pa936Nivel(),
+  desliga:()=>{PA936.on=false;return pa936Refaz();},liga:()=>{PA936.on=true;return pa936Refaz();},
+  nivel:n=>{if(n>=1)PA936.nivel=Math.min(16,Math.round(n));return pa936Refaz();},
+  info:()=>{const r={on:PA936.on,nivel:PA936.nivel,efetivo:pa936Nivel(),papel:!!Q.papel,stats:PA936.stats,texturas:[]};
+    try{const vistos=new Set();ACTIVE.traverse(o=>{if(!o.isMesh||!o.material)return;const ms=Array.isArray(o.material)?o.material:[o.material];
+        for(const m of ms){if(!m)continue;for(const k of ['map','emissiveMap']){const t=m[k];if(!t||!t.isTexture||!(t.userData&&t.userData.pa936)||vistos.has(t))continue;vistos.add(t);
+            const pr=renderer.properties.get(t);r.texturas.push({malha:o.name||(o.parent&&o.parent.name)||'',mat:m.name||'',em:k,px:t.image?[t.image.width,t.image.height]:null,aniso:t.anisotropy,placa:pr?pr.__currentAnisotropy:undefined});}}});}catch(e){pa936Erro('info',e);}
+    return r;}};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
