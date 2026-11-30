@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v947</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v948</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -7901,7 +7901,7 @@ const GPU670=(()=>{const g={str:'',fraca:false,integrada:false,forcado:null};try
   const s=g.str;g.integrada=/\b(Intel|UHD|Iris|HD Graphics|SwiftShader|llvmpipe|softpipe|Mesa|Mali|Adreno|PowerVR|Vivante|VideoCore|Apple GPU|Radeon\(TM\) Graphics|Radeon Graphics|AMD Custom GPU|Vega (3|6|7|8|10|11))\b/i.test(s)&&!/\b(Arc|NVIDIA|GeForce|RTX|GTX|Quadro|Radeon RX|Radeon Pro|Radeon VII)\b/i.test(s);
   const toque=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);g.fraca=g.forcado?g.forcado==='fraca':(g.integrada||toque);g.aa=g.fraca&&!/[?&#]aa670=0/i.test(location.search+location.hash);return g;})();window.__gpu670=GPU670;const GPU_FRACA=GPU670.fraca;
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:GPU670.aa,powerPreference:'high-performance'});
-const TOUCHDEV=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);const PR=Math.min(TOUCHDEV?1.5:2,devicePixelRatio||1);renderer.setPixelRatio(PR);
+const TOUCHDEV=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&!(function(){try{const q=location.search+location.hash;if(/[?&#](mesa943=0|controle948=0|toque948=1)/i.test(q))return false;return /[?&#]mesa943=1/i.test(q)||!!window.__mesaPonte||location.protocol==='castle:';}catch(e){return false;}})();const PR=Math.min(TOUCHDEV?1.5:2,devicePixelRatio||1);renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -148378,6 +148378,360 @@ window.__teclado947={
   fov:function(v){return tc947Fov(v);},
   desliga:function(){TC947.on=false;tc947TiraAcessor();try{tc947Fov(70);}catch(e){}tc947Fecha();return 'desligado';},
   liga:function(){TC947.on=true;if(TC947.trad&&TC947.modo!=='acessor')tc947InstalaAcessor();try{if(TC947.mesa)tc947Fov(+mesa943Le('tc947.fov',70)||70);}catch(e){}return 'ligado';}
+};
+
+/* ===================== v948 · CONTROLE, TECLADO NA TELA EM TODO CAMPO E MODO DE TOQUE QUE VOLTA (bloco `CT948`) =====================
+   Pedido do Luiz (30/11), depois da revisão do jogo como produto da Steam (itens 18 e 14): «ok, siga com todos os ajustes».
+   COMO ERA (conferido no código da v924):
+   · eixos    — o `pollPad` usa zona morta fixa de 0,16 por eixo e gira a câmera com a MESMA `SET.sens` do mouse.
+   · vibra    — nenhum uso de `vibrationActuator`.
+   · avisos   — `promptKey.textContent=PAD.on?'A':'E'`: bastava um controle LIGADO para o aviso virar «A», mesmo jogando no teclado;
+                a dica fixa do rodapé (`hintFor`) nunca olhava o controle («clique na tela para prender o mouse · WASD anda…»); a barra
+                de poderes trocava as teclas pelas combinações do controle pelo mesmo motivo; os nomes eram sempre os do Xbox.
+   · cartao   — ao ligar o controle, um aviso de uma linha com 180 caracteres («Controller connected: sticks walk and turn · A…»).
+   · multi    — os sete leitores do jogo (`pollPad`, v452, v787, v788, v789, v868, v881) pegam o PRIMEIRO controle ligado.
+   · texto    — o teclado do jogo (`ct881TecladoAbre`) só abria no campo da Pena; nos outros campos o A só «focava» (`p788Clique`).
+   · toque    — o primeiro toque na tela chama `vjShow(true)` e nada chamava `vjShow(false)`: o desenho de celular (setas, botão E,
+                botões dentro do ☰) ficava até reiniciar — também num notebook ou num Deck com tela de toque.
+   COMO FICA:
+   · eixos    — (só na mesa) zona morta RADIAL e sensibilidade do analógico próprias, nas Opções › Controles. Sem TROCA: o bloco entrega
+                aos leitores do jogo um controle «ajustado» (`navigator.getGamepads` embrulhado), com os eixos já convertidos para que a
+                conta fixa do jogo (0,16) dê o valor certo. Sem preferência gravada, a sensibilidade segue a do mouse, como antes.
+   · vibra    — (só na mesa) vibração leve ao levar golpe, acertar, derrubar um inimigo e abrir baú; só quando o controle é a última
+                entrada usada; opção para desligar.
+   · avisos   — (TODAS as edições: era defeito) o aviso «A»/«E», a dica do rodapé e a barra de poderes seguem a ÚLTIMA entrada usada
+                (tecla/mouse × botão/eixo do controle × toque), não o controle estar ligado. (Só na mesa) os nomes dos botões seguem o
+                tipo do controle (`gamepad.id`: Xbox A/B/X/Y · PlayStation ✕/○/□/△ · Switch B/A/Y/X na posição certa), com opção manual.
+                A tecla do teclado vem de `window.__teclado947.tecla(acao)` quando existir.
+   · cartao   — (só na mesa) um cartão curto com desenho, o tipo do controle e quatro botões; outro ao desligar.
+   · multi    — (só na mesa) é lido o controle com a entrada mais recente (o mesmo embrulho de `getGamepads` o põe em primeiro).
+   · texto    — (só na mesa) o A num campo de texto de qualquer janela abre o teclado (o da Steam, se a ponte tiver `tecladoSteam`;
+                senão o do jogo, da v881). Campos numéricos só aceitam números; «↵» num campo de uma linha fecha o teclado.
+   · toque    — (todas as edições, fora de aparelho cujo ponteiro principal é o dedo) o desenho de mesa volta no primeiro movimento de
+                mouse, tecla ou botão do controle — o que o `touchLayout` moveu é devolvido ao lugar — e o toque seguinte o traz de novo.
+   Com `?controle948=0` tudo volta a ser como era; `?ct948_<item>=0` desliga um item (eixos, vibra, avisos, glifos, cartao, multi,
+   texto, toque). Gancho `window.__controle948` (`estado()`, `stats`, `erros`, `aoPrimeiroBotao(fn)`, `ultimo()`, `nome(i)`,
+   `tecla(acao)`, `tipo(t)`, `atualiza()`, e para o teste `fonte(fn)`, `entrada(t)`, `vibra(t)`, `cartao(t)`, `toqueVolta()`).
+   Avisa os outros blocos por `mesa943Avisa`: `'entrada'` {ultimo, estilo} e `'controle'` {ligado, id, estilo}. */
+const CT948={
+  on:!/[?&#]controle948=0/i.test(location.search+location.hash),
+  mesa:false,
+  itens:['eixos','vibra','avisos','glifos','cartao','multi','texto','toque'],
+  livre:{avisos:true,toque:true},
+  it:{},
+  cfg:{zona:.16,sens:null,vibra:true,glifos:'auto'},
+  ultimo:'teclado',tEntrada:0,sujo:true,chave:'',relogio:0,
+  fonte:null,embrulho:false,vista:[],vistaT:0,noPoll:0,noPad:0,
+  falso:{ct948:true,cru:null,id:'',index:0,connected:true,mapping:'standard',timestamp:0,buttons:[],axes:[0,0,0,0],vibrationActuator:null,hapticActuators:null},
+  ativo:null,idx:-1,auto:'xbox',autoId:null,padAntes:false,
+  primeiro:false,filaPrimeiro:[],vigia:0,
+  vibUlt:{},
+  steam:{pend:false,t:0,pula:false,n:0,sem:false},
+  toque:{reg:null,desfeito:false,t:-1e9,menuOculto:null,semRetrato:false},
+  acoes:{interagir:['interagir','interact'],correr:['correr','run'],atacar:['atacar','attack'],mapa:['mapa','map'],estante:['estante','bookshelf'],ajuda:['ajuda','help'],
+    frente:['frente','forward','cima'],tras:['tras','back','baixo'],esquerda:['esquerda','left'],direita:['direita','right']},
+  erros:[],
+  stats:{quadros:0,entradas:0,trocasControle:0,primeiroBotao:0,falsos:0,vibra:{levou:0,deu:0,abateu:0,bau:0},vibraSem:0,vibraErro:0,
+    prompt:0,dicaPad:0,dicaTeclas:0,barra:0,cartao:0,cartaoFora:0,avisoEngolido:0,teclado:0,tecladoSteam:0,tecladoSteamNulo:0,tecladoSteamCancela:0,teclaRecusada:0,mudanca:0,
+    toqueLiga:0,toqueVolta:0,toqueRefaz:0,toqueRegistros:0,toqueSemRetrato:0}
+};
+(function(){try{const s=location.search+location.hash;for(const k of CT948.itens){const m=new RegExp('[?&#]ct948_'+k+'=([01])','i').exec(s);CT948.it[k]=m?m[1]==='1':true;}}catch(e){}
+  try{CT948.mesa=typeof MESA943!=='undefined'&&!!MESA943.on;}catch(e){CT948.mesa=false;}})();
+function ct948Erro(k,e){try{if(CT948.erros.length<40)CT948.erros.push(k+': '+String(e&&e.message||e));console.warn('v948',k,e);}catch(x){}}
+function ct948T(pt,en){try{if(typeof text428==='function')return text428(pt,en);}catch(e){}return /^en/i.test(String(document.documentElement.lang||''))?en:pt;}
+/* um item vale quando o bloco está ligado, o item não foi desligado pela chave e a edição permite (defeitos: todas; produto: só a mesa) */
+function ct948Vale(k){return CT948.on&&CT948.it[k]!==false&&(CT948.livre[k]===true||CT948.mesa);}
+function ct948Avisa(tipo,dados){try{if(typeof mesa943Avisa==='function')mesa943Avisa(tipo,dados);}catch(e){ct948Erro('avisa '+tipo,e);}}
+
+/* ---------- preferências (só na mesa; guardadas em `mesa943.cfg` com o prefixo `ct948.`; lidas uma vez e mantidas em memória) ---------- */
+function ct948CfgLe(){try{if(!CT948.mesa||typeof mesa943Le!=='function')return;
+    const z=+mesa943Le('ct948.zona',.16);CT948.cfg.zona=Number.isFinite(z)?Math.max(.05,Math.min(.4,z)):.16;
+    const s=mesa943Le('ct948.sens',null);CT948.cfg.sens=(typeof s==='number'&&Number.isFinite(s))?Math.max(.3,Math.min(3,s)):null;
+    CT948.cfg.vibra=mesa943Le('ct948.vibra',true)!==false;
+    const g=String(mesa943Le('ct948.glifos','auto'));CT948.cfg.glifos=['auto','xbox','ps','switch'].indexOf(g)>=0?g:'auto';CT948.sujo=true;}catch(e){ct948Erro('cfg',e);}}
+function ct948CfgPoe(k,v){try{CT948.cfg[k]=v;if(CT948.mesa&&typeof mesa943Grava==='function')mesa943Grava('ct948.'+k,v);CT948.sujo=true;CT948.stats.mudanca++;}catch(e){ct948Erro('grava '+k,e);}}
+function ct948SensMouse(){try{return Math.max(.05,+SET.sens||1);}catch(e){return 1;}}
+function ct948SensPad(){const s=CT948.cfg.sens;return (typeof s==='number'&&s>0)?s:ct948SensMouse();}
+
+/* ---------- os controles: qual é lido, de onde veio a última entrada, o primeiro botão ---------- */
+function ct948Cru(){try{const f=CT948.embrulho?CT948.fonte:navigator.getGamepads;if(typeof f==='function')return f.call(navigator)||[];}catch(e){ct948Erro('getGamepads',e);}return [];}
+function ct948Botao(g){const B=g.buttons;if(!B)return false;for(let i=0;i<B.length&&i<20;i++){const b=B[i];if(b&&(b.pressed||b.value>.4))return true;}return false;}
+function ct948Mexeu(g){if(ct948Botao(g))return true;if(g.mapping!=='standard')return false;const A=g.axes;if(!A)return false;for(let k=0;k<4&&k<A.length;k++)if(Math.abs(A[k]||0)>.35)return true;return false;}
+function ct948Tipo(id){id=String(id||'').toLowerCase();
+  if(/054c|playstation|dualshock|dualsense|\bps[345]\b|sony/.test(id))return 'ps';
+  if(/057e|nintendo|switch|joy-?con|pro controller/.test(id))return 'switch';
+  return 'xbox';}
+function ct948Escolhe(L,agora){let prim=null,atual=null,atualMexe=false,outro=null,botao=false;
+  for(let i=0;i<L.length;i++){const g=L[i];if(!g||!g.connected)continue;if(!prim)prim=g;const m=ct948Mexeu(g);if(m&&!botao&&ct948Botao(g))botao=true;
+    if(g.index===CT948.idx){atual=g;atualMexe=m;}else if(m&&!outro)outro=g;}
+  let esc=null,mexe=false;
+  if(!ct948Vale('multi')){esc=prim;mexe=!!prim&&(prim===atual?atualMexe:ct948Mexeu(prim));}
+  else if(atual&&(atualMexe||!outro)){esc=atual;mexe=atualMexe;}
+  else if(outro){esc=outro;mexe=true;if(atual)CT948.stats.trocasControle++;}
+  else{esc=atual||prim;mexe=false;}
+  CT948.ativo=esc;CT948.idx=esc?esc.index:-1;
+  if(esc&&CT948.autoId!==esc.id){CT948.autoId=esc.id;const t=ct948Tipo(esc.id);if(t!==CT948.auto){CT948.auto=t;CT948.sujo=true;}}
+  if(mexe)ct948Entrada('pad',agora);
+  if(botao&&!CT948.primeiro)ct948PrimeiroDispara();
+  return esc;}
+/* um par de eixos (um analógico): zona morta radial, ganho, e a volta para a escala que a conta fixa do jogo (0,16 por eixo) desfaz */
+function ct948Par(A,X,i,zona,ganho){let x=+A[i]||0,y=+A[i+1]||0;const m=Math.hypot(x,y);
+  if(m<=zona){X[i]=0;if(A.length>i+1)X[i+1]=0;return;}
+  const k=((Math.min(1,m)-zona)/(1-zona))/m*ganho;x*=k;y*=k;
+  X[i]=x?Math.sign(x)*(.16+.84*Math.abs(x)):0;if(A.length>i+1)X[i+1]=y?Math.sign(y)*(.16+.84*Math.abs(y)):0;}
+function ct948Falso(g){const F=CT948.falso;F.cru=g;F.id=g.id;F.index=g.index;F.connected=g.connected;F.mapping=g.mapping;F.timestamp=g.timestamp;F.buttons=g.buttons;
+  F.vibrationActuator=g.vibrationActuator||null;F.hapticActuators=g.hapticActuators||null;
+  const A=g.axes||[],X=F.axes;X.length=A.length;for(let k=4;k<A.length;k++)X[k]=A[k];
+  if(A.length>0)ct948Par(A,X,0,CT948.cfg.zona,1);
+  if(A.length>2)ct948Par(A,X,2,CT948.cfg.zona,ct948SensPad()/ct948SensMouse());
+  CT948.stats.falsos++;return F;}
+function ct948Monta(agora){const L=ct948Cru(),V=CT948.vista;const esc=ct948Escolhe(L,agora);V.length=0;
+  if(esc)V.push((ct948Vale('eixos')&&esc.mapping==='standard')?ct948Falso(esc):esc);
+  for(let i=0;i<L.length;i++){const g=L[i];if(g&&g!==esc)V.push(g);}
+  CT948.vistaT=agora;return V;}
+function ct948Vista(){const agora=performance.now();if(CT948.vistaT&&(CT948.noPoll>0||agora-CT948.vistaT<4))return CT948.vista;return ct948Monta(agora);}
+/* o embrulho de `navigator.getGamepads` (só na mesa): quem atribuir outra função (um teste, por exemplo) troca a FONTE, não o embrulho */
+function ct948InstalaFonte(){if(CT948.embrulho||!(ct948Vale('multi')||ct948Vale('eixos')))return;
+  try{const f0=navigator.getGamepads;if(typeof f0!=='function')return;CT948.fonte=f0;
+    Object.defineProperty(navigator,'getGamepads',{configurable:true,enumerable:false,get:function(){return ct948Vista;},set:function(f){CT948.fonte=typeof f==='function'?f:null;CT948.vistaT=0;}});
+    CT948.embrulho=true;}catch(e){ct948Erro('fonte',e);}}
+function ct948Entrada(tipo,agora){CT948.tEntrada=agora||performance.now();if(CT948.ultimo===tipo)return;CT948.ultimo=tipo;CT948.stats.entradas++;CT948.sujo=true;}
+function ct948Ouvintes(){if(CT948.ouvindo)return;CT948.ouvindo=true;
+  try{addEventListener('pointerdown',e=>{if(!e.isTrusted)return;if(e.pointerType==='touch'){CT948.toque.t=performance.now();ct948Entrada('toque');}else ct948Entrada('teclado');},{capture:true,passive:true});
+    addEventListener('pointermove',e=>{if(!e.isTrusted)return;if(e.pointerType==='touch'){CT948.toque.t=performance.now();return;}
+      if(Math.abs(e.movementX||0)+Math.abs(e.movementY||0)<4)return;if(performance.now()-CT948.toque.t<800)return;ct948Entrada('teclado');},{capture:true,passive:true});
+    addEventListener('pointerup',e=>{if(e.isTrusted&&e.pointerType==='touch')CT948.toque.t=performance.now();},{capture:true,passive:true});
+    addEventListener('keydown',e=>{if(!e.isTrusted)return;if(e.key==='Unidentified'||e.keyCode===229)return;
+      const a=e.target;if(CT948.ultimo==='toque'&&a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable))return;
+      ct948Entrada('teclado');},{capture:true,passive:true});
+    addEventListener('gamepadconnected',()=>{CT948.vistaT=0;});addEventListener('gamepaddisconnected',()=>{CT948.vistaT=0;});
+  }catch(e){ct948Erro('ouvintes',e);}}
+/* o primeiro botão do controle (para o som desde o arranque, do bloco das opções): vale mesmo antes de o laço do jogo andar */
+function ct948PrimeiroDispara(){if(CT948.primeiro)return;CT948.primeiro=true;CT948.stats.primeiroBotao++;if(CT948.vigia){try{clearInterval(CT948.vigia);}catch(e){}CT948.vigia=0;}
+  const L=CT948.filaPrimeiro.splice(0);for(const fn of L){try{fn();}catch(e){ct948Erro('primeiro botão',e);}}}
+function ct948AoPrimeiroBotao(fn){if(typeof fn!=='function')return false;if(CT948.primeiro){try{fn();}catch(e){ct948Erro('primeiro botão',e);}return true;}
+  CT948.filaPrimeiro.push(fn);
+  if(!CT948.vigia)CT948.vigia=setInterval(()=>{try{if(CT948.primeiro)return;const L=ct948Cru();for(let i=0;i<L.length;i++){const g=L[i];if(g&&g.connected&&ct948Botao(g)){ct948PrimeiroDispara();break;}}}catch(e){}},120);
+  return true;}
+
+/* ---------- nomes dos botões pelo tipo do controle ---------- */
+const CT948_NOMES={
+  xbox:['A','B','X','Y','LB','RB','LT','RT','Back','Start','L3','R3','↑','↓','←','→'],
+  ps:['✕','○','□','△','L1','R1','L2','R2','Share','Options','L3','R3','↑','↓','←','→'],
+  switch:['B','A','Y','X','L','R','ZL','ZR','−','+','L3','R3','↑','↓','←','→']};
+const CT948_IDX={A:0,B:1,X:2,Y:3,LB:4,RB:5,LT:6,RT:7,Back:8,Select:8,Start:9,L3:10,R3:11};
+function ct948Estilo(){if(!ct948Vale('glifos'))return 'xbox';const g=CT948.cfg.glifos;return g==='auto'?CT948.auto:g;}
+function ct948Nome(i){const T=CT948_NOMES[ct948Estilo()]||CT948_NOMES.xbox;if(typeof i==='string'){const k=CT948_IDX[i];return k==null?i:T[k];}return T[i]||String(i);}
+/* um rótulo escrito com os nomes do Xbox («LB·A», «LT/RT», «Start») nos nomes do controle em uso */
+function ct948Rotulo(s){return String(s).replace(/Start|Back|Select|L[BT3]|R[BT3]|[ABXY]/g,m=>ct948Nome(m));}
+function ct948Glifo(i){const n=typeof i==='number'?ct948Nome(i):ct948Rotulo(i);return '<span class="ct948g">'+n+'</span>';}
+function ct948PadEmUso(){try{return typeof PAD!=='undefined'&&!!PAD.on&&CT948.ultimo==='pad'&&!(typeof VJ!=='undefined'&&VJ.touch);}catch(e){return false;}}
+function ct948Tecla(acao,padrao){try{const G=window.__teclado947;if(G&&typeof G.tecla==='function'){for(const a of (CT948.acoes[acao]||[acao])){let v=null;try{v=G.tecla(a);}catch(e){}if(typeof v==='string'&&v&&v.length<=14)return v;}}}catch(e){}return padrao;}
+
+/* ---------- avisos: a tecla do aviso «E · ação», a dica do rodapé, a barra de poderes, as barras de ajuda da v881 ---------- */
+function ct948PromptTecla(){try{if(!ct948Vale('avisos')||typeof promptKey==='undefined'||!promptKey)return;const t=ct948PadEmUso()?ct948Nome(0):ct948Tecla('interagir','E');
+    if(promptKey.textContent!==t){promptKey.textContent=t;CT948.stats.prompt++;}}catch(e){ct948Erro('aviso',e);}}
+function ct948Luta(){try{return typeof p787Luta==='function'&&!!p787Luta();}catch(e){return false;}}
+function ct948Combatente(){try{return typeof c452On==='function'&&!!c452On();}catch(e){return false;}}
+function ct948DicaPad(){const N=ct948Nome,T=ct948T;
+  if(ct948Luta()){const tiro=ct948Combatente()?T(N('RT')+' dispara · '+N('LT')+' ergue o livro-escudo',N('RT')+' fires · '+N('LT')+' raises the book shield'):T(N('RT')+' ataca',N('RT')+' attacks');
+    return T('analógico esquerdo anda · direito mira · ','left stick moves · right stick aims · ')+tiro+' · '+N('LB')+'/'+N('RB')+' + '+N('A')+' '+N('B')+' '+N('X')+' '+N('Y')+T(' poderes · ',' powers · ')+N('L3')+T(' corre · ',' runs · ')+N('X')+' menu';}
+  return T('analógico esquerdo anda · direito olha · '+N('RT')+' corre · '+N('A')+' interage · '+N('B')+' volta · '+N('X')+' menu · '+N('Y')+' estante · '+N('Start')+' salas · '+N('Back')+' ajuda',
+    'left stick moves · right stick looks · '+N('RT')+' runs · '+N('A')+' interacts · '+N('B')+' back · '+N('X')+' menu · '+N('Y')+' bookshelf · '+N('Start')+' rooms · '+N('Back')+' help');}
+/* a dica de teclado com as teclas remapeadas (só quando o bloco do teclado existir e a tecla for outra) */
+const CT948_DICA=[['interagir',/^E$/i,/\bE (interacts|interage|acts|age)/g],['correr',/^Shift$/i,/\bShift (runs|corre)/g],['atacar',/^(Space|Spacebar|Espaço| )$/i,/(?:Space|Espaço) (attacks|ataca)/g],
+  ['estante',/^B$/i,/\bB (bookshelf|estante)/g],['ajuda',/^H$/i,/\bH (help|ajuda)/g]];
+/* (o «Tab salas» da dica fica: o Tab não é remapeável — o bloco do teclado remapeia o M do mapa, que a dica não cita) */
+function ct948DicaTeclas(){try{const G=window.__teclado947;if(!G||typeof G.tecla!=='function'||typeof hint==='undefined'||!hint)return;let t=String(hint.textContent||''),t0=t;
+    for(const [acao,pad,rx] of CT948_DICA){const k=ct948Tecla(acao,null);if(k&&!pad.test(k))t=t.replace(rx,(m,v)=>k+' '+v);}
+    const w=[ct948Tecla('frente','W'),ct948Tecla('esquerda','A'),ct948Tecla('tras','S'),ct948Tecla('direita','D')];
+    if(w.join('')!=='WASD')t=t.replace(/\bWASD (walks|anda)/g,(m,v)=>(w.every(x=>x.length===1)?w.join(''):w.join(' '))+' '+v);
+    if(t!==t0){hint.textContent=t;CT948.stats.dicaTeclas++;}}catch(e){ct948Erro('dica teclas',e);}}
+function ct948BarraNomes(){try{if(ct948Estilo()==='xbox'||typeof P787_PAD==='undefined'||typeof POD_POR==='undefined')return;const bar=document.getElementById('podBar');if(!bar||bar.hidden)return;
+    for(const b of bar.querySelectorAll('.podBt[data-id]')){const sm=b.querySelector('small.pad787');if(!sm)continue;const p=POD_POR[b.dataset.id],k=p&&P787_PAD[p.id];if(!k)continue;const t=ct948Rotulo(k);if(sm.textContent!==t){sm.textContent=t;CT948.stats.barra++;}}}catch(e){ct948Erro('barra',e);}}
+function ct948Refresca(){CT948.sujo=false;
+  ct948PromptTecla();
+  try{if(typeof hintFor==='function')hintFor();}catch(e){ct948Erro('hintFor',e);}
+  try{if(ct948Vale('avisos')&&typeof podHud==='function'){try{if(typeof p787PadHud!=='undefined')p787PadHud=null;}catch(e){}podHud();}}catch(e){ct948Erro('podHud',e);}
+  try{if(typeof CT881!=='undefined'&&CT881.ajuda){const k=CT881.ajuda;CT881.ajuda='';if(typeof ct881Ajuda==='function')ct881Ajuda(k);}}catch(e){}
+  ct948Avisa('entrada',{ultimo:CT948.ultimo,estilo:ct948Estilo()});}
+
+/* ---------- o cartão do controle ligado / desligado (só na mesa) ---------- */
+function ct948Css(){if(document.getElementById('ct948Css'))return;try{const st=document.createElement('style');st.id='ct948Css';st.textContent=
+  '.ct948g{display:inline-flex;align-items:center;justify-content:center;min-width:1.6em;height:1.6em;padding:0 .36em;border-radius:.8em;font:700 12px/1 system-ui,sans-serif;color:#fff;background:#3b3b3b;border:1px solid rgba(255,255,255,.45);box-sizing:border-box;margin-right:4px;vertical-align:middle}'+
+  '#ct948Cartao{position:fixed;left:50%;bottom:64px;transform:translate(-50%,10px);z-index:2147481000;display:flex;align-items:center;gap:14px;max-width:min(520px,94vw);padding:11px 18px 11px 14px;border-radius:14px;background:rgba(22,17,12,.94);border:1px solid #b8964f;color:#f3e7cf;box-shadow:0 10px 34px rgba(0,0,0,.55);font:14px/1.35 system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .25s ease,transform .25s ease;box-sizing:border-box}'+
+  '#ct948Cartao.on{opacity:1;transform:translate(-50%,0)}#ct948Cartao[hidden]{display:none}#ct948Cartao svg{flex:0 0 auto}'+
+  '#ct948Cartao .t{font-weight:700;font-size:15px;color:#ffe3a0}#ct948Cartao .s{font-size:12px;opacity:.8}#ct948Cartao .b{margin-top:6px;display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12.5px}#ct948Cartao .b span.i{white-space:nowrap}'+
+  '#ct948Cartao.fora svg{opacity:.45}@media (prefers-reduced-motion:reduce){#ct948Cartao{transition:none}}';
+  document.head.appendChild(st);}catch(e){ct948Erro('css',e);}}
+const CT948_SVG='<svg viewBox="0 0 64 40" width="54" height="34" aria-hidden="true"><path d="M18 6h28c8 0 13 6 15 17 1.5 8-1 13-6 13-4 0-6-3-9-8H18c-3 5-5 8-9 8-5 0-7.5-5-6-13C5 12 10 6 18 6z" fill="rgba(232,196,106,.12)" stroke="#e8c46a" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 13v9M15.5 17.5h9" stroke="#e8c46a" stroke-width="2.6" stroke-linecap="round"/><circle cx="43" cy="14.5" r="2.3" fill="#e8c46a"/><circle cx="49" cy="20" r="2.3" fill="#e8c46a"/></svg>';
+function ct948Cartao(tipo){try{ct948Css();let c=document.getElementById('ct948Cartao');
+    if(!c){c=document.createElement('div');c.id='ct948Cartao';c.setAttribute('translate','no');c.setAttribute('role','status');c.hidden=true;document.body.appendChild(c);}
+    const T=ct948T,fora=tipo==='fora',est=ct948Estilo(),nomeTipo={xbox:'Xbox',ps:'PlayStation',switch:'Nintendo Switch'}[est]||'Xbox';
+    const it=(i,pt,en)=>'<span class="i">'+ct948Glifo(i)+T(pt,en)+'</span>';
+    c.className=fora?'fora':'';
+    c.innerHTML=CT948_SVG+'<div><div class="t">'+(fora?T('Controle desligado','Controller disconnected'):T('Controle ligado','Controller connected'))+'</div>'+
+      (fora?'<div class="s">'+T('Teclado e mouse continuam valendo.','Keyboard and mouse still work.')+'</div>'
+        :'<div class="s">'+T('Botões no padrão ','Button prompts: ')+nomeTipo+T(' · mude em Opções › Controles',' · change in Options › Controls')+'</div><div class="b">'+it(0,'Interagir','Interact')+it(1,'Voltar','Back')+it(2,'Menu','Menu')+it(9,'Salas','Rooms')+'</div>')+'</div>';
+    c.hidden=false;void c.offsetWidth;c.classList.add('on');if(fora)CT948.stats.cartaoFora++;else CT948.stats.cartao++;
+    if(CT948.cartaoT)clearTimeout(CT948.cartaoT);CT948.cartaoT=setTimeout(()=>{try{c.classList.remove('on');setTimeout(()=>{try{if(!c.classList.contains('on'))c.hidden=true;}catch(e){}},320);}catch(e){}},fora?3600:5200);
+    return c;}catch(e){ct948Erro('cartão',e);return null;}}
+
+/* ---------- vibração (só na mesa; só quando o controle é a última entrada) ---------- */
+const CT948_VIB={levou:{ms:120,forte:.4,fraco:.55,espera:140},deu:{ms:40,forte:0,fraco:.28,espera:120},abateu:{ms:90,forte:.25,fraco:.45,espera:150},bau:{ms:190,forte:.2,fraco:.5,espera:400}};
+function ct948Vibra(tipo,forca){try{const P=CT948_VIB[tipo];if(!P)return false;if(!forca&&(!ct948Vale('vibra')||!CT948.cfg.vibra||CT948.ultimo!=='pad'))return false;
+    const agora=performance.now();if(!forca&&agora-(CT948.vibUlt[tipo]||-1e9)<P.espera)return false;
+    const g=CT948.ativo,a=g&&g.vibrationActuator;if(!a||typeof a.playEffect!=='function'){CT948.stats.vibraSem++;return false;}
+    CT948.vibUlt[tipo]=agora;const r=a.playEffect('dual-rumble',{startDelay:0,duration:P.ms,weakMagnitude:P.fraco,strongMagnitude:P.forte});
+    if(r&&typeof r.catch==='function')r.catch(()=>{CT948.stats.vibraErro++;});CT948.stats.vibra[tipo]++;return true;}catch(e){CT948.stats.vibraErro++;return false;}}
+function ct948InstalaVibra(){if(CT948.vibInst||!ct948Vale('vibra'))return;CT948.vibInst=true;
+  try{if(typeof cavDano==='function'){const d0=cavDano;cavDano=function(n){let h0=0,u0=null;try{h0=CAV.hp;u0=CAV.ultimoDano;}catch(e){}const r=d0.apply(this,arguments);
+        try{if(CAV.hp<h0||CAV.ultimoDano!==u0)ct948Vibra('levou');}catch(e){}return r;};}}catch(e){ct948Erro('cavDano',e);}
+  try{if(typeof cavFerir==='function'){const f0=cavFerir;cavFerir=function(k,n){let v0=false,h0=0;try{v0=!!(k&&k.viva);h0=k?k.hp:0;}catch(e){}const r=f0.apply(this,arguments);
+        try{if(v0&&k.hp<h0)ct948Vibra(k.viva?'deu':'abateu');}catch(e){}return r;};}}catch(e){ct948Erro('cavFerir',e);}
+  try{addEventListener('mundo:bau',()=>{ct948Vibra('bau');});}catch(e){ct948Erro('bau',e);}}
+
+/* ---------- texto pelo controle em todo campo (só na mesa): o A num campo de texto abre o teclado ---------- */
+function ct948CampoTexto(el){try{if(!el||el.disabled||el.readOnly)return false;if(el.tagName==='TEXTAREA')return true;
+    return el.tagName==='INPUT'&&/^(text|search|number|url|email|password|tel)$/i.test(el.type||'text');}catch(e){return false;}}
+function ct948CampoTitulo(c){try{const a=c.getAttribute('aria-label')||c.placeholder||'';if(a)return String(a).slice(0,80);
+    const l=(c.id&&document.querySelector('label[for="'+c.id+'"]'))||c.closest('label');if(l)return String(l.textContent||'').trim().slice(0,80);}catch(e){}return ct948T('Escreva','Enter text');}
+function ct948Limpa(c,txt){txt=String(txt==null?'':txt);if(c.tagName==='INPUT')txt=txt.replace(/[\r\n]+/g,' ');if(c.tagName==='INPUT'&&/^number$/i.test(c.type||''))txt=txt.replace(/[^0-9.,\-]/g,'').replace(',','.');
+  if(c.maxLength>0&&txt.length>c.maxLength)txt=txt.slice(0,c.maxLength);return txt;}
+function ct948PoeTexto(c,txt,v0){try{if(!c||!c.isConnected)return false;txt=ct948Limpa(c,txt);c.value=txt;
+    try{c.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}if(String(c.value)!==String(v0))try{c.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}
+    try{if(typeof p788Visivel==='function'&&p788Visivel(c)&&typeof p788Foca==='function')p788Foca(c);}catch(e){}return true;}catch(e){ct948Erro('texto',e);return false;}}
+/* o teclado da Steam pela ponte (gancho `tecladoExterno` da v881): devolve false quando não há — aí vale o teclado do jogo.
+   A resposta chega quando o jogador fecha o teclado da Steam: o texto entra no campo mesmo que demore (nunca é descartado); enquanto
+   espera, o A não pede outro (até 2 min). `null` em menos de 0,7 s = «não há teclado da Steam» (o do jogo abre e a sessão passa a usar
+   só o do jogo); `null` depois disso = o jogador cancelou (nada abre). */
+function ct948TecladoSteam(campo){try{const S=CT948.steam;if(S.pula||S.sem||!ct948Vale('texto'))return false;
+    const p=typeof mesa943Ponte==='function'?mesa943Ponte():null;if(!(p&&typeof p.tecladoSteam==='function'))return false;
+    const agora=performance.now();if(S.pend&&agora-S.t<120000)return true;
+    const v0=String(campo.value||''),n=++S.n,t0=agora;S.pend=true;S.t=agora;CT948.stats.tecladoSteam++;
+    const fim=txt=>{if(S.n===n)S.pend=false;
+      if(typeof txt==='string'){ct948PoeTexto(campo,txt,v0);return;}
+      CT948.stats.tecladoSteamNulo++;if(S.n!==n||performance.now()-t0>=700){CT948.stats.tecladoSteamCancela++;return;}
+      S.sem=true;S.pula=true;try{if(campo.isConnected)ct948TecladoAbre(campo);}finally{S.pula=false;}};
+    let pr=null;try{pr=p.tecladoSteam({titulo:ct948CampoTitulo(campo),texto:v0,max:campo.maxLength>0?campo.maxLength:0});}catch(e){ct948Erro('tecladoSteam',e);}
+    Promise.resolve(pr).then(fim,()=>fim(null));return true;}catch(e){ct948Erro('teclado steam',e);return false;}}
+function ct948TecladoAbre(campo){try{if(typeof ct881TecladoAbre!=='function')return false;const v0=String(campo.value||'');CT948.stats.teclado++;
+    ct881TecladoAbre(campo);
+    const d=(typeof CT881!=='undefined'&&CT881.tec&&CT881.tec.campo===campo)?CT881.tec.d:null;
+    if(d)d.addEventListener('close',()=>{try{if(campo.isConnected&&String(campo.value)!==v0)campo.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}},{once:true});
+    return true;}catch(e){ct948Erro('teclado',e);return false;}}
+function ct948InstalaTexto(){if(CT948.textoInst||!ct948Vale('texto'))return;
+  if(typeof p788Clique!=='function'||typeof p788Pad!=='function'||typeof p788Painel!=='function'||typeof ct881TecladoAbre!=='function')return;CT948.textoInst=true;
+  try{const p0=p788Pad;p788Pad=function(){CT948.noPad++;try{return p0.apply(this,arguments);}finally{CT948.noPad--;}};}catch(e){ct948Erro('p788Pad',e);}
+  try{const pc=p788Clique;p788Clique=function(){
+      if(CT948.noPad>0&&ct948Vale('texto')){try{const root=p788Painel();
+          if(root&&root.id!=='ct881Teclado'){const alvo=p788Atual(root,p788Focaveis(root));if(ct948CampoTexto(alvo)){ct948TecladoAbre(alvo);return true;}}}catch(e){ct948Erro('clique',e);}}
+      return pc.apply(this,arguments);};}catch(e){ct948Erro('p788Clique',e);}
+  /* o teclado do jogo em campos que não são a Pena: número só aceita número; «↵» num campo de uma linha fecha o teclado */
+  try{if(typeof ct881TecInsere==='function'){const ti=ct881TecInsere;ct881TecInsere=function(txt){try{const s=CT881.tec,c=s&&s.campo;
+        if(c&&c.tagName==='INPUT'&&typeof txt==='string'){
+          if(txt==='\n'){try{s.d.close('ok');}catch(e){}return;}
+          if(/^number$/i.test(c.type||'')&&!/^[0-9.\-]$/.test(txt)){CT948.stats.teclaRecusada++;return;}}}catch(e){ct948Erro('tecla',e);}
+      return ti.apply(this,arguments);};}}catch(e){ct948Erro('ct881TecInsere',e);}
+  try{if(typeof CT881!=='undefined'&&typeof CT881.tecladoExterno!=='function')CT881.tecladoExterno=ct948TecladoSteam;}catch(e){ct948Erro('tecladoExterno',e);}}
+
+/* ---------- modo de toque que volta: o que o `touchLayout` moveu é anotado na ida e devolvido na volta ---------- */
+function ct948ToqueFiltra(recs){const L=[];for(const r of recs){const ad=[],rm=[];for(const n of r.addedNodes)if(n.nodeType===1)ad.push(n);for(const n of r.removedNodes)if(n.nodeType===1)rm.push(n);
+    if(ad.length||rm.length)L.push({pai:r.target,ad:ad,rm:rm,ant:r.previousSibling,prox:r.nextSibling});}return L;}
+function ct948ToquePoe(pai,n,rec){const ref=(rec.prox&&rec.prox.parentNode===pai)?rec.prox:((rec.ant&&rec.ant.parentNode===pai)?rec.ant.nextSibling:null);pai.insertBefore(n,ref);}
+function ct948ToqueDesfaz(){const R=CT948.toque.reg;if(!R)return;for(let i=R.length-1;i>=0;i--){const r=R[i];try{
+      for(let j=r.ad.length-1;j>=0;j--){const n=r.ad[j];if(n.parentNode===r.pai)r.pai.removeChild(n);}
+      for(const n of r.rm){if(n.parentNode!==r.pai)ct948ToquePoe(r.pai,n,r);}}catch(e){ct948Erro('toque desfaz',e);}}}
+function ct948ToqueRefaz(){const R=CT948.toque.reg;if(!R)return;for(const r of R){try{
+      for(const n of r.rm){if(n.parentNode===r.pai)r.pai.removeChild(n);}
+      for(const n of r.ad){if(n.parentNode!==r.pai)ct948ToquePoe(r.pai,n,r);}}catch(e){ct948Erro('toque refaz',e);}}CT948.stats.toqueRefaz++;}
+function ct948ToquePode(){try{if(!ct948Vale('toque'))return false;if(!CT948.mesa&&typeof TOUCHDEV!=='undefined'&&TOUCHDEV)return false;return true;}catch(e){return false;}}
+function ct948ToqueVolta(forca){try{if(typeof VJ==='undefined'||!VJ.touch||typeof vjShow!=='function')return false;const TQ=CT948.toque;
+    if(!TQ.reg){if(!TQ.semRetrato){TQ.semRetrato=true;CT948.stats.toqueSemRetrato++;}return false;}
+    if(!forca){if(!ct948ToquePode()||CT948.ultimo==='toque')return false;if(performance.now()-TQ.t<700)return false;
+      try{if(typeof menuOpen!=='undefined'&&menuOpen)return false;}catch(e){}
+      try{if(typeof p788Painel==='function'&&p788Painel())return false;}catch(e){}}
+    try{if(typeof DP!=='undefined'&&DP.size){DP.clear();dpApply();}}catch(e){}
+    try{if(typeof menuOpen!=='undefined'&&menuOpen&&typeof menuShow==='function')menuShow(false);}catch(e){}
+    vjShow(false);if(VJ.touch)return false;
+    ct948ToqueDesfaz();TQ.desfeito=true;
+    try{const bm=document.getElementById('btnMenu');if(bm&&TQ.menuOculto!==null)bm.hidden=TQ.menuOculto;}catch(e){}
+    try{hintFor();}catch(e){}CT948.stats.toqueVolta++;ct948Avisa('toque',{on:false});return true;}catch(e){ct948Erro('toque volta',e);return false;}}
+function ct948InstalaToque(){if(CT948.toqueInst||!ct948Vale('toque')||typeof vjShow!=='function')return;CT948.toqueInst=true;
+  try{const v0=vjShow;vjShow=function(on){let antes=false;try{antes=!!VJ.touch;}catch(e){}
+      if(!(on&&!antes)||!ct948Vale('toque'))return v0.apply(this,arguments);
+      const TQ=CT948.toque;let obs=null;
+      if(!TQ.reg){try{const bm=document.getElementById('btnMenu');TQ.menuOculto=bm?!!bm.hidden:null;}catch(e){}
+        try{obs=new MutationObserver(()=>{});obs.observe(document.body,{childList:true,subtree:true});}catch(e){obs=null;ct948Erro('toque observa',e);}}
+      let r;try{r=v0.apply(this,arguments);}finally{if(obs){try{TQ.reg=ct948ToqueFiltra(obs.takeRecords());CT948.stats.toqueRegistros=TQ.reg.length;}catch(e){ct948Erro('toque registros',e);}try{obs.disconnect();}catch(e){}}}
+      try{if(TQ.reg&&TQ.desfeito){ct948ToqueRefaz();const bm=document.getElementById('btnMenu');if(bm)bm.hidden=false;}}catch(e){ct948Erro('toque refaz',e);}
+      TQ.desfeito=false;CT948.stats.toqueLiga++;ct948Avisa('toque',{on:true});return r;};}catch(e){ct948Erro('vjShow',e);}}
+
+/* ---------- o laço: um embrulho por fora do `pollPad` (antes e depois de tudo o que o jogo faz com o controle) ---------- */
+function ct948Antes(){const agora=performance.now();CT948.stats.quadros++;if(CT948.embrulho)ct948Monta(agora);else ct948Escolhe(ct948Cru(),agora);}
+function ct948Depois(dt){let on=false;try{on=typeof PAD!=='undefined'&&!!PAD.on;}catch(e){}
+  if(on!==CT948.padAntes){const era=CT948.padAntes;CT948.padAntes=on;CT948.sujo=true;
+    if(!on&&CT948.ultimo==='pad')ct948Entrada('teclado');
+    if(era&&!on&&ct948Vale('cartao'))ct948Cartao('fora');
+    ct948Avisa('controle',{ligado:on,id:CT948.ativo?CT948.ativo.id:'',estilo:ct948Estilo()});}
+  CT948.relogio+=dt||0;
+  if(CT948.relogio>.3||CT948.sujo){CT948.relogio=0;let m='';try{m=typeof MODE!=='undefined'?MODE:'';}catch(e){}
+    const k=(on?1:0)+'|'+CT948.ultimo+'|'+ct948Estilo()+'|'+(on&&CT948.ultimo==='pad'&&ct948Luta()?(ct948Combatente()?2:1):0)+'|'+m;
+    if(k!==CT948.chave||CT948.sujo){CT948.chave=k;ct948Refresca();}}
+  try{if(typeof VJ!=='undefined'&&VJ.touch&&CT948.ultimo!=='toque')ct948ToqueVolta(false);}catch(e){}}
+function ct948Instala(){if(CT948.inst||!CT948.on)return;CT948.inst=true;
+  ct948CfgLe();ct948Ouvintes();ct948InstalaFonte();
+  try{if(typeof pollPad==='function'){const pp=pollPad;pollPad=function(dt){try{ct948Antes();}catch(e){ct948Erro('antes',e);}
+        CT948.noPoll++;let r;try{r=pp.apply(this,arguments);}finally{CT948.noPoll--;}
+        try{ct948Depois(dt);}catch(e){ct948Erro('depois',e);}return r;};}}catch(e){ct948Erro('pollPad',e);}
+  /* o aviso de uma linha do controle ligado vira o cartão (só na mesa) */
+  try{if(typeof showToast==='function'){const st=showToast;showToast=function(msg){try{if(CT948.noPoll>0&&ct948Vale('cartao')&&typeof msg==='string'&&/^(Controle conectado|Controller connected|Mando conectado)/.test(msg)){
+          CT948.stats.avisoEngolido++;ct948Cartao('ligado');return;}}catch(e){ct948Erro('aviso do controle',e);}
+        return st.apply(this,arguments);};}}catch(e){ct948Erro('showToast',e);}
+  /* a tecla do aviso «E · ação» */
+  try{if(typeof setFocus==='function'){const sf=setFocus;setFocus=function(){const r=sf.apply(this,arguments);ct948PromptTecla();return r;};}}catch(e){ct948Erro('setFocus',e);}
+  /* a dica do rodapé */
+  try{if(typeof hintFor==='function'){const h0=hintFor;hintFor=function(){
+        try{if(ct948Vale('avisos')&&ct948PadEmUso()&&!(typeof SALA_ED!=='undefined'&&SALA_ED.ativo)){try{socialHud();}catch(e){}setHint(ct948DicaPad());CT948.stats.dicaPad++;return;}}catch(e){ct948Erro('dica',e);}
+        const r=h0.apply(this,arguments);if(ct948Vale('avisos'))ct948DicaTeclas();return r;};}}catch(e){ct948Erro('hintFor',e);}
+  /* a barra de poderes: a combinação do controle só quando ele é a última entrada (a v787 olha `PAD.on`) */
+  try{if(typeof podHud==='function'){const ph=podHud;podHud=function(){let volta=false,on0=false;
+        try{if(ct948Vale('avisos')&&typeof PAD!=='undefined'&&PAD.on&&CT948.ultimo!=='pad'){on0=PAD.on;PAD.on=false;volta=true;}}catch(e){}
+        try{return ph.apply(this,arguments);}finally{if(volta)try{PAD.on=on0;}catch(e){}ct948BarraNomes();}};}}catch(e){ct948Erro('podHud',e);}
+  /* os glifos das barras de ajuda da v881 nos nomes do controle em uso */
+  try{if(typeof ct881Glifo==='function'){const g0=ct881Glifo;ct881Glifo=function(g){try{if(ct948Estilo()!=='xbox')return '<span class="ct881g">'+ct948Rotulo(g)+'</span>';}catch(e){}return g0.apply(this,arguments);};}}catch(e){ct948Erro('ct881Glifo',e);}
+  ct948InstalaVibra();ct948InstalaTexto();ct948InstalaToque();
+  if(CT948.mesa){try{ct948Opcoes();}catch(e){ct948Erro('opções',e);}
+    try{if(typeof mesa943Ouve==='function')mesa943Ouve((tipo,d)=>{try{if(tipo==='cfg'&&d&&typeof d.chave==='string'){if(d.chave.indexOf('ct948.')===0&&!CT948.gravando)ct948CfgLe();else if(d.chave.indexOf('tc947.')===0)CT948.sujo=true;}}catch(e){}});}catch(e){ct948Erro('ouve',e);}}}
+/* ---------- as opções (seção «controles» do menu de pausa; quem desenha é o bloco da pausa) ---------- */
+function ct948Opcoes(){if(typeof mesa943Opcao!=='function')return;const T=ct948T;const poe=(k,v)=>{CT948.gravando=true;try{ct948CfgPoe(k,v);}finally{CT948.gravando=false;}};
+  mesa943Opcao({id:'ct948.zona',secao:'controles',ordem:60,tipo:'faixa',min:.05,max:.4,passo:.01,rotulo:()=>T('Controle: zona morta dos analógicos','Controller: stick dead zone'),
+    dica:()=>T('Aumente se o leitor ou a câmera andam sozinhos.','Raise it if the reader or the camera drifts on its own.'),formato:v=>Math.round(v*100)+'%',le:()=>CT948.cfg.zona,poe:v=>{v=Math.max(.05,Math.min(.4,+v||.16));poe('zona',Math.round(v*100)/100);}});
+  mesa943Opcao({id:'ct948.sens',secao:'controles',ordem:61,tipo:'faixa',min:.3,max:3,passo:.1,rotulo:()=>T('Controle: sensibilidade da câmera','Controller: camera sensitivity'),
+    dica:()=>T('Velocidade da câmera no analógico direito (separada da do mouse).','Camera speed on the right stick (separate from the mouse).'),formato:v=>(Math.round(v*10)/10).toFixed(1)+'×',le:()=>Math.round(ct948SensPad()*10)/10,poe:v=>{v=Math.max(.3,Math.min(3,+v||1));poe('sens',Math.round(v*10)/10);}});
+  mesa943Opcao({id:'ct948.vibra',secao:'controles',ordem:62,tipo:'chave',rotulo:()=>T('Controle: vibração','Controller: vibration'),
+    dica:()=>T('Vibração leve ao levar ou acertar um golpe e ao abrir um baú.','Light rumble when you take or land a hit and when you open a chest.'),le:()=>!!CT948.cfg.vibra,poe:v=>{poe('vibra',!!v);if(v)ct948Vibra('abateu',true);}});
+  mesa943Opcao({id:'ct948.glifos',secao:'controles',ordem:63,tipo:'lista',rotulo:()=>T('Controle: nomes dos botões','Controller: button prompts'),
+    dica:()=>T('Automático lê o tipo do controle; pela Steam ele costuma aparecer como Xbox.','Auto reads the controller type; through Steam it usually shows up as Xbox.'),
+    valores:()=>[{v:'auto',rotulo:T('Automático','Auto')},{v:'xbox',rotulo:'Xbox (A B X Y)'},{v:'ps',rotulo:'PlayStation (✕ ○ □ △)'},{v:'switch',rotulo:'Nintendo Switch (B A Y X)'}],
+    le:()=>CT948.cfg.glifos,poe:v=>{poe('glifos',['auto','xbox','ps','switch'].indexOf(v)>=0?v:'auto');}});}
+try{ct948Instala();}catch(e){ct948Erro('instala',e);}
+window.__controle948={
+  estado:function(){let touchdev=null,toque=null,padOn=null;try{touchdev=!!TOUCHDEV;}catch(e){}try{toque=!!VJ.touch;}catch(e){}try{padOn=!!PAD.on;}catch(e){}
+    return {on:CT948.on,mesa:CT948.mesa,itens:Object.fromEntries(CT948.itens.map(k=>[k,ct948Vale(k)])),ultimo:CT948.ultimo,padOn:padOn,padEmUso:ct948PadEmUso(),estilo:ct948Estilo(),auto:CT948.auto,
+      ativo:CT948.ativo?{index:CT948.ativo.index,id:CT948.ativo.id,vibra:!!(CT948.ativo.vibrationActuator&&CT948.ativo.vibrationActuator.playEffect)}:null,
+      cfg:Object.assign({},CT948.cfg),sensPad:ct948SensPad(),embrulho:CT948.embrulho,primeiro:CT948.primeiro,touchdev:touchdev,toque:toque,
+      toqueReg:CT948.toque.reg?CT948.toque.reg.length:null,toqueDesfeito:CT948.toque.desfeito,steamPend:CT948.steam.pend};},
+  stats:CT948.stats,erros:CT948.erros,acoes:CT948.acoes,
+  aoPrimeiroBotao:ct948AoPrimeiroBotao,
+  ultimo:function(){return CT948.ultimo;},padEmUso:ct948PadEmUso,
+  nome:ct948Nome,rotulo:ct948Rotulo,glifo:ct948Glifo,tecla:ct948Tecla,estilo:ct948Estilo,
+  tipo:function(t){if(['auto','xbox','ps','switch'].indexOf(t)<0)return ct948Estilo();CT948.gravando=true;try{ct948CfgPoe('glifos',t);}finally{CT948.gravando=false;}return ct948Estilo();},
+  atualiza:function(){CT948.sujo=true;try{ct948Refresca();}catch(e){ct948Erro('atualiza',e);}},
+  fonte:function(fn){if(CT948.embrulho){CT948.fonte=typeof fn==='function'?fn:null;CT948.vistaT=0;}else if(typeof fn==='function'){try{Object.defineProperty(navigator,'getGamepads',{configurable:true,writable:true,value:fn});}catch(e){ct948Erro('fonte teste',e);}}return CT948.embrulho;},
+  entrada:function(t){if(['teclado','pad','toque'].indexOf(t)>=0){if(t==='toque')CT948.toque.t=performance.now();ct948Entrada(t);}return CT948.ultimo;},
+  vibra:function(t,forca){return ct948Vibra(t||'deu',forca!==false);},cartao:ct948Cartao,dicaPad:ct948DicaPad,toqueVolta:function(forca){return ct948ToqueVolta(!!forca);},
+  tecladoAbre:ct948TecladoAbre,campoTexto:ct948CampoTexto
 };
 
 window.__build434={revision:434,family:"web",edition:"pt"};
