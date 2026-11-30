@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v948</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v949</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -148732,6 +148732,386 @@ window.__controle948={
   entrada:function(t){if(['teclado','pad','toque'].indexOf(t)>=0){if(t==='toque')CT948.toque.t=performance.now();ct948Entrada(t);}return CT948.ultimo;},
   vibra:function(t,forca){return ct948Vibra(t||'deu',forca!==false);},cartao:ct948Cartao,dicaPad:ct948DicaPad,toqueVolta:function(forca){return ct948ToqueVolta(!!forca);},
   tecladoAbre:ct948TecladoAbre,campoTexto:ct948CampoTexto
+};
+
+/* ===================== v949 · SOM, ESCALA DA INTERFACE, BRILHO E VOZ DO CONTO (bloco `OP949`) =====================
+   Pedido do Luiz (30/11, depois da revisão da Steam — itens 19, 14 e parte do 11): «ok, siga com todos os ajustes».
+   COMO ERA: (1) som: um liga/desliga e dois deslizantes (ambiente `bibamb`, música `bibmus`); nenhum volume geral nem de efeitos — e os
+   efeitos de combate (`SFX199`) saíam pelo ganho da MÚSICA (`MUS.sfx → MUS.g`): música em 0 calava os golpes; (2) `somLiga()` e
+   `unlockAudio130()` só rodavam em `pointerdown`/`keydown`/`touchstart`: abertura e Corredor mudos, e quem joga só no controle ficava sem
+   som; com o ambiente em 0 e a música acima de 0 a música não voltava no arranque seguinte; (3) interface em px fixos (8–12 px), sem
+   escala; (4) nenhum brilho; (5) a voz do conto (🔊) era sempre `pt-BR` — a edição inglesa lia inglês com voz portuguesa.
+   COMO FICA — só com a edição de mesa (`MESA943.on`):
+   (1) VOLUME GERAL e VOLUME DE EFEITOS: todo nó que o jogo liga ao destino do `AudioContext` passa por uma barra própria
+       (efeitos → geral → destino; ambiente `SOM.master` e música `MUS.g` vão direto ao geral, com os volumes que já tinham); os efeitos
+       de combate saem do ganho da música para a barra de efeitos, com reverberação própria e no mesmo nível de antes (0,35 = a música
+       padrão). Quatro opções na seção `audio` (geral, música, ambiente, efeitos); música e ambiente mexem nos MESMOS deslizantes de
+       Controles (`#setMus`/`#setAmb`), que continuam valendo. A voz do conto segue o volume geral.
+   (2) SOM DESDE O ARRANQUE: tenta ligar já na tela de carregamento; a música e o ambiente só começam quando o `AudioContext` está
+       de fato rodando (a música é agendada por relógio: com o contexto suspenso as notas se empilhariam). Se ficar suspenso, liga no
+       primeiro gesto e no primeiro botão do controle (`__controle948.aoPrimeiroBotao`, ou leitura própria de `navigator.getGamepads`).
+   (3) ESCALA DA INTERFACE 80–150 % (seção `acesso`): `zoom` em cada filho direto do `<body>` (menos o canvas 3D, a tela de carga e as
+       camadas de tela cheia), com as medidas `vw`/`vh` das folhas de estilo divididas pela escala, as regras `@media (max-width/height)`
+       repetidas com o limite multiplicado, e as quatro peças que o jogo posiciona por conta em px de tela (`#tip`, `#btnVisita`,
+       `#btnMenu`, `#btnAmigo401`) convertidas. O canvas e as contas do mouse no mundo não mudam. Padrão 125 % em tela de altura ≤ 800 px físicos
+       (`screen.height × devicePixelRatio`: a escala do Windows não conta duas vezes).
+       Quem quiser uma peça sua FORA da escala: classe `op949fora` no filho do `<body>`.
+   (4) BRILHO 60–150 % (seção `graficos`): multiplicador aplicado na hora em que o three envia `toneMappingExposure` à placa — quem
+       mexe na exposição (salas, Papel, portais, vestíbulos) continua lendo e gravando o valor de sempre.
+   Vale para TODAS as edições (defeito): (5) a voz do conto é escolhida pelo idioma do TEXTO lido (palavras do próprio conto; na dúvida,
+   `document.documentElement.lang`) — inglês com voz inglesa (en-US primeiro), português com pt-BR, espanhol com voz espanhola.
+   Chaves: `?opcoes949=0` (tudo como era), `?som949=0`, `?arranque949=0`, `?escala949=0`, `?midia949=0` (só as regras `@media`),
+   `?brilho949=0`, `?voz949=0`. Gancho `window.__opcoes949` (`estado`, `stats`, `erros`, `volume`, `escala`, `brilho`, `lingua`, `liga`). */
+const OP949=(function(){
+  let q='';try{q=location.search+location.hash;}catch(e){}
+  const fora=n=>new RegExp('[?&#]'+n+'=0','i').test(q);
+  const on=!fora('opcoes949');let mesa=false;try{mesa=(typeof MESA943!=='undefined')&&!!MESA943.on;}catch(e){}
+  return {on:on,mesa:mesa,som:on&&mesa&&!fora('som949'),arranque:on&&mesa&&!fora('arranque949'),escala:on&&mesa&&!fora('escala949'),
+    midia:!fora('midia949'),brilho:on&&mesa&&!fora('brilho949'),voz:on&&!fora('voz949'),erros:[],
+    stats:{desvios:0,barras:0,sfxRota:0,tentativas:0,ligou:'',botao:'',folhas:0,regras:0,midias:0,convertidas:0,exposicoes:0,falas:0,opcoes:0}};
+})();
+function op949Erro(onde,e){try{OP949.erros.push(onde+': '+(e&&e.message||e));if(OP949.erros.length>30)OP949.erros.shift();}catch(_){}}
+function op949Le(chave,padrao){try{return (typeof mesa943Le==='function')?mesa943Le('op949.'+chave,padrao):padrao;}catch(e){return padrao;}}
+function op949Grava(chave,valor){try{if(typeof mesa943Grava==='function')mesa943Grava('op949.'+chave,valor);}catch(e){op949Erro('grava '+chave,e);}}
+function op949Pct(v,min,max,padrao){v=Math.round(+v);if(!Number.isFinite(v))v=padrao;return Math.max(min,Math.min(max,v));}
+
+/* ---------- (1) volume geral e volume de efeitos ---------- */
+const OP949_SOM={on:false,geral:1,efeitos:1,trim:0.35,bus:null,lista:[],con0:null,des0:null,sfxFeito:false,sfxTrim:null,sfxRev:null,dingT:0};
+function op949Bus(ctx){
+  const S=OP949_SOM;let b=S.bus.get(ctx);if(b)return b;
+  const g=ctx.createGain(),e=ctx.createGain();g.gain.value=S.geral;e.gain.value=S.efeitos;
+  S.con0.call(e,g);S.con0.call(g,ctx.destination);b={ctx:ctx,geral:g,efeitos:e};S.bus.set(ctx,b);
+  let fora=false;try{fora=(typeof OfflineAudioContext!=='undefined')&&(ctx instanceof OfflineAudioContext);}catch(x){}
+  if(!fora)S.lista.push(b);OP949.stats.barras++;return b;
+}
+function op949Continuo(no){try{if(typeof SOM!=='undefined'&&SOM.master&&no===SOM.master)return true;if(typeof MUS!=='undefined'&&MUS.g&&no===MUS.g)return true;}catch(e){}return false;}
+function op949SomInstala(){
+  const S=OP949_SOM;
+  try{
+    if(typeof AudioNode==='undefined'||!AudioNode.prototype||typeof AudioNode.prototype.connect!=='function')return false;
+    S.bus=new WeakMap();S.con0=AudioNode.prototype.connect;S.des0=AudioNode.prototype.disconnect;
+    S.geral=op949Pct(op949Le('geral',100),0,100,100)/100;S.efeitos=op949Pct(op949Le('efeitos',100),0,100,100)/100;
+    AudioNode.prototype.connect=function(dest){
+      let alvo=null;
+      try{if(S.on&&dest&&this.context&&dest===this.context.destination){const b=op949Bus(this.context);if(this!==b.geral)alvo=op949Continuo(this)?b.geral:b.efeitos;}}catch(e){alvo=null;}
+      if(alvo){const a=Array.prototype.slice.call(arguments);a[0]=alvo;S.con0.apply(this,a);OP949.stats.desvios++;return dest;}
+      return S.con0.apply(this,arguments);
+    };
+    AudioNode.prototype.disconnect=function(dest){
+      try{if(S.on&&arguments.length&&dest&&this.context&&dest===this.context.destination){const b=S.bus.get(this.context);
+          if(b&&this!==b.geral){try{S.des0.call(this,b.geral);}catch(e){}try{S.des0.call(this,b.efeitos);}catch(e){}return;}}}catch(e){}
+      return S.des0.apply(this,arguments);
+    };
+    S.on=true;
+    /* o que já estava ligado ao destino quando o bloco chega (o `warmAudio130` cria o contexto no arranque) */
+    try{if(typeof SOM!=='undefined'&&SOM.master&&SOM.ctx){S.des0.call(SOM.master);SOM.master.connect(SOM.ctx.destination);}}catch(e){op949Erro('som religa ambiente',e);}
+    try{if(typeof MUS!=='undefined'&&MUS.g&&MUS.ctx){S.des0.call(MUS.g);MUS.g.connect(MUS.ctx.destination);}}catch(e){op949Erro('som religa música',e);}
+    /* efeitos de combate: fora do ganho da música */
+    try{if(typeof musInit==='function'){const mi0=musInit;musInit=function(){const r=mi0.apply(this,arguments);try{if(r)op949SfxRota();}catch(e){op949Erro('sfx rota',e);}return r;};}}catch(e){op949Erro('musInit',e);}
+    try{op949SfxRota();}catch(e){op949Erro('sfx rota 0',e);}
+    return true;
+  }catch(e){op949Erro('som instala',e);return false;}
+}
+function op949SfxRota(){
+  const S=OP949_SOM;if(!S.on||S.sfxFeito||typeof MUS==='undefined'||!MUS.ctx||!MUS.sfx||!MUS.rev||!MUS.g)return;
+  const c=MUS.ctx,b=op949Bus(c);
+  const trim=c.createGain();trim.gain.value=S.trim;S.con0.call(trim,b.efeitos);
+  const rev=c.createConvolver();rev.buffer=MUS.rev.buffer;const rg=c.createGain();rg.gain.value=0.32;S.con0.call(rev,rg);S.con0.call(rg,trim);
+  S.des0.call(MUS.sfx);S.con0.call(MUS.sfx,trim);S.con0.call(MUS.sfx,rev);
+  S.sfxTrim=trim;S.sfxRev=rev;S.sfxFeito=true;OP949.stats.sfxRota++;
+}
+function op949Ganho(p,v,ctx){try{if(ctx.state==='running'){p.cancelScheduledValues(ctx.currentTime);p.setTargetAtTime(v,ctx.currentTime,0.04);}else p.value=v;}catch(e){try{p.value=v;}catch(_){}}}
+function op949Volume(tipo,pct,guarda){
+  const S=OP949_SOM;pct=op949Pct(pct,0,100,100);
+  if(tipo==='geral'){S.geral=pct/100;for(const b of S.lista)op949Ganho(b.geral.gain,S.geral,b.ctx);if(guarda)op949Grava('geral',pct);}
+  else if(tipo==='efeitos'){S.efeitos=pct/100;for(const b of S.lista)op949Ganho(b.efeitos.gain,S.efeitos,b.ctx);if(guarda){op949Grava('efeitos',pct);
+      try{const t=performance.now();if(t-S.dingT>180&&typeof ding==='function'){S.dingT=t;ding(1);}}catch(e){}}}
+  return pct;
+}
+/* música e ambiente: os deslizantes de Controles são a fonte — a opção só mexe neles */
+function op949Antigo(id,alvo,chave,pct){
+  pct=op949Pct(pct,0,100,0);
+  try{const sl=document.getElementById(id);if(sl){sl.value=String(pct);sl.dispatchEvent(new Event('input',{bubbles:true}));return pct;}}catch(e){op949Erro('deslizante '+id,e);}
+  try{alvo.vol=pct/100;try{localStorage.setItem(chave,String(pct));}catch(e){}if(pct>0&&typeof somLiga==='function')somLiga();if(typeof somVolume==='function')somVolume();}catch(e){op949Erro('volume '+chave,e);}
+  return pct;
+}
+
+/* ---------- (2) som desde o arranque ---------- */
+function op949Rodando(){try{return typeof SOM!=='undefined'&&!!SOM.ctx&&SOM.ctx.state==='running';}catch(e){return false;}}
+function op949Liga(porque){
+  try{
+    if(typeof SOM==='undefined'||typeof somLiga!=='function'||typeof somCtx!=='function')return false;
+    const quer=SOM.vol>0||(typeof MUS!=='undefined'&&MUS.vol>0);if(!quer)return false;
+    const c=somCtx();if(!c)return false;
+    if(!OP949.arrOuve){OP949.arrOuve=true;try{c.addEventListener('statechange',()=>{try{if(c.state==='running'&&!SOM.pronto)op949Liga('estado');}catch(e){}});}catch(e){}}
+    if(c.state==='running'){if(!SOM.pronto){somLiga();OP949.stats.ligou=porque;}return true;}
+    OP949.stats.tentativas++;
+    try{const p=c.resume();if(p&&typeof p.then==='function')p.then(()=>{try{if(c.state==='running'&&!SOM.pronto){somLiga();OP949.stats.ligou=porque+' (depois)';}}catch(e){}}).catch(()=>{});}catch(e){}
+    return false;
+  }catch(e){op949Erro('liga '+porque,e);return false;}
+}
+function op949ArranqueInstala(){
+  try{
+    op949Liga('carga');
+    for(const ev of ['pointerdown','keydown','touchstart'])window.addEventListener(ev,()=>{try{if(typeof SOM!=='undefined'&&SOM.pronto&&op949Rodando())return;op949Liga('gesto');}catch(e){}},{capture:true,passive:true});
+    let pelo948=false;
+    try{const C=window.__controle948;if(C&&typeof C.aoPrimeiroBotao==='function'){C.aoPrimeiroBotao(()=>{op949Liga('controle948');});pelo948=true;OP949.stats.botao='controle948';}}catch(e){op949Erro('controle948',e);}
+    if(!pelo948){OP949.stats.botao='leitura própria';let antes=false;
+      const t=setInterval(()=>{try{
+        if(typeof SOM!=='undefined'&&SOM.pronto&&op949Rodando()){clearInterval(t);return;}
+        let agora=false;const L=(navigator.getGamepads&&navigator.getGamepads())||[];
+        for(let i=0;i<L.length&&!agora;i++){const g=L[i];if(!g||!g.buttons)continue;for(let k=0;k<g.buttons.length;k++){const b=g.buttons[k];if(b&&(b.pressed||b.value>0.5)){agora=true;break;}}}
+        if(agora&&!antes)op949Liga('controle');antes=agora;}catch(e){}},200);}
+  }catch(e){op949Erro('arranque',e);}
+}
+
+/* ---------- (3) escala da interface ---------- */
+const OP949_ESC={pct:100,z:1,padrao:100,ok:null,sonda:null,folha:null,nFolhas:-1,vigia:0,timer:0,midia:true,obs:[],
+  fora:'canvas,script,style,link,template,#load,.vig,#grao,#danoFlash,#fade,#ct881Cursor,.op949fora',
+  tela:{tip:['left','top'],btnVisita:['left'],btnMenu:['left','top'],btnAmigo401:['left','top']}};
+/* o que o navegador faz com `zoom`: o retângulo medido acompanha a escala? as medidas `vw` crescem junto? */
+function op949Sonda(){
+  const E=OP949_ESC;
+  try{const d=document.createElement('div');d.className='op949fora';d.style.cssText='position:fixed;left:100px;top:0;width:100px;height:10px;zoom:2;visibility:hidden;pointer-events:none';
+    const i=document.createElement('div');i.style.cssText='width:10vw;height:1px';d.appendChild(i);document.body.appendChild(d);
+    const r=d.getBoundingClientRect(),ri=i.getBoundingClientRect();document.body.removeChild(d);
+    E.sonda={largura:Math.round(r.width*10)/10,esquerda:Math.round(r.left*10)/10,vw:Math.round(ri.width/Math.max(1,innerWidth*0.1)*100)/100};
+    E.ok=Math.abs(r.width-200)<2;return E.ok;
+  }catch(e){op949Erro('sonda',e);E.ok=false;return false;}
+}
+function op949Topo(el){let t=el;while(t&&t.parentNode&&t.parentNode!==document.body)t=t.parentNode;return (t&&t.parentNode===document.body)?t:null;}
+/* a regra alcança alguma peça que NÃO é escalada (canvas, tela de carga, <html>, <body>)? então fica como está */
+function op949AlcancaFora(sel){
+  try{const L=document.querySelectorAll(sel);for(let i=0;i<L.length;i++){const t=op949Topo(L[i]);if(!t||t.matches(OP949_ESC.fora))return true;}}catch(e){return true;}
+  return false;
+}
+function op949Partes(sel){const P=[];let d=0,ini=0;for(let i=0;i<sel.length;i++){const c=sel[i];if(c==='('||c==='[')d++;else if(c===')'||c===']')d--;else if(c===','&&d===0){P.push(sel.slice(ini,i));ini=i+1;}}P.push(sel.slice(ini));return P.map(s=>s.trim()).filter(Boolean);}
+function op949Seletor(sel){
+  const out=[];
+  for(const p of op949Partes(sel)){if(/^(html|:root)\b/i.test(p)||/^body\s*$/i.test(p))continue;const semPseudo=p.replace(/::?[a-z-]+(\([^)]*\))?\s*$/i,'')||p;if(op949AlcancaFora(semPseudo))continue;out.push('html.op949esc '+p);}
+  return out.join(',');
+}
+const OP949_VU=/(^|[^\w.#-])(-?\d*\.?\d+)(dvw|dvh|svw|svh|lvw|lvh|vmin|vmax|vw|vh)\b/g;
+function op949Medidas(estilo,todas){
+  let css='';
+  for(let i=0;i<estilo.length;i++){const p=estilo[i];let v=estilo.getPropertyValue(p);if(!v)continue;const tem=v.indexOf('url(')<0&&(OP949_VU.lastIndex=0,OP949_VU.test(v));
+    if(!tem&&!todas)continue;if(tem){OP949_VU.lastIndex=0;v=v.replace(OP949_VU,(m,a,n,u)=>a+'calc('+n+u+' / var(--op949z))');}
+    css+=p+':'+v+(estilo.getPropertyPriority(p)?' !important':'')+';';}
+  return css;
+}
+function op949Regras(lista,todas,trocaVU){
+  let css='';
+  for(let i=0;i<lista.length;i++){const r=lista[i];
+    try{
+      if(r.type===1){
+        if(!todas){const t=r.cssText;if(!trocaVU||t.indexOf('v')<0||!/\d(dvw|dvh|svw|svh|lvw|lvh|vmin|vmax|vw|vh)\b/.test(t))continue;}
+        const corpo=trocaVU?op949Medidas(r.style,todas):(todas?r.style.cssText:'');if(!corpo)continue;
+        const sel=op949Seletor(r.selectorText);if(!sel)continue;css+=sel+'{'+corpo+'}\n';OP949.stats.regras++;
+      }else if(r.type===4){
+        const cond=r.conditionText||(r.media&&r.media.mediaText)||'';
+        const dentro=op949Regras(r.cssRules,todas,trocaVU);if(dentro)css+='@media '+cond+'{\n'+dentro+'}\n';
+        /* limites de largura/altura: valem para a tela «do tamanho que a interface enxerga» (tela ÷ escala) */
+        if(!todas&&OP949_ESC.midia&&OP949_ESC.z>1&&/max-(width|height)\s*:\s*[\d.]+px/i.test(cond)&&!/min-(width|height)/i.test(cond)){
+          const cond2=cond.replace(/(max-(?:width|height)\s*:\s*)([\d.]+)px/gi,(m,a,n)=>a+Math.round(parseFloat(n)*OP949_ESC.z)+'px');
+          const copia=op949Regras(r.cssRules,true,trocaVU);if(copia){css+='@media '+cond2+'{\n'+copia+'}\n';OP949.stats.midias++;}
+        }
+      }
+    }catch(e){op949Erro('regra',e);}
+  }
+  return css;
+}
+function op949Folha(){
+  const E=OP949_ESC;
+  try{
+    if(!E.folha){E.folha=document.createElement('style');E.folha.id='op949Folha';}
+    const base='html.op949esc body>*:not('+E.fora+'){zoom:var(--op949z)}\n';
+    let css='';OP949.stats.regras=0;OP949.stats.midias=0;const trocaVU=!E.sonda||E.sonda.vw>1.05;
+    const F=document.styleSheets;
+    for(let i=0;i<F.length;i++){const f=F[i];if(f.ownerNode===E.folha)continue;let R=null;try{R=f.cssRules;}catch(e){R=null;}if(R)css+=op949Regras(R,false,trocaVU);}
+    E.folha.textContent=base+css;if(E.folha.parentNode!==document.head||document.head.lastElementChild!==E.folha)document.head.appendChild(E.folha);
+    E.nFolhas=document.styleSheets.length;OP949.stats.folhas++;
+  }catch(e){op949Erro('folha',e);}
+}
+/* peças que o jogo põe em px de TELA (a conta vem do mouse ou do retângulo de uma vizinha): dentro da escala o valor é dividido */
+/* o valor convertido é escrito como `calc(…px)`: o jogo nunca escreve assim, então dá para saber de quem é cada valor */
+function op949TelaPoe(o){
+  const z=OP949_ESC.z;
+  for(const p of o.props){const v=o.el.style[p];if(!v){o.tela[p]=null;continue;}if(v.indexOf('calc(')===0||!/^-?[\d.]+px$/.test(v))continue;
+    const n=parseFloat(v);if(!Number.isFinite(n))continue;o.tela[p]=n;o.el.style[p]='calc('+(Math.round(n/z*100)/100)+'px)';OP949.stats.convertidas++;}
+}
+function op949TelaVolta(o){for(const p of o.props){const v=o.el.style[p];if(v&&v.indexOf('calc(')===0&&o.tela[p]!=null)o.el.style[p]=o.tela[p]+'px';}}
+function op949TelaLiga(){
+  const E=OP949_ESC;
+  for(const id in E.tela){try{const el=document.getElementById(id);if(!el)continue;let o=E.obs.find(x=>x.el===el);
+      if(!o){o={el:el,props:E.tela[id],tela:{},z:E.z,mo:null};o.mo=new MutationObserver(()=>{try{if(OP949_ESC.z!==1)op949TelaPoe(o);}catch(e){}});o.mo.observe(el,{attributes:true,attributeFilter:['style']});E.obs.push(o);}
+      else if(o.z!==E.z){op949TelaVolta(o);o.z=E.z;}
+      op949TelaPoe(o);}catch(e){op949Erro('tela '+id,e);}}
+}
+function op949TelaSolta(){
+  const E=OP949_ESC;
+  for(const o of E.obs){try{o.mo.disconnect();op949TelaVolta(o);}catch(e){}}
+  E.obs=[];
+}
+/* depois de mudar a escala, as peças que o jogo encosta numa vizinha (Convidar ao lado da vida, Menu ao lado da Estante, Visitar amigo)
+   são recalculadas pelas próprias funções do jogo — o valor guardado era da escala anterior */
+function op949Vizinhas(){
+  try{if(typeof c449Vizinho==='function')c449Vizinho();}catch(e){op949Erro('c449Vizinho',e);}
+  try{if(typeof ms750Hud==='function')ms750Hud();}catch(e){op949Erro('ms750Hud',e);}
+}
+function op949EscalaAplica(pct){
+  const E=OP949_ESC,H=document.documentElement;
+  try{
+    pct=op949Pct(pct,80,150,100);if(E.ok===null)op949Sonda();if(!E.ok)pct=100;
+    E.pct=pct;E.z=pct/100;
+    if(E.z===1){H.classList.remove('op949esc');H.style.removeProperty('--op949z');op949TelaSolta();if(E.vigia){clearInterval(E.vigia);E.vigia=0;}op949Vizinhas();return pct;}
+    H.style.setProperty('--op949z',String(E.z));op949Folha();H.classList.add('op949esc');op949TelaLiga();op949Vizinhas();
+    /* folhas de estilo que chegam depois (blocos que só montam o CSS ao abrir a janela) e peças que nascem depois */
+    if(!E.vigia)E.vigia=setInterval(()=>{try{if(OP949_ESC.z===1)return;if(document.styleSheets.length!==OP949_ESC.nFolhas)op949Folha();op949TelaLiga();}catch(e){}},1500);
+  }catch(e){op949Erro('escala',e);}
+  return pct;
+}
+/* a opção guarda na hora e aplica quando a mão para (o próprio menu cresce com a escala: sem isto a faixa fugiria do ponteiro) */
+function op949EscalaPoe(pct,jah){
+  const E=OP949_ESC;pct=op949Pct(pct,80,150,100);E.pend=pct;op949Grava('escala',pct);clearTimeout(E.timer);
+  if(jah){E.pend=null;return op949EscalaAplica(pct);}
+  E.timer=setTimeout(()=>{const v=OP949_ESC.pend;OP949_ESC.pend=null;if(v!=null)op949EscalaAplica(v);},350);return pct;
+}
+
+/* ---------- (4) brilho ---------- */
+const OP949_BRI={pct:100,mult:1,feito:false,tentativas:0,timer:0};
+function op949BrilhoInstala(){
+  const B=OP949_BRI;if(B.feito)return true;
+  try{
+    if(typeof renderer==='undefined'||!renderer||!renderer.info)return false;
+    const P=renderer.info.programs;if(!P||!P.length)return false;let proto=null;
+    for(let i=0;i<P.length&&!proto;i++){const p=P[i];if(p&&typeof p.getUniforms==='function'){const u=p.getUniforms();const pr=u&&Object.getPrototypeOf(u);if(pr&&pr!==Object.prototype&&typeof pr.setValue==='function'&&u.map)proto=pr;}}
+    if(!proto)return false;
+    const sv0=proto.setValue,gl=renderer.getContext();
+    proto.setValue=function(g,nome,valor,tex){
+      if(nome==='toneMappingExposure'&&g===gl&&typeof valor==='number'&&OP949_BRI.mult!==1){valor=valor*OP949_BRI.mult;OP949.stats.exposicoes++;}
+      return sv0.call(this,g,nome,valor,tex);
+    };
+    B.feito=true;return true;
+  }catch(e){op949Erro('brilho instala',e);return false;}
+}
+function op949BrilhoPoe(pct,guarda){
+  const B=OP949_BRI;pct=op949Pct(pct,60,150,100);B.pct=pct;B.mult=pct/100;if(guarda)op949Grava('brilho',pct);
+  if(!B.feito&&!op949BrilhoInstala()&&!B.timer){B.timer=setInterval(()=>{B.tentativas++;if(op949BrilhoInstala()||B.tentativas>600){clearInterval(B.timer);B.timer=0;}},500);}
+  return pct;
+}
+
+/* ---------- (5) voz do conto: pelo idioma do texto (todas as edições) ---------- */
+const OP949_VOZ={on:false,cache:{chave:'',lingua:''},ultima:null,
+  codigo:{pt:'pt-BR',en:'en-US',es:'es-ES'},
+  prefere:{pt:['pt-br','pt-pt'],en:['en-us','en-gb','en-au','en-ca'],es:['es-es','es-mx','es-us','es-419']},
+  palavras:{
+    en:new Set('the and of to was with that his her you is it for had were not she he they this from but have on at by be are in what when there would their said'.split(' ')),
+    pt:new Set('não uma com em os do da dos das na ele ela foi mais mas são você seu sua ao é um e pelo pela isso muito já também quando o nos nas eu meu minha tinha estava'.split(' ')),
+    es:new Set('el los las del y con una pero más él ella en es lo muy al su un fue cuando también ya ha le sus había estaba yo mi qué'.split(' '))}};
+function op949LinguaBase(){let l='';try{l=String(document.documentElement.lang||'').slice(0,2).toLowerCase();}catch(e){}return (l==='en'||l==='es'||l==='pt')?l:'pt';}
+function op949Lingua(texto){
+  const V=OP949_VOZ,base=op949LinguaBase();
+  try{
+    const T=String(texto||'').slice(0,8000).toLowerCase().split(/[^a-zà-öø-ÿ]+/);const n={en:0,pt:0,es:0};
+    for(let i=0;i<T.length;i++){const w=T[i];if(!w)continue;if(V.palavras.en.has(w))n.en++;if(V.palavras.pt.has(w))n.pt++;if(V.palavras.es.has(w))n.es++;}
+    const ord=['en','pt','es'].sort((a,b)=>n[b]-n[a]);V.contagem=n;
+    if(n[ord[0]]>=3&&n[ord[0]]>=n[ord[1]]*1.3)return ord[0];
+  }catch(e){op949Erro('lingua',e);}
+  return base;
+}
+/* a língua do CONTO inteiro (um título de três palavras não decide sozinho) */
+function op949LinguaDoConto(textoDaFala){
+  const V=OP949_VOZ;
+  try{if(typeof TTS!=='undefined'&&TTS.paras&&TTS.paras.length){const chave=(typeof leiGenre!=='undefined'?String(leiGenre):'')+'|'+TTS.paras.length+'|'+op949LinguaBase();
+      if(V.cache.chave!==chave){let t='';for(let i=0;i<TTS.paras.length&&t.length<8000;i++)t+=' '+TTS.paras[i].textContent;V.cache={chave:chave,lingua:op949Lingua(t)};}
+      return V.cache.lingua;}}catch(e){op949Erro('lingua do conto',e);}
+  return op949Lingua(textoDaFala);
+}
+function op949VozPara(l){
+  const V=OP949_VOZ;let vs=[];try{vs=speechSynthesis.getVoices()||[];}catch(e){}
+  const norma=v=>String(v&&v.lang||'').toLowerCase().replace('_','-');const pref=V.prefere[l]||[];
+  const C=[];for(let i=0;i<vs.length;i++)if(norma(vs[i]).slice(0,2)===l)C.push(vs[i]);if(!C.length)return null;
+  const nota=v=>{let i=pref.indexOf(norma(v));if(i<0)i=pref.length;return i*10+(v.localService===false?2:0)+(v.default?0:1);};
+  C.sort((a,b)=>nota(a)-nota(b));return C[0];
+}
+function op949Fala(u){
+  const V=OP949_VOZ;
+  try{if(!u||typeof u!=='object')return;const l=op949LinguaDoConto(u.text),v=op949VozPara(l);
+    if(v){try{u.voice=v;}catch(e){}u.lang=v.lang||V.codigo[l];}else{try{u.voice=null;}catch(e){}u.lang=V.codigo[l];}
+    if(OP949_SOM.on){try{u.volume=Math.max(0,Math.min(1,OP949_SOM.geral));}catch(e){}}
+    V.ultima={lingua:l,lang:u.lang,voz:v?String(v.name||''):''};OP949.stats.falas++;
+  }catch(e){op949Erro('fala',e);}
+}
+function op949VozInstala(){
+  const V=OP949_VOZ;
+  try{
+    if(typeof ttsProx!=='function'||typeof ttsVoz!=='function')return false;
+    try{if(window.speechSynthesis&&typeof speechSynthesis.getVoices==='function')speechSynthesis.getVoices();}catch(e){}
+    const tv0=ttsVoz;ttsVoz=function(){if(!OP949_VOZ.on)return tv0.apply(this,arguments);try{return op949VozPara(op949LinguaDoConto(''));}catch(e){return tv0.apply(this,arguments);}};
+    const tp0=ttsProx;ttsProx=function(){
+      if(!OP949_VOZ.on)return tp0.apply(this,arguments);
+      let ss=null,proprio=false,fala0=null;
+      try{ss=window.speechSynthesis;if(ss&&typeof ss.speak==='function'){proprio=Object.prototype.hasOwnProperty.call(ss,'speak');fala0=ss.speak;ss.speak=function(u){op949Fala(u);return fala0.apply(this,arguments);};}else ss=null;}catch(e){ss=null;}
+      try{return tp0.apply(this,arguments);}
+      finally{try{if(ss){if(proprio)ss.speak=fala0;else delete ss.speak;}}catch(e){}}
+    };
+    V.on=true;return true;
+  }catch(e){op949Erro('voz instala',e);return false;}
+}
+
+/* ---------- instalação e opções ---------- */
+if(OP949.voz)op949VozInstala();
+if(OP949.som)op949SomInstala();
+if(OP949.arranque)op949ArranqueInstala();
+if(OP949.escala){try{
+    const E=OP949_ESC;E.midia=OP949.midia;let alt=0;try{alt=Math.round(((window.screen&&screen.height)||innerHeight||0)*(window.devicePixelRatio||1));}catch(e){}
+    E.padrao=(alt>0&&alt<=800)?125:100;E.altura=alt;const v=op949Pct(op949Le('escala',E.padrao),80,150,E.padrao);if(v!==100)op949EscalaAplica(v);
+  }catch(e){op949Erro('escala inicial',e);}}
+if(OP949.brilho){try{op949BrilhoPoe(op949Pct(op949Le('brilho',100),60,150,100),false);}catch(e){op949Erro('brilho inicial',e);}}
+if(OP949.mesa&&OP949.on&&typeof mesa943Opcao==='function'){try{
+    const T=(pt,en)=>(typeof text428==='function')?text428(pt,en):en,pc=v=>Math.round(v)+'%';let n=0;
+    if(OP949.som&&OP949_SOM.on){
+      n+=mesa943Opcao({id:'op949.geral',secao:'audio',ordem:10,tipo:'faixa',min:0,max:100,passo:5,formato:pc,rotulo:()=>T('Volume geral','Master volume'),
+        dica:()=>T('Tudo o que o jogo toca: música, ambiente, efeitos e a voz dos contos.','Everything the game plays: music, ambience, effects, and the tale narrator.'),
+        le:()=>Math.round(OP949_SOM.geral*100),poe:v=>{op949Volume('geral',v,true);}})?1:0;
+    }
+    n+=mesa943Opcao({id:'op949.musica',secao:'audio',ordem:20,tipo:'faixa',min:0,max:100,passo:5,formato:pc,rotulo:()=>T('Música','Music'),
+      le:()=>{try{return Math.round(MUS.vol*100);}catch(e){return 0;}},poe:v=>{op949Antigo('setMus',MUS,'bibmus',v);}})?1:0;
+    n+=mesa943Opcao({id:'op949.ambiente',secao:'audio',ordem:30,tipo:'faixa',min:0,max:100,passo:5,formato:pc,rotulo:()=>T('Som ambiente','Ambient sound'),
+      dica:()=>T('Vento, fogo, chuva e os sons de cada sala.','Wind, fire, rain, and the sounds of each room.'),
+      le:()=>{try{return Math.round(SOM.vol*100);}catch(e){return 0;}},poe:v=>{op949Antigo('setAmb',SOM,'bibamb',v);}})?1:0;
+    if(OP949.som&&OP949_SOM.on){
+      n+=mesa943Opcao({id:'op949.efeitos',secao:'audio',ordem:40,tipo:'faixa',min:0,max:100,passo:5,formato:pc,rotulo:()=>T('Efeitos','Sound effects'),
+        dica:()=>T('Moedas, poderes, golpes, baús e avisos.','Coins, powers, hits, chests, and alerts.'),
+        le:()=>Math.round(OP949_SOM.efeitos*100),poe:v=>{op949Volume('efeitos',v,true);}})?1:0;
+    }
+    if(OP949.escala){
+      n+=mesa943Opcao({id:'op949.escala',secao:'acesso',ordem:10,tipo:'faixa',min:80,max:150,passo:5,formato:pc,rotulo:()=>T('Tamanho da interface','Interface size'),
+        dica:()=>T('Aumenta ou diminui janelas, botões, textos e avisos. O mundo 3D não muda.','Makes windows, buttons, text, and messages larger or smaller. The 3D world stays the same.'),
+        le:()=>(OP949_ESC.pend!=null?OP949_ESC.pend:OP949_ESC.pct),poe:v=>{op949EscalaPoe(v,false);},
+        visivel:()=>{if(OP949_ESC.ok===null)op949Sonda();return !!OP949_ESC.ok;}})?1:0;
+    }
+    if(OP949.brilho){
+      n+=mesa943Opcao({id:'op949.brilho',secao:'graficos',ordem:60,tipo:'faixa',min:60,max:150,passo:5,formato:pc,rotulo:()=>T('Brilho','Brightness'),
+        dica:()=>T('Clareia ou escurece o mundo 3D. 100% é o padrão.','Brightens or darkens the 3D world. 100% is the default.'),
+        le:()=>OP949_BRI.pct,poe:v=>{op949BrilhoPoe(v,true);}})?1:0;
+    }
+    OP949.stats.opcoes=n;
+  }catch(e){op949Erro('opções',e);}}
+window.__opcoes949={
+  estado:function(){
+    let ctx='',pronto=false;try{ctx=(typeof AC!=='undefined'&&AC)?AC.state:'sem contexto';pronto=!!SOM.pronto;}catch(e){}
+    return {on:OP949.on,mesa:OP949.mesa,som:OP949_SOM.on,arranque:OP949.arranque,escalaOn:OP949.escala,brilhoOn:OP949.brilho,voz:OP949_VOZ.on,
+      geral:Math.round(OP949_SOM.geral*100),efeitos:Math.round(OP949_SOM.efeitos*100),barras:OP949_SOM.lista.length,sfxRota:OP949_SOM.sfxFeito,contexto:ctx,somPronto:pronto,
+      escala:OP949_ESC.pct,escalaPadrao:OP949_ESC.padrao,alturaDaTela:OP949_ESC.altura||0,escalaOk:OP949_ESC.ok,sonda:OP949_ESC.sonda,midia:OP949_ESC.midia,pecasDeTela:OP949_ESC.obs.length,
+      brilho:OP949_BRI.pct,brilhoFeito:OP949_BRI.feito,ultimaFala:OP949_VOZ.ultima,contagem:OP949_VOZ.contagem||null};
+  },
+  stats:OP949.stats,erros:OP949.erros,
+  volume:function(tipo,pct){if(!OP949_SOM.on)return null;return op949Volume(tipo,pct,true);},
+  escala:function(pct){if(pct===undefined)return OP949_ESC.z;if(!OP949.escala)return null;return op949EscalaPoe(pct,true);},
+  midia:function(liga){OP949_ESC.midia=!!liga;if(OP949_ESC.z!==1)op949Folha();return OP949_ESC.midia;},
+  brilho:function(pct){if(!OP949.brilho)return null;return op949BrilhoPoe(pct,true);},
+  lingua:op949Lingua,vozPara:op949VozPara,liga:function(){return op949Liga('gancho');},som:OP949_SOM,esc:OP949_ESC
 };
 
 window.__build434={revision:434,family:"web",edition:"pt"};
