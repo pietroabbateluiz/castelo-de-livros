@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v936</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v937</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -145078,6 +145078,63 @@ window.__papelchao936={estado:PA936,stats:PA936.stats,erros:PA936.erros,chao:o=>
         for(const m of ms){if(!m)continue;for(const k of ['map','emissiveMap']){const t=m[k];if(!t||!t.isTexture||!(t.userData&&t.userData.pa936)||vistos.has(t))continue;vistos.add(t);
             const pr=renderer.properties.get(t);r.texturas.push({malha:o.name||(o.parent&&o.parent.name)||'',mat:m.name||'',em:k,px:t.image?[t.image.width,t.image.height]:null,aniso:t.anisotropy,placa:pr?pr.__currentAnisotropy:undefined});}}});}catch(e){pa936Erro('info',e);}
     return r;}};
+
+/* ===================== v937 · FANTASIA: A ÁGUA DA PONTE DO TROLL APARECE INTEIRA DE QUALQUER DISTÂNCIA (bloco `PA937`) =====================
+   Pedido do Luiz (25/11, com foto, jogando no Papel): «a água dessa ponte em fantasia só vai aparecendo conforme vou andando» — de longe,
+   debaixo da ponte nova do troll (bloco `FA880`, clareira da margem leste) via-se um oval escuro e só um pedaço de água perto.
+   CAUSA (medida por render de IDs, escondendo uma malha de cada vez): o LEITO do riacho («880 leito do riacho», `polygonOffsetFactor` −1) e
+   as MARGENS («880 margem do riacho», −2) ganhavam da ÁGUA (sem deslocamento) no teste de profundidade. A água fica só 3,72 cm acima do
+   leito; o fator do `polygonOffset` puxa o leito para a câmera «um pixel de inclinação» — num plano deitado visto em ângulo rasante isso
+   vale z²/(F·h) metros (z = profundidade, h = altura da câmera, F = distância focal em pixels), e a folga da água é só 0,0372·z/h. O leito
+   passa a ganhar a partir de z* = F × 0,0372 m ÷ cos(inclinação da câmera): quanto MENOS pixels no quadro, mais perto a água some. O Papel
+   desenha a 0,85 da resolução e a resolução dinâmica dele (`DRS`) desce até 0,55 em placa fraca; o Leve desenha a 1,0 — o defeito é o mesmo
+   nos dois, só começa mais longe no Leve (por isso parecia «só no Papel»).
+   MEDIDAS (30/11, Papel, janela de 1100 × 620, `DRS` em 0,55 → quadro de 605 × 341, F = 243,5 px; profundidade de 24 bits; água em
+   y = 0,0420, leito em 0,0048, chão em 0…0,0006):
+   · câmera de 3.ª pessoa (5,2 m atrás do leitor parado na borda (20; −9,6), 29° para baixo): aparecia 10,7 % da água (204 de 1 905 pixels) — a visível
+     acabava a 10,4 m de profundidade e a coberta começava a 10,5 m (a conta: 243,5 × 0,0372 ÷ cos 29° = 10,4 m). Do prado e da trilha
+     (13–19 m): 0 %. Escondendo o leito: 90 %; o leito sem `polygonOffset`: os mesmos 90 %; escondendo as margens: 12,5 % — o leito cobria
+     ~87 % da água e as margens ~10 %. A 1,0 da resolução (a do Leve): 90 % da borda e 0–8 % a 13–19 m.
+   · com o conserto: 100 % em todas as poses e nas três escalas (0,55 / 0,85 / 1,0; fica 1 pixel de fora em três medidas de 15–158 pixels);
+     a cor média da região passa de (33, 38, 50) — a do leito sem água é (32, 34, 42) — para (48, 80, 126), a mesma que tem de perto.
+   · leito × chão: a mesma área visível com o fator −1, com o conserto e sem deslocamento nenhum (2 756 / 2 753 / 2 753 pixels; 6 977 /
+     6 967 / 6 967 de perto) — o leito está 4,8 mm acima do chão plano e ganha dele pela altura (quadros parados).
+   · NÃO era a nitidez das ondas (o Papel zera o filtro anisotrópico): com 8× ou 1× a cor da água não muda (76,40 × 76,36). Não mexi nisso.
+   O QUE MUDA: o leito e as margens perdem o FATOR de inclinação do `polygonOffset` (fica o deslocamento constante que já tinham, −2 e −4
+   unidades, que não depende do ângulo nem da resolução) — no material próprio e no gêmeo «·papel». A ordem verdadeira das alturas (chão <
+   leito +4,8 mm < margem < água +4,2 cm) passa a valer em qualquer distância, resolução e estilo. Só na margem (padrão): com
+   `?pontemargem880=0` (o conjunto no lugar antigo, de chão ondulado) tudo fica como era.
+   Sem TROCA: embrulha a `fa880Materiais` (os materiais já nascem certos; o gêmeo do Papel copia deles). `?papelagua937=0` volta ao de antes.
+   Gancho `window.__papelagua937` (`estado`, `stats`, `erros`, `P`, `liga()`, `desliga()`, `info()`). */
+const PA937_Q=location.search+location.hash;
+const PA937={on:!/[?&#]papelagua937=0/i.test(PA937_Q),ligado:false,erros:[],
+  stats:{embrulhos:[],aplicacoes:0,desfeitas:0,materiais:0,gemeos:0},
+  P:{leito:0,margem:0}, /* o fator novo de cada material (as unidades ficam como eram: −2 e −4) */
+  guarda:new Map()};
+function pa937Erro(k,e){try{if(PA937.erros.length<20)PA937.erros.push(k+': '+String(e&&e.message?e.message:e));console.warn('v937',k,e);}catch(x){}}
+function pa937Mats(){try{return (typeof FA880!=='undefined'&&FA880.pacote&&FA880.pacote.mat)||null;}catch(e){return null;}}
+function pa937Margem(){try{return typeof FA880!=='undefined'&&!!FA880.margem;}catch(e){return false;}}
+/* o gêmeo «·papel» (MeshToon) copia o `polygonOffset` do original só quando nasce: se já existe, acompanha */
+function pa937Gemeo(m){try{return (typeof PAPEL_CACHE!=='undefined'&&m&&PAPEL_CACHE.get(m))||null;}catch(e){return null;}}
+function pa937Espelha(m){const t=pa937Gemeo(m);if(!t)return 0;t.polygonOffset=m.polygonOffset;t.polygonOffsetFactor=m.polygonOffsetFactor;t.polygonOffsetUnits=m.polygonOffsetUnits;return 1;}
+function pa937Poe(M){M=M||pa937Mats();if(!M||!pa937Margem())return 0;let n=0,g=0;
+  for(const k of ['leito','margem']){const m=M[k];if(!m||!m.isMaterial)continue;
+    if(!PA937.guarda.has(m))PA937.guarda.set(m,[m.polygonOffset,m.polygonOffsetFactor,m.polygonOffsetUnits]);
+    m.polygonOffsetFactor=PA937.P[k];n++;g+=pa937Espelha(m);}
+  PA937.stats.materiais=n;PA937.stats.gemeos=g;if(n)PA937.stats.aplicacoes++;return n;}
+function pa937Tira(){let n=0;for(const [m,v] of PA937.guarda){m.polygonOffset=v[0];m.polygonOffsetFactor=v[1];m.polygonOffsetUnits=v[2];pa937Espelha(m);n++;}
+  PA937.guarda.clear();if(n)PA937.stats.desfeitas++;return n;}
+function pa937Liga(){PA937.ligado=true;return pa937Poe();}
+function pa937Desliga(){PA937.ligado=false;return pa937Tira();}
+function pa937Info(){const r={on:PA937.on,ligado:PA937.ligado,margem:pa937Margem(),mats:{}};try{const M=pa937Mats();
+    if(M)for(const k of ['leito','margem','agua']){const m=M[k];if(!m)continue;const t=pa937Gemeo(m);r.mats[k]={po:m.polygonOffset,fator:m.polygonOffsetFactor,unid:m.polygonOffsetUnits,gemeo:t?[t.polygonOffset,t.polygonOffsetFactor,t.polygonOffsetUnits]:null};}
+    r.papel=!!(typeof Q!=='undefined'&&Q.papel);r.escala=(typeof DRS!=='undefined')?DRS.escala:null;}catch(e){r.erro=String(e&&e.message||e);}return r;}
+if(PA937.on){
+  PA937.ligado=true;
+  try{if(typeof fa880Materiais==='function'){const fm0=fa880Materiais;fa880Materiais=function(){const M=fm0.apply(this,arguments);try{if(PA937.ligado)pa937Poe(M);}catch(e){pa937Erro('materiais',e);}return M;};PA937.stats.embrulhos.push('fa880Materiais');}}catch(e){pa937Erro('fa880Materiais',e);}
+  try{pa937Poe();}catch(e){pa937Erro('já montado',e);}
+}
+window.__papelagua937={estado:PA937,stats:PA937.stats,erros:PA937.erros,P:PA937.P,liga:pa937Liga,desliga:pa937Desliga,info:pa937Info};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
