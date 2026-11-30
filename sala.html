@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v937</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v938</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -145135,6 +145135,90 @@ if(PA937.on){
   try{pa937Poe();}catch(e){pa937Erro('já montado',e);}
 }
 window.__papelagua937={estado:PA937,stats:PA937.stats,erros:PA937.erros,P:PA937.P,liga:pa937Liga,desliga:pa937Desliga,info:pa937Info};
+
+/* ===================== v938 · PA938 — a mancha verde da Minha Sala e a coluna que pisca no Terror (Papel) =====================
+   1) MANCHA VERDE (medida no jogo): é o tufo n.º 135 dos «581 bosques» (v581: 211 esferas de 8 × 6 lados, MeshBasic verde-escuro 0x2e4a2e,
+      sem luz — por isso «liso, de poucos lados») — centro (11,8; 41,1), 15,6 × 7,3 × 15,0 m —, DENTRO da ala dos mapas da Minha Sala, entre a
+      janela de cortinas vermelhas e o mapa da parede. Os tufos nascem a 55–205 m do centro do terraço e só fugiam da casa ANTIGA (x > −14,
+      |z| < 40); a casa cresceu (salão até z = 90, alas a leste até x = 47) e as limpezas da v677/v679 (centro dentro do salão novo) e da v840
+      (caixa na Sala dos Esportes) não pegam a Minha Sala inteira: na cena medida, 7 tufos têm o centro dentro do contorno da casa e 22 ficam a
+      menos de 15 m dela (o n.º 153 aparece também pelos janelões da parede z = −30). Não é do Papel nem do LOD de grade (a geometria trocada
+      pelo `papelGeo` na sala é só a do manto do leitor). Agora some (escala zero, como a v840) todo tufo cuja superfície fique a menos de 15 m
+      das caixas das malhas da casa medidas na cena; os outros ~190 ficam. Confere de 4 em 4 s ao entrar (a área externa e as alas nascem depois).
+   2) COLUNA QUE PISCA (medida no jogo, Papel, Terror): (a) no Papel cada cena tem só 4 luzes pontuais (v226 escolhe as 4 de maior pontuação
+      perto da câmera); as 11 luzes do salão nascem com intensidade 0 e ficam com peso 0, então o salão é iluminado por luzes da biblioteca e
+      pela LANTERNA do leitor (prêmio do Anão). Perto da entrada do salão o v226 apaga a lanterna a cada 0,4 s e o `lantern428Tick` a acende no
+      quadro seguinte: a conta de luzes pula 4 ↔ 5 (17 vezes em 30 quadros, medido) e a coluna liga/desliga a luz que a ilumina. Agora a
+      lanterna visível fica sempre entre as escolhidas (pontuação máxima) — a conta fica em 4 e nada pisca. (b) A v560 dá às colunas e ao
+      forro uma CÓPIA do material com os mapas de pedra e `papelKeep` (para continuar físico no Papel), mas no Papel copiava o gêmeo de TRAÇO:
+      a coluna ficava MeshToon (8 degraus de luz) com relevo, fora do registro do Papel — cada mudança de luz vira um salto de faixa (riscas).
+      Agora a cópia é refeita a partir do original (MeshStandard), como a v560 queria; no Leve nada muda.
+   Só embrulhos (`polishTick`, `l226Pont`, `tx560Aplica`); `?papelgeo938=0` volta ao de antes (`?tufos938=0`, `?luz938=0`,
+   `?tx938=0` cada parte). Gancho `window.__papelgeo938` (estado, stats, erros, liga, desliga, info, tufos, casa, varre). */
+const PA938={on:!/[?&#]papelgeo938=0/i.test(location.search+location.hash),tufOn:!/[?&#]tufos938=0/i.test(location.search+location.hash),
+  ligado:false,erros:[],
+  tuf:{folga:15,cenas:new WeakMap(),lista:[]},luzOn:!/[?&#]luz938=0/i.test(location.search+location.hash),txOn:!/[?&#]tx938=0/i.test(location.search+location.hash),tx:{feitos:[]},
+  stats:{tufos:0,tufosEscondidos:0,tufosVarreduras:0,msTufos:0,lanternaPresa:0,materiais560:0}};
+function pa938Erro(k,e){if(PA938.erros.length<30)PA938.erros.push(k+': '+(e&&e.message||e));try{console.warn('v938',k,e);}catch(x){}}
+/* ---------- 1) «581 bosques»: os tufos do bosque ao longe que ficaram colados à casa ---------- */
+/* a casa: as caixas (x0,x1,z0,z1) das malhas de pé que não são da área externa (v581), nem do terraço/jardim (a195), nem chão, nem céu */
+function pa938Casa(sc){const L=[],b=new THREE.Box3();const xCasa=((typeof X581_Q!=='undefined'&&X581_Q&&isFinite(X581_Q.x1))?X581_Q.x1:-14)-0.6;
+  sc.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh)return;const u=o.userData||{};if(u.x581||u.a195||u.fx)return;const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return;
+    if(!g.boundingBox)g.computeBoundingBox();if(!g.boundingBox)return;b.copy(g.boundingBox).applyMatrix4(o.matrixWorld);if(!isFinite(b.min.x)||!isFinite(b.max.x)||!isFinite(b.min.z)||!isFinite(b.max.z))return;
+    const sx=b.max.x-b.min.x,sy=b.max.y-b.min.y,sz=b.max.z-b.min.z;if(sy<2||b.min.y<-3||b.max.y>40||sx>140||sz>140)return;if((b.min.x+b.max.x)/2<xCasa)return;
+    for(let p=o.parent;p;p=p.parent)if(p.name&&/[áa]rea externa/i.test(p.name))return;
+    L.push([Math.max(b.min.x,xCasa),b.max.x,b.min.z,b.max.z]);});
+  return L;}
+/* folga de cada tufo ainda à vista: distância (no chão) do centro à caixa mais próxima da casa, menos o raio maior do tufo */
+function pa938Folgas(o,casa){const M=new THREE.Matrix4(),W=new THREE.Matrix4(),e=W.elements,L=[];if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();const raio=(o.geometry.boundingSphere&&o.geometry.boundingSphere.radius)||1;
+  for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);const m=M.elements;if(m[0]===0&&m[5]===0&&m[10]===0)continue;W.multiplyMatrices(o.matrixWorld,M);if(e[13]<-100)continue;
+    const x=e[12],z=e[14],r=Math.max(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[8],e[9],e[10]))*raio;let d=Infinity;for(const c of casa){const dx=Math.max(c[0]-x,0,x-c[1]),dz=Math.max(c[2]-z,0,z-c[3]);const dd=Math.hypot(dx,dz);if(dd<d)d=dd;}
+    L.push({i:i,x:+x.toFixed(2),z:+z.toFixed(2),r:+r.toFixed(2),folga:+(d-r).toFixed(2)});}
+  return L;}
+function pa938Tufos(sc){const T=PA938.tuf;let R=T.cenas.get(sc);if(!R){R={cena:sc,malha:null,esc:new Map(),total:0,vezes:0,ult:0,casa:0};T.cenas.set(sc,R);T.lista.push(R);}R.ult=performance.now();R.vezes++;
+  if(!R.malha||!R.malha.parent){R.malha=null;sc.traverse(o=>{if(!R.malha&&o.isInstancedMesh&&/581 bosques/.test(o.name||''))R.malha=o;});if(!R.malha)return R;R.esc=new Map();}
+  const o=R.malha,t0=performance.now();const casa=pa938Casa(sc);R.casa=casa.length;R.total=o.count;if(!casa.length)return R;const M=new THREE.Matrix4(),zero=new THREE.Matrix4().makeScale(0,0,0);let novos=0;
+  for(const t of pa938Folgas(o,casa)){if(t.folga>=T.folga||R.esc.has(t.i))continue;o.getMatrixAt(t.i,M);R.esc.set(t.i,{m:M.elements.slice(0,16),x:t.x,z:t.z,r:t.r,folga:t.folga});o.setMatrixAt(t.i,zero);novos++;}
+  if(novos){o.instanceMatrix.needsUpdate=true;PA938.stats.tufosEscondidos+=novos;}PA938.stats.tufos=o.count;PA938.stats.tufosVarreduras++;PA938.stats.msTufos+=performance.now()-t0;return R;}
+/* devolve os tufos (para conferir o «como era»). Se a v677 já passou pela malha (marca an677), o tufo de centro dentro do salão novo volta AFUNDADO, como ela o deixaria */
+function pa938TufosVolta(){const M=new THREE.Matrix4(),W=new THREE.Matrix4();let n=0,E=60;try{if(typeof pr679St==='function')E=pr679St().E||60;}catch(e){}
+  for(const R of PA938.tuf.lista){const o=R.malha;if(o&&R.esc.size){for(const [i,q] of R.esc){if(i>=o.count)continue;M.fromArray(q.m);
+        if(o.userData&&o.userData.an677){W.multiplyMatrices(o.matrixWorld,M);const e=W.elements;if(Math.abs(e[12])<17&&e[14]>27.5&&e[14]<30+E+5)M.elements[13]-=300;}
+        o.setMatrixAt(i,M);n++;}o.instanceMatrix.needsUpdate=true;}R.esc=new Map();R.vezes=0;R.ult=0;}
+  PA938.stats.tufosEscondidos=Math.max(0,PA938.stats.tufosEscondidos-n);return n;}
+/* a área externa nasce depois da sala e as alas também: confere de 4 em 4 s no começo e de 20 em 20 s depois (só na Minha Sala e na Sala do Acumulador) */
+function pa938Quadro(){if(!PA938.ligado||!PA938.tufOn)return;const sc=ACTIVE;if(!sc||CUR!=='room')return;const k=(typeof CUR_GENRE!=='undefined')?CUR_GENRE:'';if(k!=='pessoal'&&k!=='minha')return;
+  const R=PA938.tuf.cenas.get(sc);if(R&&performance.now()-R.ult<(R.vezes<25?4000:20000))return;pa938Tufos(sc);}
+if(PA938.on&&PA938.tufOn){try{const p0=polishTick;polishTick=function(dt){const r=p0.apply(this,arguments);try{pa938Quadro();}catch(e){pa938Erro('polishTick',e);}return r;};}catch(e){pa938Erro('ligar polishTick',e);}}
+/* ---------- 2) Terror: a lanterna do leitor nas luzes por proximidade (v226) e os materiais «560 …» clonados do traço ---------- */
+/* (a) a lanterna do leitor (prêmio do Anão) não entra na disputa das N luzes: o `lantern428Tick` a acende de novo em todo quadro, e o l226
+       apagava-a de 0,4 em 0,4 s quando outras N pontuavam mais (um quadro às escuras de cada vez, com a conta de luzes a mudar) */
+const pa938Pont0=(typeof l226Pont==='function')?l226Pont:null;
+if(PA938.on&&PA938.luzOn&&pa938Pont0){l226Pont=function(o){if(PA938.ligado&&o&&o.userData&&o.userData.lantern431){let ok=o.visible;for(let p=o.parent;ok&&p;p=p.parent)if(!p.visible)ok=false;if(ok){PA938.stats.lanternaPresa++;return 1e9;}}return pa938Pont0.apply(this,arguments);};}
+/* (b) a v560 dá às colunas e ao forro do salão uma CÓPIA do material em uso com os mapas de pedra e `papelKeep` (para ficar físico no Papel);
+       quando o Papel já tinha trocado o material, a cópia saía do gêmeo de traço: um material de traço com relevo, fora do registro do Papel.
+       Refaz a cópia a partir do ORIGINAL (o que a v560 queria); `desliga()` devolve a cópia de traço */
+function pa938Tx560(sc){let n=0;if(!sc)return 0;sc.traverse(o=>{if(!o.isMesh||!o.userData||!o.userData.tx560)return;const m=o.material;if(!m||Array.isArray(m)||!m.isMeshToonMaterial||PAPEL_DE.has(m))return;if(!(m.userData&&m.userData.papelKeep&&m.userData.papelDeUuid))return;
+    const base=PAPEL_BY_UUID.get(m.userData.papelDeUuid);if(!base||!base.isMeshStandardMaterial)return;let q=null;for(const x of PA938.tx.feitos)if(x.de===m){q=x;break;}
+    if(!q){const f=base.clone();f.vertexColors=!!m.vertexColors;if(m.color&&f.color)f.color.copy(m.color);f.map=m.map||null;f.normalMap=m.normalMap||null;if(m.normalScale&&f.normalScale)f.normalScale.copy(m.normalScale);if(m.roughnessMap&&m.roughnessMap.isTexture)f.roughnessMap=m.roughnessMap;if(typeof m.roughness==='number')f.roughness=m.roughness;
+      f.name=m.name;f.userData.papelKeep=true;f.userData.tx560=true;f.userData.pa938=true;f.needsUpdate=true;q={de:m,para:f,malhas:[]};PA938.tx.feitos.push(q);}
+    o.material=q.para;if(q.malhas.indexOf(o)<0)q.malhas.push(o);n++;});
+  PA938.stats.materiais560+=n;return n;}
+function pa938Tx560Volta(){let n=0;for(const q of PA938.tx.feitos){for(const o of q.malhas)if(o.material===q.para){o.material=q.de;n++;}q.malhas.length=0;}return n;}
+const pa938Tx0=(typeof tx560Aplica==='function')?tx560Aplica:null;
+if(PA938.on&&PA938.txOn&&pa938Tx0){tx560Aplica=function(){const r=pa938Tx0.apply(this,arguments);try{if(PA938.ligado&&Q.papel&&ROOMS.lib&&ROOMS.lib.scene)pa938Tx560(ROOMS.lib.scene);}catch(e){pa938Erro('tx560',e);}return r;};}
+function pa938Liga(){if(!PA938.on||PA938.ligado)return 0;PA938.ligado=true;let n=0;try{if(PA938.txOn&&Q.papel&&typeof ROOMS!=='undefined'&&ROOMS.lib&&ROOMS.lib.scene&&typeof TX560!=='undefined'&&TX560.aplicado)pa938Tx560(ROOMS.lib.scene);}catch(e){pa938Erro('tx560 (ligar)',e);}try{if(PA938.tufOn&&typeof ACTIVE!=='undefined'&&ACTIVE&&typeof CUR!=='undefined'&&CUR==='room'&&(CUR_GENRE==='pessoal'||CUR_GENRE==='minha'))pa938Tufos(ACTIVE);}catch(e){pa938Erro('tufos',e);}return n;}
+function pa938Desliga(){if(!PA938.ligado)return 0;PA938.ligado=false;try{pa938TufosVolta();}catch(e){pa938Erro('tufos (voltar)',e);}try{pa938Tx560Volta();}catch(e){pa938Erro('tx560 (voltar)',e);}return 1;}
+/* estado de uma cena: tufos escondidos, materiais «560» refeitos, luzes */
+function pa938Info(sc){sc=sc||ACTIVE;const out={estado:PA938.ligado?'ligado':(PA938.on?'desligado':'chave=0'),papel:!!Q.papel,partes:{tufos:PA938.tufOn,luz:PA938.luzOn,tx:PA938.txOn}};if(!sc)return out;
+  try{const R=PA938.tuf.cenas.get(sc);if(R)out.tufos={total:R.total,escondidos:R.esc.size,caixasDaCasa:R.casa};}catch(e){}
+  try{let n=0;for(const q of PA938.tx.feitos)n+=q.malhas.length;out.materiais560=n;out.lanternaPresa=PA938.stats.lanternaPresa;}catch(e){}return out;}
+window.__papelgeo938={get estado(){return PA938.ligado?'ligado':(PA938.on?'desligado':'chave=0');},S:PA938,stats:PA938.stats,erros:PA938.erros,liga:pa938Liga,desliga:pa938Desliga,info:pa938Info,
+  /* os tufos da cena: quantos, quais sumiram (índice, centro, raio, folga) e os 6 de menor folga que ficaram */
+  tufos:(sc)=>{sc=sc||ACTIVE;const R=sc&&PA938.tuf.cenas.get(sc);const out={ligado:PA938.ligado&&PA938.tufOn,folgaMin:PA938.tuf.folga,achou:!!(R&&R.malha),total:R?R.total:0,caixasDaCasa:R?R.casa:0,varreduras:R?R.vezes:0,escondidos:[],ficaram:[]};
+    if(R&&R.malha){for(const [i,q] of R.esc)out.escondidos.push({i:i,x:q.x,z:q.z,r:q.r,folga:q.folga});try{out.ficaram=pa938Folgas(R.malha,pa938Casa(sc)).sort((a,b)=>a.folga-b.folga).slice(0,6);}catch(e){out.erro=e.message;}}return out;},
+  casa:(sc)=>pa938Casa(sc||ACTIVE),varre:(sc)=>pa938Tufos(sc||ACTIVE)&&true};
+if(PA938.on){try{pa938Liga();}catch(e){pa938Erro('ligar',e);}}
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
