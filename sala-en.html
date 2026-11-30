@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v945</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v946</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -147405,6 +147405,535 @@ window.__arte945={
   retira:function(){return ar945Retira('pedido');},
   info:'AR945 · mapas de relevo/rugosidade (6 tipos) e luz HDR de reserva da edição de mesa; só com MESA943.on e os arquivos em assets/',
   tipo:ar945Tipo
+};
+
+/* ===================== v946 · MENU DE PAUSA, TELA CHEIA, SAIR E FOCO (bloco `MP946`) =====================
+   Pedido do Luiz (30/11, depois da revisão do jogo como produto da Steam — itens 2, 12 e parte do 10): «ok, siga com todos os ajustes».
+   COMO ERA: o jogo não tinha pausa nem «Sair». Esc fechava janelas e, com o mouse preso, só o soltava; o Start do controle abria o
+   Mapa; sem foco (Alt+Tab, sobreposição da Steam) o mundo seguia andando — só a luta parava, e só com uma janela do jogo aberta
+   (`uiBlocked`, v796); não havia tela cheia/janela por dentro do jogo; e uns doze botões de texto com emoji (Retrato, Visual, Salas,
+   Diário, Estante, Missões, Controles…) mais a barra «Gamer · Click · 1st person» ficavam nos cantos da tela, inalcançáveis com o
+   mouse preso.
+   COMO FICA (só com `MESA943.on`; sem a chave este bloco não instala NADA):
+   · MENU DE PAUSA («Paused»): abre com Esc quando não há janela aberta, quando o mouse preso é solto sem janela aberta, com o Start
+     do controle e quando o jogo perde o foco (blur, ou a ponte avisa `'foco' {tem:false}`; `'overlay' {aberto:true}` também é ouvido,
+     mas a steamworks.js 0.4.0 não o manda). Entradas, por
+     `ordem`: Continue 10 · Options 20 · Controls 30 (a janela de Controles do jogo; ao fechá-la volta-se à pausa) · Journal 40 ·
+     Quests 42 · Bookshelf 44 · Map 46 · Look 48 · Portrait 50 · Back to the Hall 52 · Castle Menu 54 (o ☰ com o «Ir para») · os
+     demais botões de canto que estiverem visíveis 56… · Progress 70 (exportar/importar da v423) · os itens de `MESA943.itens` na
+     ordem deles · Quit to Desktop 90, com confirmação DENTRO do jogo (ponte `sair()` — o processo principal avisa `'sair'` aos ouvintes
+     de `ao('sair')` e espera a gravação; reserva `window.close()`, que avisa `mesa943Avisa('sair',{motivo:'menu'})` antes).
+   · OPTIONS: desenha `MESA943.opcoes` por seção (Graphics · Audio · Controls · Game · Accessibility), tipos faixa/lista/chave/ação;
+     redesenha nos avisos `'opcoes'` e acerta os valores nos `'cfg'`. Opções deste bloco: `mp946.tela` (modo de tela: os modos de
+     `info.modos` da ponte — hoje tela cheia / janela, porque no Electron a tela cheia já é sem borda; ponte `modoJanela`/`telaCheia`,
+     reserva `requestFullscreen`; o evento `ao('tela')` acerta o valor; o jogo NÃO reaplica modo guardado ao abrir — o processo
+     principal restaura pelo `desktop.json`; F11 e Alt+Enter são do processo principal, e só no navegador este bloco os trata),
+     `mp946.modo` (a antiga barra Gamer/Click/1st person), `mp946.pausaFoco` (pausar ao perder o foco) e `mp946.somFundo` (calar em
+     segundo plano).
+   · PAUSA DE VERDADE: com o menu aberto (ou sem foco) o `tick` do jogo não roda — o laço (`frame`) segue desenhando a cena parada,
+     montando salas e atendendo trocas de qualidade, mas sem o passo do mundo: leitor, moradores, inimigos, chefes, projéteis, recargas
+     por `dt`, relógio `t`, tempo de sala e leitura do controle param juntos. `uiBlocked()` responde verdadeiro (o que roda fora do
+     laço também espera). Som: ambiente e música a 35 % com o menu aberto e a zero sem foco; os efeitos não tocam; a voz do conto
+     espera. Ao fechar: o mouse volta a ser preso (se o navegador exigir gesto, no próximo clique na tela — a dica do jogo já diz),
+     as teclas e botões que fecharam o menu não chegam ao jogo, e nenhum `dt` grande entra (o laço nunca parou).
+     NÃO param: relógios feitos com `performance.now()` fora do passo do mundo (como já acontece hoje com a janela escondida) e os
+     `setTimeout` já armados — ver o RELATORIO.
+   · CONTROLE E TECLADO: setas/WASD/cruz/analógico escolhem, Enter/Espaço/A confirma, Esc/Backspace/B volta, Start fecha, Q·E/LB·RB
+     trocam de seção, ←/→ mudam o valor. O contorno é o da v788 (`.p788foco`). A leitura do controle é própria (o laço do jogo está
+     parado); numa janela do jogo aberta por cima da pausa (Controles, Créditos…) o controle usa `p788Mover`/`p788Clique`/`p788Fecha`.
+   · CANTOS: os botões de texto dos cantos e as barras de modo e de Controles saem da tela (`html.mp946cantos`); ficam vida, moedas,
+     chaves, nível, título do lugar, missão e avisos. A barra de qualidade é do `graficos944`; Invite/Cloud/Feed são do `online951`
+     (se continuarem visíveis, aparecem no menu como entradas).
+   · Textos que este bloco desmente: a dica «Esc releases the mouse» vira «Esc pauses»; no cartão de Controles, «Esc releases it» e
+     «Start map» acompanham, e entra a linha «Esc · F11».
+   Chaves: `?pausa946=0` (tudo como era) · `?cantos946=0` (os botões dos cantos voltam) · `?foco946=0` (não pausa ao perder o foco) ·
+   `?papel946=1` (o menu em pergaminho claro, como a Estante, em vez do painel escuro das janelas).
+   Gancho `window.__pausa946`: `abre(motivo)`, `fecha()`, `aberta()`, `gelo()`, `estado()`, `stats`, `erros`, `pagina(p)`,
+   `janela(seletor)` (registra a janela de outro bloco que abre POR CIMA da pausa: enquanto ela está visível o menu se esconde e
+   devolve o teclado; some a janela, o menu volta — `.diarioOv` e `dialog[open]` já são reconhecidos), `entradas()`.
+   Avisos: `mesa943Avisa('pausa',{aberta,motivo})`, `('gelo',{on,motivo})` (o mundo parou/voltou, com ou sem menu) e, só sem a
+   ponte, `('sair',{motivo:'menu'})` (com a ponte quem avisa é o processo principal, pelo `ao('sair')`).
+   PARA QUEM VEM DEPOIS (v947…): embrulhar `tick` não fura a pausa (durante o quadro parado o `tick` global é trocado por um vazio);
+   quem tiver laço próprio deve conferir `window.__pausa946.gelo()`. */
+const MP946_Q=(function(){try{return location.search+location.hash;}catch(e){return '';}})();
+const MP946={
+  on:(typeof MESA943!=='undefined')&&!!MESA943.on&&!/[?&#]pausa946=0/i.test(MP946_Q),
+  cantos:!/[?&#]cantos946=0/i.test(MP946_Q),foco:!/[?&#]foco946=0/i.test(MP946_Q),papel:/[?&#]papel946=1/i.test(MP946_Q),
+  aberta:false,gelo:false,motivo:'',motivoGelo:'',pagina:'principal',secao:'',cedido:false,overlay:false,focoPonte:true,
+  ov:null,cx:null,tit:null,corpo:null,dica:null,rodE:null,rodD:null,mapa:new Map(),volta:{},
+  ub0:null,ultPainel:0,estavaPreso:false,saidaJogo:0,pedindo:0,ultFecha:0,ultTecla:0,quadro:0,
+  padAnt:[],padDir:{k:'',t:0,n:0},padVisto:0,padEspera:false,engole:new Set(),tela:null,tFoco:0,tRedes:0,arrasta:false,falando:false,
+  seletores:['#ctrl','#map','#loja','#diario','#livro','#leitura','#visual','#menuOv','#est','#retOv','#visOv','#npcDialog','.diarioOv','dialog[open]','.e7-modal'],
+  temFoco:function(){try{return typeof document.hasFocus!=='function'||document.hasFocus();}catch(e){return true;}},
+  stats:{abre:0,fecha:0,gelo:0,degelo:0,quadrosParados:0,teclas:0,pad:0,opcoes:0,itens:0,cede:0,volta:0,sair:0,tela:0,prende:0,recusas:0,start:0,porMotivo:{}},
+  erros:[]
+};
+function mp946Erro(onde,e){try{MP946.erros.push(onde+': '+(e&&e.message||e));if(MP946.erros.length>30)MP946.erros.shift();}catch(_){}}
+function mp946T(pt,en){try{return text428(pt,en);}catch(e){return en||pt;}}
+function mp946Nada(){}
+function mp946El(tag,cls,txt,pai){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(pai)pai.appendChild(e);return e;}
+function mp946Visivel(el){try{if(!el||el.hidden)return false;const cs=getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden')return false;const r=el.getBoundingClientRect();return r.width>2&&r.height>2;}catch(e){return false;}}
+function mp946EmTexto(el){try{return !!(el&&(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)||el.isContentEditable));}catch(e){return false;}}
+
+/* ---------- em que pé está o jogo ---------- */
+function mp946Jogavel(){try{if(!window.__ready||window.__pause)return false;if(typeof LOAD424!=='undefined'&&LOAD424&&!LOAD424.finished)return false;
+    const ld=document.getElementById('load');if(ld&&getComputedStyle(ld).display!=='none')return false;return true;}catch(e){return false;}}
+function mp946Transicao(){try{if(typeof PERF130!=='undefined'&&PERF130.busy)return true;if(typeof fadeOnAt!=='undefined'&&fadeOnAt)return true;
+    if(typeof fadeEl!=='undefined'&&fadeEl&&fadeEl.classList.contains('on'))return true;}catch(e){}return false;}
+/* a janela de outro bloco (ou do jogo) que está visível na tela — nunca a deste bloco */
+function mp946Janela(){
+  try{if(typeof p788Painel==='function'){const p=p788Painel();if(p&&p!==MP946.ov)return p;}}catch(e){}
+  try{for(const s of MP946.seletores)for(const el of document.querySelectorAll(s)){if(el===MP946.ov||(MP946.ov&&MP946.ov.contains(el)))continue;if(mp946Visivel(el))return el;}}catch(e){}
+  return null;}
+/* há algo do jogo na frente? (janela, conversa, decorar, troca de cena, caixa do prólogo, pena à espera da parede…) — sem contar a pausa */
+function mp946Painel(){
+  try{if(MP946.ub0?MP946.ub0():(typeof uiBlocked==='function'&&!MP946.aberta&&uiBlocked()))return true;}catch(e){}
+  try{if(typeof PRO681!=='undefined'&&PRO681&&PRO681.ativo)return true;}catch(e){}
+  try{if(typeof QUILL413!=='undefined'&&QUILL413&&QUILL413.pending)return true;}catch(e){}
+  try{if(typeof C452!=='undefined'&&C452&&C452.dialogo&&C452.dialogo.isConnected)return true;}catch(e){}
+  try{if(typeof RV548!=='undefined'&&RV548&&RV548.card)return true;}catch(e){}
+  return !!mp946Janela();}
+
+/* ---------- som: por cima do volume que o jogo quis ---------- */
+function mp946Fora(){let f=false;try{f=!MP946.temFoco();}catch(e){}return f||MP946.overlay||MP946.focoPonte===false;}
+function mp946OpFoco(){try{return MP946.foco&&mesa943Le('mp946.pausaFoco',true)!==false;}catch(e){return MP946.foco;}}
+function mp946OpFundo(){try{return mesa943Le('mp946.somFundo',true)!==false;}catch(e){return true;}}
+function mp946FatorSom(){if(mp946Fora()&&mp946OpFundo())return 0;return MP946.gelo?0.35:1;}
+function mp946SomAplica(){try{if(typeof somVolume==='function')somVolume();else if(typeof musVolume==='function')musVolume();}catch(e){mp946Erro('som',e);}}
+
+/* ---------- parar e soltar o mundo ---------- */
+function mp946PadLe(){try{const gps=navigator.getGamepads?navigator.getGamepads():null;if(gps)for(const g of gps){if(g&&g.connected)return g;}}catch(e){}return null;}
+function mp946PadB(gp,i){const b=gp&&gp.buttons&&gp.buttons[i];return !!(b&&(b.pressed||b.value>.5));}
+/* as bordas dos botões que o jogo guarda ficam em dia: o botão que fechou o menu não vira «interagir» nem «voltar ao hall» */
+function mp946PadSincroniza(gp){try{if(!gp)return false;let algum=false;for(let i=0;i<gp.buttons.length;i++){const v=mp946PadB(gp,i);if(v)algum=true;
+      try{if(typeof PAD!=='undefined'&&PAD.prev)PAD.prev[i]=v;}catch(e){}try{if(typeof MS787!=='undefined'&&MS787.prev)MS787.prev[i]=v;}catch(e){}
+      try{if(typeof MS788!=='undefined'&&MS788.prev)MS788.prev[i]=v;}catch(e){}}
+    try{if(typeof MS789!=='undefined')MS789.prevX=mp946PadB(gp,2);}catch(e){}return algum;}catch(e){return false;}}
+function mp946Gela(motivo){
+  if(MP946.gelo)return false;MP946.gelo=true;MP946.motivoGelo=motivo||'';MP946.stats.gelo++;
+  try{if(typeof keys!=='undefined')for(const k in keys)keys[k]=false;}catch(e){}
+  try{if(window.speechSynthesis&&speechSynthesis.speaking&&!speechSynthesis.paused){speechSynthesis.pause();MP946.falando=true;}}catch(e){}
+  mp946SomAplica();mp946LacoLiga();
+  try{mesa943Avisa('gelo',{on:true,motivo:MP946.motivoGelo});}catch(e){}
+  return true;}
+function mp946Degela(){
+  if(!MP946.gelo)return false;MP946.gelo=false;MP946.stats.degelo++;
+  try{if(typeof keys!=='undefined')for(const k in keys)keys[k]=false;}catch(e){}
+  try{if(typeof last!=='undefined')last=performance.now();}catch(e){}
+  try{if(mp946PadLe())MP946.padEspera=true;}catch(e){}
+  try{if(MP946.falando&&window.speechSynthesis){speechSynthesis.resume();}}catch(e){}MP946.falando=false;
+  mp946SomAplica();
+  try{mesa943Avisa('gelo',{on:false,motivo:MP946.motivoGelo});}catch(e){}
+  return true;}
+/* foco e sobreposição da Steam: sem janela do jogo aberta, abre o menu; com janela aberta, só para o mundo e solta na volta */
+function mp946Reavalia(){
+  if(!MP946.on)return;
+  try{const fora=mp946Fora();
+    if(fora&&mp946OpFoco()&&!MP946.aberta&&!MP946.gelo){if(mp946Jogavel()&&!mp946Transicao()){if(mp946Painel())mp946Gela('fundo');else mp946Abre(MP946.overlay?'overlay':'foco');}}
+    else if(MP946.gelo&&!MP946.aberta&&(!fora||!mp946OpFoco()))mp946Degela();
+  }catch(e){mp946Erro('reavalia',e);}
+  mp946SomAplica();}
+function mp946Agenda(){try{clearTimeout(MP946.tFoco);MP946.tFoco=setTimeout(mp946Reavalia,160);}catch(e){}}
+
+/* ---------- mouse preso ---------- */
+function mp946Prende(){
+  try{if(typeof MODE==='undefined'||MODE==='tp'||typeof cv==='undefined'||!cv.requestPointerLock)return false;
+    if(typeof lockOK!=='undefined'&&!lockOK)return false;if(document.pointerLockElement===cv)return false;if(mp946Painel())return false;
+    MP946.pedindo=performance.now();MP946.stats.prende++;const r=cv.requestPointerLock();if(r&&r.catch)r.catch(function(){});return true;}catch(e){return false;}}
+
+/* ---------- tela cheia / janela ---------- */
+function mp946TelaLe(){if(MP946.tela)return MP946.tela;try{return document.fullscreenElement?'cheia':'janela';}catch(e){return 'janela';}}
+/* os modos que existem: os de `info.modos` da ponte (objeto, não função); sem ponte, tela cheia e janela */
+function mp946TelaModos(){let M=['cheia','janela'];try{const p=mesa943Ponte(),i=p&&p.info&&typeof p.info==='object'?p.info:null;
+    if(i&&Array.isArray(i.modos)){const q=i.modos.map(String).filter(function(m){return m==='cheia'||m==='semborda'||m==='janela';});if(q.length)M=q;}}catch(e){}return M;}
+function mp946TelaRecebe(d){try{const m=d&&typeof d==='object'?String(d.modo||''):String(d||'');if(m==='cheia'||m==='semborda'||m==='janela'){MP946.tela=m;mp946Redesenha();}}catch(e){mp946Erro('tela evento',e);}}
+function mp946TelaPoe(m){
+  MP946.stats.tela++;
+  const fim=function(){mp946Redesenha();};
+  const falha=function(e){mp946Erro('tela '+m,e);try{showToast(mp946T('Não deu para mudar o modo de tela — tente F11.','Could not change the display mode — try F11.'),{ms:4200,silent:true});}catch(x){}mp946Redesenha();};
+  try{const p=mesa943Ponte();
+    if(p&&typeof p.modoJanela==='function'){Promise.resolve(p.modoJanela(m)).then(function(r){MP946.tela=(r==='cheia'||r==='semborda'||r==='janela')?r:m;fim();}).catch(falha);return;}
+    if(p&&typeof p.telaCheia==='function'){Promise.resolve(p.telaCheia(m==='cheia')).then(function(r){MP946.tela=(typeof r==='boolean'?r:m==='cheia')?'cheia':'janela';fim();}).catch(falha);return;}
+    MP946.tela=null;
+    if(m==='cheia'){const el=document.documentElement;if(!document.fullscreenElement&&el.requestFullscreen)Promise.resolve(el.requestFullscreen({navigationUI:'hide'})).then(fim).catch(falha);else fim();}
+    else{if(document.fullscreenElement&&document.exitFullscreen)Promise.resolve(document.exitFullscreen()).then(fim).catch(falha);else fim();}
+  }catch(e){falha(e);}}
+function mp946TelaAlterna(){mp946TelaPoe(mp946TelaLe()==='janela'?'cheia':'janela');}
+
+/* ---------- o menu: montagem ---------- */
+const MP946_SECOES=[['graficos','Gráficos','Graphics'],['audio','Áudio','Audio'],['controles','Controles','Controls'],['jogo','Jogo','Game'],['acesso','Acessibilidade','Accessibility']];
+const MP946_CANTO=[['btnDiario',40,'Diário','Journal'],['btnMissoes',42,'Missões','Quests'],['btnEstante',44,'Estante','Bookshelf'],['btnRooms',46,'Mapa','Map'],['btnVisual',48,'Visual','Look'],['btnFoto',50,'Retrato','Portrait'],['btnHall',52,'Voltar ao Hall','Back to the Hall']];
+const MP946_FICA=['coins','keysBtn','nivelBtn','btnMenu'];
+const MP946_DRAW=['asaQuadro','c477Tick','vd480Tick','rd488Tick','ms494Tick','m164Tick'];
+function mp946Css(){
+  if(document.getElementById('mp946Css'))return;const st=document.createElement('style');st.id='mp946Css';
+  st.textContent='#mp946Ov{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;background:rgba(6,4,3,.66);font-family:Georgia,"Times New Roman",serif;color:var(--ink);cursor:default;user-select:none;-webkit-user-select:none}'+
+    '#mp946Ov.cedido{display:none}'+
+    '#mp946Ov .mp946Cx{background:var(--panel);border:1px solid var(--line2);border-radius:3px;padding:26px 30px 14px;width:min(540px,94vw);max-height:94vh;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;box-shadow:0 18px 60px rgba(0,0,0,.6)}'+
+    '#mp946Ov .mp946Cx.larga{width:min(780px,96vw)}'+
+    '#mp946Ov .mp946T{margin:0;text-align:center;font-size:22px;letter-spacing:.42em;text-indent:.42em;text-transform:uppercase;color:var(--gold2);font-weight:normal}'+
+    '#mp946Ov .mp946Orn{display:flex;align-items:center;gap:12px;color:var(--gold);font-size:11px;margin:-4px 0 2px}#mp946Ov .mp946Orn i{flex:1;height:1px;background:var(--line2)}'+
+    '#mp946Ov .mp946Corpo{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;padding:4px}'+
+    '#mp946Ov .mp946Lista{display:flex;flex-direction:column;gap:6px}'+
+    '#mp946Ov .mp946Grade{display:grid;grid-template-columns:1fr 1fr;gap:6px}#mp946Ov .mp946Grade>:last-child:nth-child(odd){grid-column:1/-1}'+
+    '#mp946Ov .mp946B{background:rgba(127,90,40,.2);border:1px solid var(--line2);color:var(--ink);font:inherit;font-size:14px;letter-spacing:.16em;text-transform:uppercase;padding:10px 14px;cursor:pointer;border-radius:2px;text-align:center;outline:none}'+
+    '#mp946Ov .mp946B:hover{background:rgba(127,90,40,.36)}#mp946Ov .mp946B.pri{border-color:var(--gold);color:var(--gold2)}#mp946Ov .mp946B.perigo:hover,#mp946Ov .mp946B.perigo.p788foco{border-color:var(--red);background:rgba(122,32,40,.4)}'+
+    '#mp946Ov .mp946Txt{margin:4px 0 8px;text-align:center;font-size:15px;line-height:1.5;color:var(--ink2)}'+
+    '#mp946Ov .mp946Abas{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}'+
+    '#mp946Ov .mp946Abas button{background:none;border:1px solid var(--line);color:var(--ink2);font:inherit;font-size:12px;letter-spacing:.16em;text-transform:uppercase;padding:7px 13px;cursor:pointer;border-radius:2px;outline:none}'+
+    '#mp946Ov .mp946Abas button.on{color:var(--ink);border-color:var(--gold);background:rgba(127,90,40,.3)}'+
+    '#mp946Ov .mp946Linha{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,46%);align-items:center;gap:14px;padding:9px 10px;border:1px solid transparent;border-bottom-color:var(--line);font-size:14px;letter-spacing:.04em;cursor:pointer;border-radius:2px;outline:none}'+
+    '#mp946Ov .mp946Linha:hover{background:rgba(127,90,40,.14)}#mp946Ov .mp946Linha.acao{grid-template-columns:1fr}'+
+    '#mp946Ov .mp946Val{display:flex;align-items:center;gap:8px;justify-content:flex-end;min-width:0}#mp946Ov .mp946Val input[type=range]{flex:1;min-width:0;accent-color:var(--gold);cursor:pointer}'+
+    '#mp946Ov .mp946Val .v{min-width:58px;text-align:right;color:var(--gold2);font-weight:normal}#mp946Ov .mp946Val .v.meio{flex:1;text-align:center}#mp946Ov .mp946Val .v.off{color:var(--ink3)}'+
+    '#mp946Ov .mp946Seta{background:none;border:1px solid var(--line);color:var(--ink2);font:inherit;font-size:15px;line-height:1;width:28px;height:28px;cursor:pointer;border-radius:2px;flex:none;outline:none}#mp946Ov .mp946Seta:hover{color:var(--ink);border-color:var(--line2)}'+
+    '#mp946Ov .mp946Dica{margin:0;min-height:2.7em;font-size:12px;color:var(--ink2);letter-spacing:.04em;line-height:1.35;text-align:center}'+
+    '#mp946Ov .mp946Rod{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--ink3);letter-spacing:.1em;border-top:1px solid var(--line);padding-top:8px}'+
+    '#mp946Ov .p788foco{outline:3px solid #ffd76a!important;outline-offset:2px!important;box-shadow:0 0 0 5px rgba(255,215,106,.25)!important}'+
+    '@media (max-height:640px){#mp946Ov .mp946Cx{padding:14px 20px 10px;gap:8px}#mp946Ov .mp946B{padding:7px 12px;font-size:13px}#mp946Ov .mp946T{font-size:18px}#mp946Ov .mp946Dica{min-height:1.4em}}';
+  document.head.appendChild(st);}
+function mp946Monta(){
+  if(MP946.ov)return MP946.ov;mp946Css();
+  const ov=document.createElement('div');ov.id='mp946Ov';ov.hidden=true;ov.setAttribute('translate','no');ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+  const cx=mp946El('div','mp946Cx'+(MP946.papel?' e7-paper':''),null,ov);
+  MP946.tit=mp946El('h2','mp946T','',cx);const orn=mp946El('div','mp946Orn',null,cx);mp946El('i',null,null,orn);mp946El('b',null,'✦',orn);mp946El('i',null,null,orn);
+  MP946.corpo=mp946El('div','mp946Corpo',null,cx);MP946.dica=mp946El('p','mp946Dica','',cx);
+  const rod=mp946El('div','mp946Rod',null,cx);MP946.rodE=mp946El('span',null,'',rod);MP946.rodD=mp946El('span',null,'',rod);
+  for(const ev of ['pointerdown','pointerup','pointermove','mousedown','mouseup','click','dblclick','keypress'])ov.addEventListener(ev,function(e){e.stopPropagation();});
+  for(const ev of ['wheel','touchstart','touchmove','touchend'])ov.addEventListener(ev,function(e){e.stopPropagation();},{passive:true});
+  ov.addEventListener('contextmenu',function(e){e.preventDefault();e.stopPropagation();});
+  MP946.corpo.addEventListener('click',function(e){try{
+      if(e.detail===0&&performance.now()-MP946.ultTecla<400)return;
+      const s=e.target.closest&&e.target.closest('[data-d]');if(s){const r=s.closest('[data-op]');if(r){mp946Foca(r,true);mp946Ajusta(r,+s.dataset.d);}return;}
+      if(e.target.tagName==='INPUT')return;
+      const el=e.target.closest&&e.target.closest('[data-f]');if(el){mp946Foca(el,true);mp946Ativa(el);}}catch(x){mp946Erro('clique',x);}});
+  MP946.corpo.addEventListener('mouseover',function(e){try{const el=e.target.closest&&e.target.closest('[data-f]');if(el)mp946DicaDe(el);}catch(x){}});
+  document.body.appendChild(ov);MP946.ov=ov;MP946.cx=cx;return ov;}
+
+/* ---------- o menu: entradas da página principal ---------- */
+function mp946RotuloDe(el){try{let s='';for(const n of el.childNodes){if(n.nodeType===3)s+=n.textContent;else if(n.nodeType===1&&!/^(B|I|SMALL)$/.test(n.tagName))s+=n.textContent;}
+    s=s.replace(/^[^A-Za-zÀ-ɏ0-9]+/,'').replace(/\s+/g,' ').trim();return s||el.id||'?';}catch(e){return '?';}}
+function mp946NoCanto(el){try{return !!(el&&!el.hidden&&!el.disabled&&el.isConnected&&getComputedStyle(el).display!=='none');}catch(e){return false;}}
+function mp946Entradas(){
+  const L=[];const clica=function(el){return function(){try{el.click();}catch(e){mp946Erro('entrada '+el.id,e);}};};
+  L.push({id:'continuar',ordem:10,rotulo:mp946T('Continuar','Continue'),pri:true,tipo:'fn',fn:function(){mp946Fecha({motivo:'continuar'});}});
+  L.push({id:'opcoes',ordem:20,rotulo:mp946T('Opções','Options'),tipo:'pagina',pag:'opcoes'});
+  try{if(typeof showCtrl==='function'&&document.getElementById('ctrl'))L.push({id:'controles',ordem:30,rotulo:mp946T('Controles','Controls'),tipo:'fica',fn:function(){showCtrl(true);}});}catch(e){}
+  const vistos=new Set(MP946_FICA);
+  for(const c of MP946_CANTO){vistos.add(c[0]);const el=document.getElementById(c[0]);if(mp946NoCanto(el))L.push({id:c[0],ordem:c[1],rotulo:mp946T(c[2],c[3]),grupo:'castelo',tipo:'fecha',fn:clica(el)});}
+  try{if(typeof menuShow==='function'&&document.getElementById('menuOv')&&!document.body.classList.contains('touch'))L.push({id:'menuCastelo',ordem:54,rotulo:mp946T('Menu do Castelo','Castle Menu'),grupo:'castelo',tipo:'fecha',
+      fn:function(){if(!(typeof p789Menu==='function'&&p789Menu()))menuShow(true);}});}catch(e){}
+  try{let n=0;for(const el of document.querySelectorAll('body>button.est-btn')){if(vistos.has(el.id)||!mp946NoCanto(el))continue;L.push({id:'canto:'+(el.id||n),ordem:56+n*0.1,rotulo:mp946RotuloDe(el),grupo:'castelo',tipo:'fecha',fn:clica(el)});n++;}}catch(e){mp946Erro('cantos',e);}
+  try{const pg=window.__progress423;if(pg&&(typeof pg.exportFile==='function'||typeof pg.importFile==='function'))L.push({id:'progresso',ordem:70,rotulo:mp946T('Progresso','Progress'),tipo:'pagina',pag:'progresso'});}catch(e){}
+  try{for(const it of MESA943.itens){let vis=true;try{vis=typeof it.visivel!=='function'||!!it.visivel();}catch(e){vis=false;}if(!vis)continue;let r='';try{r=String(it.rotulo());}catch(e){r=it.id;}
+      L.push({id:'item:'+it.id,ordem:it.ordem,rotulo:r,tipo:it.fecha===false?'fica':'fecha',fn:it.acao,externo:true});}}catch(e){mp946Erro('itens',e);}
+  L.push({id:'sair',ordem:90,rotulo:mp946T('Sair para a área de trabalho','Quit to Desktop'),tipo:'pagina',pag:'sair',perigo:true});
+  L.sort(function(a,b){return a.ordem-b.ordem;});return L;}
+
+/* ---------- o menu: desenho das páginas ---------- */
+function mp946Focaveis(){try{return [...MP946.ov.querySelectorAll('[data-f]')].filter(function(el){return !el.disabled&&el.offsetParent!==null;});}catch(e){return [];}}
+function mp946Atual(){const a=document.activeElement;return a&&MP946.ov&&MP946.ov.contains(a)&&a.hasAttribute('data-f')?a:null;}
+function mp946FocoId(el){if(!el)return '';return el.dataset.op?'op:'+el.dataset.op:el.dataset.aba?'aba:'+el.dataset.aba:el.dataset.id?'id:'+el.dataset.id:'';}
+function mp946PorFocoId(fid){if(!fid)return null;for(const el of mp946Focaveis())if(mp946FocoId(el)===fid)return el;return null;}
+function mp946DicaDe(el){try{let t='';if(el&&el.dataset.op){const o=MESA943.opcoes.find(function(x){return x.id===el.dataset.op;});if(o&&typeof o.dica==='function')t=String(o.dica()||'');}
+    else if(el&&el.dataset.dica)t=el.dataset.dica;if(MP946.dica&&MP946.dica.textContent!==t)MP946.dica.textContent=t;}catch(e){}}
+function mp946Foca(el,semRolar){try{if(!el)return;const a=MP946.ov.querySelector('.p788foco');if(a&&a!==el)a.classList.remove('p788foco');
+    if(!semRolar)el.classList.add('p788foco');el.focus({preventScroll:true});if(!semRolar)el.scrollIntoView({block:'nearest',inline:'nearest'});mp946DicaDe(el);}catch(e){mp946Erro('foco',e);}}
+function mp946Rodape(){try{const pad=performance.now()-MP946.padVisto<15000;let t;
+    if(MP946.pagina==='opcoes')t=pad?mp946T('cruz escolhe · ←/→ muda · LB/RB seção · B volta','D-pad select · ←/→ change · LB/RB section · B back'):mp946T('↑ ↓ escolhe · ← → muda · Q/E seção · Esc volta','↑ ↓ select · ← → change · Q/E section · Esc back');
+    else t=pad?mp946T('cruz escolhe · A confirma · B volta','D-pad select · A confirm · B back'):mp946T('↑ ↓ escolhe · Enter confirma · Esc volta','↑ ↓ select · Enter confirm · Esc back');
+    if(MP946.rodE.textContent!==t)MP946.rodE.textContent=t;const v=String((typeof MESA943!=='undefined'&&MESA943.versao)||'');if(MP946.rodD.textContent!==v)MP946.rodD.textContent=v;}catch(e){}}
+function mp946Botao(pai,it){const b=mp946El('button','mp946B'+(it.pri?' pri':'')+(it.perigo?' perigo':''),it.rotulo,pai);b.type='button';b.dataset.f='1';b.dataset.id=it.id;if(it.dica)b.dataset.dica=it.dica;MP946.mapa.set(it.id,it);return b;}
+function mp946DesPrincipal(){
+  const L=mp946Entradas();const lista=mp946El('div','mp946Lista',null,MP946.corpo);let grade=null;MP946.stats.itens=L.length;
+  for(const it of L){if(it.grupo==='castelo'){if(!grade)grade=mp946El('div','mp946Grade',null,lista);mp946Botao(grade,it);}else{grade=null;mp946Botao(lista,it);}}}
+function mp946OpVisivel(o){try{return typeof o.visivel!=='function'||!!o.visivel();}catch(e){return false;}}
+function mp946OpValores(o){try{const V=typeof o.valores==='function'?o.valores():[];return Array.isArray(V)?V:[];}catch(e){return [];}}
+function mp946OpLe(o){try{return o.le();}catch(e){mp946Erro('le '+o.id,e);return undefined;}}
+function mp946LinhaAtualiza(r,o){try{const v=o.tipo==='acao'?undefined:mp946OpLe(o);const vt=r.querySelector('.v');
+    if(o.tipo==='faixa'){const inp=r.querySelector('input');if(inp&&!MP946.arrasta&&Number.isFinite(+v))inp.value=String(v);let t=String(v);try{if(typeof o.formato==='function')t=String(o.formato(v));}catch(e){}if(vt)vt.textContent=t;r.setAttribute('aria-valuenow',String(v));r.setAttribute('aria-valuetext',t);}
+    else if(o.tipo==='lista'){const V=mp946OpValores(o);const x=V.find(function(q){return q.v===v;})||V.find(function(q){return String(q.v)===String(v);});let t=x?(typeof x.rotulo==='function'?x.rotulo():x.rotulo):v;if(vt)vt.textContent=t==null?'—':String(t);}
+    else if(o.tipo==='chave'){if(vt){vt.textContent=v?mp946T('Ligado','On'):mp946T('Desligado','Off');vt.classList.toggle('off',!v);}r.setAttribute('aria-checked',v?'true':'false');}
+  }catch(e){mp946Erro('linha '+o.id,e);}}
+function mp946Linha(o,pai){
+  const r=mp946El('div','mp946Linha'+(o.tipo==='acao'?' acao':''),null,pai);r.tabIndex=0;r.dataset.f='1';r.dataset.op=o.id;r.setAttribute('role',o.tipo==='chave'?'switch':o.tipo==='faixa'?'slider':'button');
+  let rot=o.id;try{rot=String(o.rotulo());}catch(e){mp946Erro('rotulo '+o.id,e);}mp946El('span','mp946Rot',rot,r);r.setAttribute('aria-label',rot);
+  if(o.tipo==='acao')return r;
+  const v=mp946El('span','mp946Val',null,r);
+  if(o.tipo==='faixa'){const inp=document.createElement('input');inp.type='range';inp.min=String(o.min);inp.max=String(o.max);inp.step=String(o.passo||((o.max-o.min)/20)||1);inp.tabIndex=-1;inp.setAttribute('aria-hidden','true');v.appendChild(inp);mp946El('b','v','',v);
+    inp.addEventListener('pointerdown',function(){MP946.arrasta=true;});
+    const solta=function(){MP946.arrasta=false;};inp.addEventListener('pointerup',solta);inp.addEventListener('pointercancel',solta);inp.addEventListener('change',solta);
+    inp.addEventListener('input',function(){mp946Poe(o,parseFloat(inp.value),r);});inp.addEventListener('focus',function(){try{r.focus({preventScroll:true});}catch(e){}});}
+  else if(o.tipo==='lista'){const a=mp946El('button','mp946Seta','‹',v);a.type='button';a.tabIndex=-1;a.dataset.d='-1';mp946El('b','v meio','',v);const b=mp946El('button','mp946Seta','›',v);b.type='button';b.tabIndex=-1;b.dataset.d='1';}
+  else mp946El('b','v','',v);
+  mp946LinhaAtualiza(r,o);return r;}
+function mp946DesOpcoes(){
+  const todas=MESA943.opcoes.filter(mp946OpVisivel);const secs=MP946_SECOES.filter(function(s){return todas.some(function(o){return o.secao===s[0];});});MP946.stats.opcoes=todas.length;
+  if(!secs.some(function(s){return s[0]===MP946.secao;}))MP946.secao=secs.length?secs[0][0]:'';
+  const abas=mp946El('div','mp946Abas',null,MP946.corpo);abas.setAttribute('role','tablist');
+  for(const s of secs){const b=mp946El('button',s[0]===MP946.secao?'on':'',mp946T(s[1],s[2]),abas);b.type='button';b.dataset.f='1';b.dataset.aba=s[0];b.setAttribute('role','tab');b.setAttribute('aria-selected',s[0]===MP946.secao?'true':'false');}
+  const lista=mp946El('div','mp946Lista',null,MP946.corpo);
+  for(const o of todas)if(o.secao===MP946.secao)mp946Linha(o,lista);
+  mp946Botao(mp946El('div','mp946Lista',null,MP946.corpo),{id:'voltar',rotulo:mp946T('Voltar','Back'),tipo:'fn',fn:mp946Volta});
+  MP946.visiveis=todas.map(function(o){return o.id;}).join('|');}
+function mp946DesProgresso(){
+  mp946El('p','mp946Txt',mp946T('Guarde uma cópia do seu progresso num arquivo, ou traga uma cópia de volta.','Save a copy of your progress to a file, or restore one.'),MP946.corpo);
+  const lista=mp946El('div','mp946Lista',null,MP946.corpo);const pg=window.__progress423||{};
+  if(typeof pg.exportFile==='function')mp946Botao(lista,{id:'exportar',rotulo:mp946T('Exportar progresso','Export Progress'),tipo:'fn',fn:function(){pg.exportFile();}});
+  if(typeof pg.importFile==='function')mp946Botao(lista,{id:'importar',rotulo:mp946T('Importar progresso','Import Progress'),tipo:'fn',fn:function(){pg.importFile();},dica:mp946T('Importar substitui o progresso deste computador.','Importing replaces the progress on this computer.')});
+  mp946Botao(lista,{id:'voltar',rotulo:mp946T('Voltar','Back'),tipo:'fn',fn:mp946Volta});}
+function mp946DesSair(){
+  mp946El('p','mp946Txt',mp946T('O seu progresso está salvo.','Your progress is saved.'),MP946.corpo);const lista=mp946El('div','mp946Lista',null,MP946.corpo);
+  mp946Botao(lista,{id:'sairSim',rotulo:mp946T('Sair','Quit'),perigo:true,tipo:'fn',fn:mp946Sai});mp946Botao(lista,{id:'voltar',rotulo:mp946T('Cancelar','Cancel'),pri:true,tipo:'fn',fn:mp946Volta});}
+function mp946DesSaindo(){mp946El('p','mp946Txt',mp946T('Salvando o seu progresso…','Saving your progress…'),MP946.corpo);mp946Botao(mp946El('div','mp946Lista',null,MP946.corpo),{id:'voltar',rotulo:mp946T('Voltar','Back'),tipo:'fn',fn:mp946Volta});}
+function mp946DesAdeus(){mp946El('p','mp946Txt',mp946T('Já pode fechar esta janela.','You can close this window now.'),MP946.corpo);mp946Botao(mp946El('div','mp946Lista',null,MP946.corpo),{id:'voltar',rotulo:mp946T('Voltar','Back'),tipo:'fn',fn:mp946Volta});}
+function mp946Desenha(focoId){
+  if(!MP946.ov)return;try{
+    MP946.corpo.textContent='';MP946.mapa.clear();MP946.dica.textContent='';const p=MP946.pagina;MP946.cx.classList.toggle('larga',p==='opcoes');
+    MP946.tit.textContent=p==='opcoes'?mp946T('Opções','Options'):p==='progresso'?mp946T('Progresso','Progress'):p==='sair'?mp946T('Sair do jogo?','Quit the game?'):p==='adeus'?mp946T('Até logo','Goodbye'):p==='saindo'?mp946T('Saindo…','Quitting…'):mp946T('Pausa','Paused');
+    if(p==='opcoes')mp946DesOpcoes();else if(p==='progresso')mp946DesProgresso();else if(p==='sair')mp946DesSair();else if(p==='adeus')mp946DesAdeus();else if(p==='saindo')mp946DesSaindo();else mp946DesPrincipal();
+    mp946Rodape();
+    let alvo=mp946PorFocoId(focoId);if(!alvo){const L=mp946Focaveis();alvo=p==='sair'?(L.find(function(e){return e.dataset.id==='voltar';})||L[0]):p==='opcoes'?(L.find(function(e){return e.dataset.op;})||L[0]):L[0];}
+    if(alvo)mp946Foca(alvo);
+  }catch(e){mp946Erro('desenha '+MP946.pagina,e);}}
+function mp946Pagina(p,focoId){if(!MP946.aberta)return false;if(p!=='principal')MP946.volta[p]=mp946FocoId(mp946Atual());MP946.pagina=p;mp946Desenha(focoId);return true;}
+function mp946Volta(){if(!MP946.aberta)return;if(MP946.pagina==='principal'){mp946Fecha({motivo:'voltar'});return;}const de=MP946.pagina;MP946.pagina='principal';mp946Desenha(MP946.volta[de]||'');}
+/* redesenho pedido pelos avisos: valores na hora; a lista inteira quando o registro (ou o que é visível) muda */
+function mp946Redesenha(tudo){
+  if(!MP946.aberta||MP946.cedido)return;
+  try{if(MP946.pagina==='opcoes'&&!tudo){const vis=MESA943.opcoes.filter(mp946OpVisivel).map(function(o){return o.id;}).join('|');
+      if(vis===MP946.visiveis){for(const r of MP946.ov.querySelectorAll('[data-op]')){const o=MESA943.opcoes.find(function(x){return x.id===r.dataset.op;});if(o)mp946LinhaAtualiza(r,o);}return;}}
+    if(MP946.arrasta)return;if(MP946.pagina!=='opcoes'&&MP946.pagina!=='principal')return;
+    clearTimeout(MP946.tRedes);MP946.tRedes=setTimeout(function(){if(MP946.aberta&&!MP946.cedido&&!MP946.arrasta)mp946Desenha(mp946FocoId(mp946Atual()));},40);
+  }catch(e){mp946Erro('redesenha',e);}}
+
+/* ---------- o menu: agir ---------- */
+function mp946Poe(o,v,r){try{o.poe(v);}catch(e){mp946Erro('poe '+o.id,e);}try{if(r&&r.isConnected)mp946LinhaAtualiza(r,o);}catch(e){}mp946Redesenha();}
+function mp946Ajusta(r,d){
+  const o=MESA943.opcoes.find(function(x){return x.id===r.dataset.op;});if(!o)return false;
+  if(o.tipo==='faixa'){const passo=+o.passo||((o.max-o.min)/20)||1;let v=+mp946OpLe(o);if(!Number.isFinite(v))v=+o.min;v=Math.max(+o.min,Math.min(+o.max,v+d*passo));v=+(Math.round((v-o.min)/passo)*passo+(+o.min)).toFixed(6);v=Math.max(+o.min,Math.min(+o.max,v));mp946Poe(o,v,r);return true;}
+  if(o.tipo==='lista'){const V=mp946OpValores(o);if(!V.length)return false;const v=mp946OpLe(o);let i=V.findIndex(function(q){return q.v===v;});if(i<0)i=V.findIndex(function(q){return String(q.v)===String(v);});i=i<0?0:(i+d+V.length)%V.length;mp946Poe(o,V[i].v,r);return true;}
+  if(o.tipo==='chave'){const v=!!mp946OpLe(o),n=d>0;if(v!==n)mp946Poe(o,n,r);return true;}
+  return false;}
+function mp946VeCedido(){
+  try{const j=MP946.aberta?mp946Janela():null;
+    if(j&&!MP946.cedido){MP946.cedido=true;MP946.focoAntes=mp946FocoId(mp946Atual());MP946.ov.classList.add('cedido');MP946.stats.cede++;}
+    else if(!j&&MP946.cedido){MP946.cedido=false;MP946.ov.classList.remove('cedido');MP946.stats.volta++;if(MP946.aberta)mp946Desenha(MP946.focoAntes||'');}
+  }catch(e){mp946Erro('cedido',e);}return MP946.cedido;}
+function mp946Ativa(el){
+  try{if(!el)return;
+    if(el.dataset.aba){if(MP946.secao!==el.dataset.aba){MP946.secao=el.dataset.aba;mp946Desenha('aba:'+MP946.secao);}return;}
+    if(el.dataset.op){const o=MESA943.opcoes.find(function(x){return x.id===el.dataset.op;});if(!o)return;
+      if(o.tipo==='chave')mp946Poe(o,!mp946OpLe(o),el);else if(o.tipo==='lista')mp946Ajusta(el,1);
+      else if(o.tipo==='acao'){try{if(typeof o.poe==='function')o.poe();else if(typeof o.acao==='function')o.acao();}catch(e){mp946Erro('acao '+o.id,e);}mp946VeCedido();mp946Redesenha();}
+      return;}
+    const it=MP946.mapa.get(el.dataset.id);if(!it)return;
+    if(it.tipo==='pagina'){mp946Pagina(it.pag);return;}
+    if(it.tipo==='fecha'){mp946Fecha({motivo:'entrada',semPrender:true});setTimeout(function(){try{it.fn();}catch(e){mp946Erro('entrada '+it.id,e);}},0);return;}
+    try{it.fn();}catch(e){mp946Erro('entrada '+it.id,e);}
+    if(it.tipo==='fica'&&MP946.aberta)mp946VeCedido();
+  }catch(e){mp946Erro('ativa',e);}}
+function mp946Move(dx,dy){
+  const L=mp946Focaveis();if(!L.length)return false;const cur=mp946Atual();if(!cur){mp946Foca(L[0]);return true;}
+  if(dx&&cur.dataset.op){mp946Ajusta(cur,dx);return true;}
+  if(dx&&cur.dataset.aba){const A=L.filter(function(e){return e.dataset.aba;});const i=A.indexOf(cur),n=A[(i+dx+A.length)%A.length];if(n&&n!==cur){MP946.secao=n.dataset.aba;mp946Desenha('aba:'+MP946.secao);}return true;}
+  const r0=cur.getBoundingClientRect(),cx=r0.left+r0.width/2,cy=r0.top+r0.height/2;let best=null,bs=1e9;
+  for(const el of L){if(el===cur)continue;const r=el.getBoundingClientRect(),vx=r.left+r.width/2-cx,vy=r.top+r.height/2-cy,ao=dx?vx*dx:vy*dy;if(ao<=4)continue;const sc=ao+(dx?Math.abs(vy):Math.abs(vx))*2.2;if(sc<bs){bs=sc;best=el;}}
+  if(!best&&dy){best=dy>0?L[0]:L[L.length-1];if(best===cur)best=null;}
+  if(best){mp946Foca(best);return true;}return false;}
+function mp946Secao(d){if(MP946.pagina!=='opcoes')return false;const A=mp946Focaveis().filter(function(e){return e.dataset.aba;});if(A.length<2)return false;let i=A.findIndex(function(e){return e.dataset.aba===MP946.secao;});if(i<0)i=0;
+  const n=A[(i+d+A.length)%A.length];const naAba=!!(mp946Atual()&&mp946Atual().dataset.aba);MP946.secao=n.dataset.aba;mp946Desenha(naAba?'aba:'+MP946.secao:'');return true;}
+function mp946Sai(){
+  MP946.stats.sair++;
+  const reserva=function(){try{mesa943Avisa('sair',{motivo:'menu'});}catch(e){}try{window.close();}catch(e){}setTimeout(function(){try{if(MP946.aberta){MP946.pagina='adeus';mp946Desenha();}}catch(e){}},700);};
+  try{const p=mesa943Ponte();if(p&&typeof p.sair==='function'){MP946.pagina='saindo';mp946Desenha();Promise.resolve(p.sair()).catch(function(e){mp946Erro('ponte sair',e);reserva();});return;}}catch(e){mp946Erro('sair',e);}
+  reserva();}
+
+/* ---------- abrir e fechar ---------- */
+function mp946Abre(motivo){
+  if(!MP946.on||MP946.aberta)return false;
+  try{if(!mp946Jogavel())return false;
+    mp946Monta();MP946.aberta=true;MP946.motivo=motivo||'api';MP946.pagina='principal';MP946.cedido=false;MP946.ov.classList.remove('cedido');MP946.stats.abre++;MP946.stats.porMotivo[MP946.motivo]=(MP946.stats.porMotivo[MP946.motivo]||0)+1;
+    const gp=mp946PadLe();MP946.padAnt=[];if(gp){for(let i=0;i<gp.buttons.length;i++)MP946.padAnt[i]=mp946PadB(gp,i);if(motivo==='controle')MP946.padVisto=performance.now();}MP946.padDir.k='';
+    mp946Gela('menu');
+    try{if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();}catch(e){}
+    MP946.ov.hidden=false;mp946Desenha('id:continuar');
+    try{mesa943Avisa('pausa',{aberta:true,motivo:MP946.motivo});}catch(e){}
+    return true;
+  }catch(e){mp946Erro('abre',e);return false;}}
+function mp946Fecha(op){
+  if(!MP946.aberta)return false;op=op||{};
+  try{MP946.aberta=false;MP946.cedido=false;MP946.arrasta=false;if(MP946.ov){MP946.ov.hidden=true;MP946.ov.classList.remove('cedido');const a=MP946.ov.querySelector('.p788foco');if(a)a.classList.remove('p788foco');}
+    try{const a=document.activeElement;if(a&&MP946.ov&&MP946.ov.contains(a))a.blur();}catch(e){}
+    MP946.stats.fecha++;MP946.ultFecha=performance.now();
+    if(!(mp946Fora()&&mp946OpFoco()&&mp946Painel()))mp946Degela();else MP946.motivoGelo='fundo';
+    if(!op.semPrender)mp946Prende();
+    try{mesa943Avisa('pausa',{aberta:false,motivo:op.motivo||''});}catch(e){}
+    return true;
+  }catch(e){mp946Erro('fecha',e);return false;}}
+
+/* ---------- teclado ---------- */
+function mp946Tecla(e){
+  if(!MP946.on)return;
+  try{const k=e.key,kl=String(k||'').toLowerCase(),mod=e.ctrlKey||e.metaKey;
+    if(MP946.engole.size&&MP946.engole.has(e.code)){if(e.repeat){e.preventDefault();e.stopImmediatePropagation();return;}MP946.engole.delete(e.code);}
+    /* F11 / Alt+Enter: no pacote de PC são do processo principal (nem chegam aqui); só no navegador este bloco os trata */
+    if(((k==='F11'&&!mod&&!e.altKey)||(k==='Enter'&&e.altKey&&!mod))&&!mesa943Ponte()){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)mp946TelaAlterna();return;}
+    if(!MP946.aberta){
+      if(k!=='Escape'||e.repeat||mod||e.altKey||e.shiftKey)return;
+      if(!mp946Jogavel()||mp946EmTexto(e.target))return;
+      if(mp946Painel()||performance.now()-MP946.ultPainel<350)return;
+      e.preventDefault();e.stopImmediatePropagation();mp946Abre('esc');return;}
+    if(MP946.cedido){ /* a janela de cima cuida das suas teclas; os atalhos do mundo esperam */
+      if(mp946EmTexto(e.target))return;
+      if(['escape','enter',' ','arrowup','arrowdown','arrowleft','arrowright','home','end','pageup','pagedown','h','?','f1'].indexOf(kl)>=0)return;
+      if(mod||/^f\d+$/.test(kl))return;
+      e.stopImmediatePropagation();return;}
+    if(mod||(/^f\d+$/.test(kl)))return;   /* atalhos do sistema/da janela passam */
+    e.stopImmediatePropagation();MP946.stats.teclas++;
+    let feito=true;
+    if(kl==='arrowup'||kl==='w')mp946Move(0,-1);
+    else if(kl==='arrowdown'||kl==='s')mp946Move(0,1);
+    else if(kl==='arrowleft'||kl==='a')mp946Move(-1,0);
+    else if(kl==='arrowright'||kl==='d')mp946Move(1,0);
+    else if(kl==='tab'){const L=mp946Focaveis(),c=mp946Atual();if(L.length){let i=L.indexOf(c);i=i<0?0:(i+(e.shiftKey?-1:1)+L.length)%L.length;mp946Foca(L[i]);}}
+    else if(kl==='enter'||kl===' '){if(!e.repeat){MP946.ultTecla=performance.now();const c=mp946Atual();const antes=MP946.aberta;if(c)mp946Ativa(c);else mp946Move(0,1);if(antes&&!MP946.aberta)MP946.engole.add(e.code);}}
+    else if(kl==='escape'||kl==='backspace'){if(!e.repeat){mp946Volta();if(!MP946.aberta)MP946.engole.add(e.code);}}
+    else if(kl==='q'||kl==='pageup')mp946Secao(-1);
+    else if(kl==='e'||kl==='pagedown')mp946Secao(1);
+    else feito=false;
+    if(feito||!e.altKey)e.preventDefault();
+    if(performance.now()-MP946.padVisto<15000){MP946.padVisto=0;mp946Rodape();}
+  }catch(x){mp946Erro('tecla',x);}}
+function mp946TeclaSobe(e){if(!MP946.on)return;try{MP946.engole.delete(e.code);if(MP946.aberta&&!MP946.cedido&&!(e.ctrlKey||e.metaKey))e.stopImmediatePropagation();}catch(x){}}
+
+/* ---------- controle (leitura própria: o laço do jogo está parado) ---------- */
+function mp946FechaJanela(j){try{if(!j)return false;const id=j.id;
+    if(id==='ctrl'&&typeof showCtrl==='function'){showCtrl(false);return true;}if(id==='map'&&typeof closeMap==='function'){closeMap();return true;}
+    if(id==='loja'&&typeof closeShop==='function'){closeShop();return true;}if(id==='diario'&&typeof closeDiary==='function'){closeDiary();return true;}
+    if(id==='livro'&&typeof closeLivro==='function'){closeLivro();return true;}if(id==='leitura'&&typeof closeStory==='function'){closeStory();return true;}
+    if(j.tagName==='DIALOG'){j.close();return true;}
+    const x=j.querySelector('.x,[data-fechar],.fechar,button[aria-label="Fechar"],button[aria-label="Close"]');if(x){x.click();return true;}j.hidden=true;return true;}catch(e){mp946Erro('fecha janela',e);return false;}}
+function mp946PadPasso(){
+  const gp=mp946PadLe();if(!gp)return;const agora=performance.now(),pv=MP946.padAnt;
+  const borda=function(i){const n=mp946PadB(gp,i),a=!!pv[i];pv[i]=n;return n&&!a;};
+  const E={a:borda(0),b:borda(1),lb:borda(4),rb:borda(5),start:borda(9)};borda(2);borda(3);borda(8);
+  /* direção: cruz ou analógico esquerdo, com repetição ao segurar */
+  const ax=gp.axes||[],sx=ax[0]||0,sy=ax[1]||0;let k='';
+  if(mp946PadB(gp,12)||sy<-.6)k='c';else if(mp946PadB(gp,13)||sy>.6)k='b';else if(mp946PadB(gp,14)||sx<-.6)k='e';else if(mp946PadB(gp,15)||sx>.6)k='d';
+  const D=MP946.padDir;let dir='';
+  if(k!==D.k){D.k=k;D.t=agora;D.n=0;dir=k;}else if(k&&agora-D.t>(D.n?110:380)){D.t=agora;D.n++;dir=k;}
+  if(!(dir||E.a||E.b||E.lb||E.rb||E.start||Math.abs(ax[3]||0)>.2))return;
+  MP946.stats.pad++;if(agora-MP946.padVisto>15000){MP946.padVisto=agora;mp946Rodape();}else MP946.padVisto=agora;
+  const dx=dir==='e'?-1:dir==='d'?1:0,dy=dir==='c'?-1:dir==='b'?1:0;
+  if(MP946.cedido){ /* janela do jogo por cima da pausa: a navegação de janelas da v788 */
+    const j=mp946Janela();if(!j)return;
+    try{if(dir&&typeof p788Mover==='function')p788Mover(dx,dy);if(E.a&&typeof p788Clique==='function')p788Clique();
+      if(E.lb&&typeof p788Aba==='function')p788Aba(-1);else if(E.rb&&typeof p788Aba==='function')p788Aba(1);
+      if(Math.abs(ax[3]||0)>.2&&typeof p788Rola==='function')p788Rola(j,(ax[3]||0)*22);
+      if(E.b||E.start){if(!(typeof p788Fecha==='function'&&p788Fecha()))mp946FechaJanela(j);}}catch(e){mp946Erro('pad janela',e);}
+    return;}
+  if(dir)mp946Move(dx,dy);
+  if(E.a){const c=mp946Atual();if(c)mp946Ativa(c);else mp946Move(0,1);}
+  else if(E.b)mp946Volta();
+  else if(E.start)mp946Fecha({motivo:'start'});
+  else if(E.lb)mp946Secao(-1);else if(E.rb)mp946Secao(1);
+  if(MP946.aberta&&Math.abs(ax[3]||0)>.2){try{MP946.corpo.scrollBy({top:(ax[3]||0)*22,behavior:'instant'});}catch(e){}}}
+/* o laço do menu: só corre com o mundo parado */
+function mp946Laco(){
+  MP946.lacoVivo=false;if(!MP946.gelo&&!MP946.aberta)return;
+  try{MP946.quadro++;
+    if(MP946.aberta){mp946PadPasso();if(MP946.quadro%4===0||MP946.cedido)mp946VeCedido();}
+    /* a cortina preta tem uma trava de segurança dentro do `tick`, que está parado: a mesma trava, aqui */
+    if(typeof fadeOnAt!=='undefined'&&fadeOnAt&&typeof PERF130!=='undefined'&&!PERF130.busy&&performance.now()-fadeOnAt>2500&&typeof fadeEl!=='undefined'&&fadeEl){fadeEl.classList.remove('on');fadeOnAt=0;}
+  }catch(e){mp946Erro('laço',e);}
+  mp946LacoLiga();}
+function mp946LacoLiga(){if(MP946.lacoVivo)return;MP946.lacoVivo=true;try{requestAnimationFrame(mp946Laco);}catch(e){MP946.lacoVivo=false;}}
+
+/* ---------- ligar ---------- */
+if(MP946.on){
+  /* (1) o passo do mundo não roda com o mundo parado; o laço continua (desenho, montagem de salas, troca de qualidade) */
+  /*     o `draw` também tem embrulhos que andam com o mundo (asa, anéis do combate, efeitos e despertar dos inimigos, bichos e enfeites
+         animados da Minha Sala): durante o quadro parado eles são trocados por uma função vazia e voltam logo depois */
+  try{const fr0=frame;frame=function(){
+      if(MP946.gelo&&!window.__pause){const tk=tick,sv=[];tick=mp946Nada;MP946.stats.quadrosParados++;
+        for(const n of MP946_DRAW){try{const f=window[n];if(typeof f==='function'&&f!==mp946Nada){sv.push([n,f]);window[n]=mp946Nada;}}catch(e){}}
+        try{return fr0.apply(this,arguments);}finally{tick=tk;for(const q of sv){try{window[q[0]]=q[1];}catch(e){}}}}
+      return fr0.apply(this,arguments);};}catch(e){mp946Erro('frame',e);}
+  /* (2) com o menu aberto, tudo o que pergunta «há janela aberta?» ouve que sim */
+  try{const ub0=uiBlocked;MP946.ub0=function(){return ub0.apply(null,arguments);};uiBlocked=function(){return MP946.aberta||ub0.apply(this,arguments);};}catch(e){mp946Erro('uiBlocked',e);}
+  /* (3) som: o fator da pausa entra por cima do volume do jogo (ambiente e música); efeitos não tocam com o mundo parado */
+  try{if(typeof somVolume==='function'){const sv0=somVolume;somVolume=function(){const f=mp946FatorSom();if(f===1||typeof SOM==='undefined')return sv0.apply(this,arguments);const v=SOM.vol;SOM.vol=v*f;try{return sv0.apply(this,arguments);}finally{SOM.vol=v;}};
+      try{if(window.__som198)window.__som198.volume=function(v){SOM.vol=Math.max(0,Math.min(1,v));somVolume();};}catch(e){}}}catch(e){mp946Erro('somVolume',e);}
+  try{if(typeof musVolume==='function'){const mv0=musVolume;musVolume=function(){const f=mp946FatorSom();if(f===1||typeof MUS==='undefined')return mv0.apply(this,arguments);const v=MUS.vol;MUS.vol=v*f;try{return mv0.apply(this,arguments);}finally{MUS.vol=v;}};
+      try{if(window.__mus199)window.__mus199.volume=function(v){MUS.vol=Math.max(0,Math.min(1,v));musVolume();};}catch(e){}}}catch(e){mp946Erro('musVolume',e);}
+  try{if(typeof sfx==='function'){const sx0=sfx;sfx=function(){if(MP946.gelo)return;return sx0.apply(this,arguments);};try{if(window.__mus199)window.__mus199.sfx=function(){return sfx.apply(this,arguments);};}catch(e){}}}catch(e){mp946Erro('sfx',e);}
+  /* (4) Start do controle: sem janela aberta, pausa (antes abria o Mapa); o botão que fechou o menu não chega ao jogo */
+  try{const pp0=pollPad;pollPad=function(){
+      try{const gp=mp946PadLe();if(gp){
+          if(MP946.padEspera){if(!mp946PadSincroniza(gp))MP946.padEspera=false;}
+          else if(mp946PadB(gp,9)&&!(PAD.prev&&PAD.prev[9])&&!MP946.aberta){
+            if(mp946Jogavel()&&!mp946Transicao()&&!mp946Painel()){PAD.prev[9]=true;MP946.stats.start++;mp946Abre('controle');}
+            else{const j=mp946Janela();if(j&&j.id!=='map'&&!(typeof mapOpen!=='undefined'&&mapOpen)){PAD.prev[9]=true;MP946.stats.startEngolido=(MP946.stats.startEngolido||0)+1;}}}
+        }else MP946.padEspera=false;}catch(e){mp946Erro('start',e);}
+      return pp0.apply(this,arguments);};}catch(e){mp946Erro('pollPad',e);}
+  /* (5) mouse: quem soltou? o jogo (abrindo janela, mudando de modo) ou o jogador (Esc com o mouse preso → pausa) */
+  try{const ex0=document.exitPointerLock;if(typeof ex0==='function')document.exitPointerLock=function(){MP946.saidaJogo=performance.now();return ex0.apply(document,arguments);};}catch(e){mp946Erro('exitPointerLock',e);}
+  try{document.addEventListener('pointerlockchange',function(){try{
+        const preso=!!document.pointerLockElement,era=MP946.estavaPreso;MP946.estavaPreso=preso;if(preso){MP946.pedindo=0;return;}
+        if(!era||MP946.aberta||performance.now()-MP946.saidaJogo<600)return;
+        setTimeout(function(){try{if(MP946.aberta||document.pointerLockElement||!MP946.temFoco()||!mp946Jogavel()||mp946Transicao()||mp946Painel())return;mp946Abre('mouse');}catch(e){mp946Erro('mouse solto',e);}},90);
+      }catch(e){mp946Erro('pointerlockchange',e);}});
+    /* o pedido de prender feito ao fechar o menu, se o navegador recusar (falta de gesto), não vira «esta janela não prende o mouse» */
+    addEventListener('pointerlockerror',function(e){try{if(MP946.pedindo&&performance.now()-MP946.pedindo<1500){MP946.pedindo=0;MP946.stats.recusas++;e.stopImmediatePropagation();}}catch(x){}},true);}catch(e){mp946Erro('mouse',e);}
+  /* (6) teclado */
+  try{addEventListener('keydown',mp946Tecla,true);addEventListener('keyup',mp946TeclaSobe,true);}catch(e){mp946Erro('teclado',e);}
+  /* (7) foco, sobreposição da Steam e vigia (janela vista aberta há pouco: o Esc que a fechou não abre a pausa) */
+  try{addEventListener('blur',mp946Agenda);addEventListener('focus',mp946Agenda);document.addEventListener('visibilitychange',mp946Agenda);
+    document.addEventListener('fullscreenchange',function(){if(!mesa943Ponte())MP946.tela=null;mp946Redesenha();});
+    let n=0;setInterval(function(){try{if(!MP946.aberta&&mp946Painel())MP946.ultPainel=performance.now();if(++n%5===0&&(mp946Fora()||(MP946.gelo&&!MP946.aberta)))mp946Reavalia();}catch(e){}},100);
+    const recebe=function(tipo,d){try{d=d||{};if(tipo==='overlay'){MP946.overlay=!!d.aberto;mp946Reavalia();}else if(tipo==='foco'){MP946.focoPonte=d.tem!==false;mp946Agenda();}}catch(e){mp946Erro('ponte '+tipo,e);}};
+    mesa943Ouve(function(tipo,d){if(tipo==='opcoes')mp946Redesenha(true);else if(tipo==='cfg')mp946Redesenha(false);else if(tipo==='overlay'||tipo==='foco')recebe(tipo,d);else if(tipo==='tela')mp946TelaRecebe(d);});
+    const p=mesa943Ponte();if(p&&typeof p.ao==='function'){try{p.ao('overlay',function(d){recebe('overlay',d);});p.ao('foco',function(d){recebe('foco',d);});p.ao('tela',mp946TelaRecebe);}catch(e){mp946Erro('ponte ao',e);}}
+  }catch(e){mp946Erro('foco',e);}
+  /* (8) as opções deste bloco */
+  try{
+    mesa943Opcao({id:'mp946.tela',secao:'graficos',ordem:5,tipo:'lista',rotulo:function(){return mp946T('Modo de tela','Display Mode');},dica:function(){return mp946T('F11 ou Alt+Enter também alternam entre tela cheia e janela.','F11 or Alt+Enter also switches between fullscreen and windowed.');},
+      valores:function(){const R={cheia:mp946T('Tela cheia','Fullscreen'),semborda:mp946T('Janela sem borda','Borderless Window'),janela:mp946T('Janela','Windowed')};return mp946TelaModos().map(function(m){return {v:m,rotulo:R[m]};});},
+      le:mp946TelaLe,poe:mp946TelaPoe});
+    mesa943Opcao({id:'mp946.modo',secao:'controles',ordem:5,tipo:'lista',rotulo:function(){return mp946T('Modo de jogo','Play Style');},dica:function(){return mp946T('Gamer: o mouse gira a câmera e WASD anda. Clique: aponte e clique para andar. A tecla V também alterna.','Gamer: the mouse turns the camera and WASD walks. Click: point and click to walk. The V key also cycles through these.');},
+      valores:function(){return [{v:'gm',rotulo:'Gamer'},{v:'tp',rotulo:mp946T('Clique','Click')},{v:'fp',rotulo:mp946T('1ª pessoa','First Person')}];},
+      le:function(){return typeof MODE!=='undefined'?MODE:'gm';},poe:function(v){if(typeof setMode==='function')setMode(v);},visivel:function(){return typeof setMode==='function'&&!document.body.classList.contains('touch');}});
+    mesa943Opcao({id:'mp946.pausaFoco',secao:'jogo',ordem:20,tipo:'chave',rotulo:function(){return mp946T('Pausar ao perder o foco','Pause When Unfocused');},dica:function(){return mp946T('O jogo para quando você muda para outra janela.','The game pauses when you switch to another window.');},
+      le:function(){return mesa943Le('mp946.pausaFoco',true)!==false;},poe:function(v){mesa943Grava('mp946.pausaFoco',!!v);},visivel:function(){return MP946.foco;}});
+    mesa943Opcao({id:'mp946.somFundo',secao:'audio',ordem:90,tipo:'chave',rotulo:function(){return mp946T('Silenciar em segundo plano','Mute in Background');},dica:function(){return mp946T('Sem som enquanto o jogo não é a janela em uso.','No sound while the game is not the active window.');},
+      le:function(){return mesa943Le('mp946.somFundo',true)!==false;},poe:function(v){mesa943Grava('mp946.somFundo',!!v);mp946SomAplica();}});
+  }catch(e){mp946Erro('opções',e);}
+  /* (9) modo de tela: só pergunta à ponte o modo de agora (o processo principal já restaurou o da última vez pelo `desktop.json`) */
+  try{const p=mesa943Ponte();if(p&&typeof p.telaCheia==='function')Promise.resolve(p.telaCheia()).then(function(r){if(typeof r==='boolean'&&!MP946.tela)MP946.tela=r?'cheia':'janela';}).catch(function(e){mp946Erro('tela 0',e);});}catch(e){mp946Erro('tela 0',e);}
+  /* (10) cantos da tela: os botões de texto e as barras de modo e de Controles viram entradas do menu */
+  try{if(MP946.cantos){const st=document.createElement('style');st.id='mp946Cantos';
+      st.textContent='html.mp946cantos body>button.est-btn:not(#coins):not(#keysBtn):not(#nivelBtn),html.mp946cantos body>.q.mode,html.mp946cantos body>.q.help{visibility:hidden!important;pointer-events:none!important}';
+      document.head.appendChild(st);document.documentElement.classList.add('mp946cantos');}}catch(e){mp946Erro('cantos',e);}
+  /* (11) textos que a pausa desmente */
+  try{const sh0=setHint;setHint=function(t){try{if(typeof t==='string')t=t.replace('Esc releases the mouse','Esc pauses').replace('Esc solta o mouse','Esc pausa');}catch(e){}return sh0.call(this,t);};try{hintFor();}catch(e){}}catch(e){mp946Erro('dica',e);}
+  try{if(typeof CTRL_TXT!=='undefined'){const linha=['Esc · F11',mp946T('Esc: menu de pausa (opções, sair) · F11 ou Alt+Enter: tela cheia / janela','Esc: pause menu (options, quit) · F11 or Alt+Enter: fullscreen / windowed')];
+      for(const m in CTRL_TXT){const A=CTRL_TXT[m];if(!Array.isArray(A))continue;
+        for(const row of A){if(Array.isArray(row)&&typeof row[1]==='string')row[1]=row[1].replace('Esc releases it','Esc opens the pause menu').replace('Esc solta o cursor','Esc abre o menu de pausa').replace('Esc solta','Esc abre o menu de pausa').replace('Start map ','Start pauses ').replace('Start mapa ','Start pausa ');}
+        if(!A.some(function(r){return Array.isArray(r)&&r[0]==='Esc · F11';}))A.push(linha);}}}catch(e){mp946Erro('cartão',e);}
+}
+window.__pausa946={
+  on:MP946.on,
+  abre:function(motivo){return mp946Abre(motivo||'api');},
+  fecha:function(){return mp946Fecha({motivo:'api'});},
+  aberta:function(){return MP946.aberta;},
+  gelo:function(){return MP946.gelo;},
+  pagina:function(p,foco){return mp946Pagina(p||'principal',foco);},
+  janela:function(sel){if(typeof sel==='string'&&sel&&MP946.seletores.indexOf(sel)<0)MP946.seletores.push(sel);return MP946.seletores.slice();},
+  entradas:function(){try{return mp946Entradas().map(function(e){return {id:e.id,ordem:e.ordem,rotulo:e.rotulo,tipo:e.tipo};});}catch(e){return [];}},
+  estado:function(){return {on:MP946.on,aberta:MP946.aberta,gelo:MP946.gelo,motivo:MP946.motivo,motivoGelo:MP946.motivoGelo,pagina:MP946.pagina,secao:MP946.secao,cedido:MP946.cedido,cantos:MP946.on&&MP946.cantos,
+    fora:MP946.on?mp946Fora():false,tela:MP946.on?mp946TelaLe():null,painel:MP946.on?mp946Painel():false,fatorSom:MP946.on?mp946FatorSom():1};},
+  reavalia:mp946Reavalia,stats:MP946.stats,erros:MP946.erros,interno:MP946
 };
 
 window.__build434={revision:434,family:"web",edition:"en"};
