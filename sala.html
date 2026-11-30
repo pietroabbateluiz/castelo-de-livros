@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v953</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v954</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -150221,6 +150221,425 @@ window.__icones953={
     cedoStats:C?C.stats:null,cedoErros:C?C.erros:null};},
   stats:IC953.stats,erros:IC953.erros,liga:ic953Liga,desliga:ic953Desliga,trata:ic953Trata,
   amostra:function(){return Array.from(document.querySelectorAll('span.ic953i,span.ic953e,span.ic953s')).slice(0,40).map(s=>s.className+':'+(s.getAttribute('data-ic953')||'')+':'+s.textContent+' ← '+((s.closest('[id]')||{}).id||''));}
+};
+
+/* ===================== v954 · O PROGRESSO GRAVADO SOZINHO NUM ARQUIVO (STEAM CLOUD, TROCA DE PC) E O ARMAZENAMENTO CHEIO (bloco `SV954`) =====================
+   Pedido do Luiz (30/11, revisão do jogo como produto da Steam, item 8): «ok, siga com todos os ajustes».
+   COMO ERA: o progresso morava só no `localStorage` (122 `setItem`); no Electron isso é uma pasta LevelDB presa à origem
+   `castle:` (host `game`) — sem arquivo de save, sem Steam Cloud, sem troca de PC; mudar o esquema/host/pasta do Electron zerava todo mundo.
+   A cópia completa por arquivo já existia (`window.__progress423`: `snapshot`/`validate`/`restore`, script próprio no fim da página),
+   mas só por clique («Export/Import complete progress»). Com o armazenamento cheio, cada gravação falhava (a v847 avisa uma vez) e o
+   progresso da partida se perdia ao fechar.
+   COMO FICA (só com a ponte do pacote de PC — `mesa943Ponte()` com `saveLe` e `saveGrava`; sem ela este bloco não instala NADA):
+   · GRAVAR SOZINHO: um embrulho de `Storage.prototype.setItem/removeItem` (o mais de fora; só marca «sujo» quando a chave é de progresso
+     — a mesma regra do `allowed()` da v423; `mesa943.cfg`, qualidade, diagnóstico, nuvem e marcas do aparelho não contam) agenda a
+     gravação 8 s depois da última mudança, no máximo 60 s depois da primeira mudança não gravada (jogo corrido), em tempo ocioso.
+     Grava também ao abrir o menu de pausa (aviso `'pausa'`), ao sair pelo menu (aviso `'sair'`), quando a ponte avisa `'sair'` (devolve
+     a Promise da gravação), ao perder o foco com mudança pendente, ao esconder a janela e no `pagehide`. O texto é o `snapshot()` da
+     v423 (o mesmo formato que o `validate()`/`restore()` aceitam), montado por chave com memória: só as chaves que mudaram são
+     convertidas de novo; sem mudança de conteúdo, não grava. Cabeçalho próprio `sv954` (carimbo, tempo de jogo, série, vetor de
+     versões por PC) antes de `entries`; a cópia de reserva (`sv954reserva`) depois. Nada é gravado na visita a outro leitor.
+   · LER AO ABRIR: a ponte responde depois de o jogo já ter lido o `localStorage`, então restaurar = `restore()` + UMA recarga, com a
+     tela «Restoring your save…» e as gravações do jogo travadas até a recarga (o `pagehide` do jogo não desfaz o que foi restaurado).
+     Regras: arquivo igual ao `localStorage` → nada. `localStorage` sem progresso e sem registro deste bloco → restaura. Vetor de
+     versões (cada PC conta as próprias gravações; o arquivo leva o vetor; o `localStorage` guarda em `sv954.estado` o vetor do último
+     arquivo gravado/restaurado e se mudou depois): arquivo igual/anterior ao que este PC conhece → vale o `localStorage` (gravado já);
+     arquivo posterior e nada mudou aqui desde então (Steam Cloud trouxe um mais novo de outro PC) → restaura. Os dois mudaram, ou sem
+     parentesco → CONFLITO: vale o de data mais nova (carimbo DENTRO do arquivo × última mudança registrada aqui; empate: mais tempo de
+     jogo); o perdedor fica guardado como cópia de reserva DENTRO do próprio arquivo (`sv954reserva`, uma só, viaja com o Steam Cloud),
+     o jogador é avisado e o menu de pausa ganha «Load backup save (data)», que troca o atual pela reserva (o atual vira a reserva).
+   · ARMAZENAMENTO CHEIO: o valor que o `localStorage` recusou (cota) fica na memória deste bloco e entra no arquivo (o arquivo passa a
+     valer até o fim da partida); a lista vai em `sv954.transbordo`. Na abertura seguinte, se o arquivo tiver valores mais novos para
+     essas chaves, tenta gravá-los (deu certo: recarrega; não deu: continuam só no arquivo até o jogo regravar a chave) e avisa. Migrar o
+     progresso para fora do `localStorage` NÃO foi feito (fica para depois do lançamento; risco no RELATORIO). Com o arquivo ativo, o
+     aviso da v847 («…pode se perder ao sair») não aparece. O `save.json` da edição normal não leva as chaves `wm.*` (Webmaster).
+   Textos novos (restauração, conflito, reserva, falha do arquivo, armazenamento cheio) nas duas línguas por `text428` — o agente
+   `textos950` pode trocar. Chave: `?save954=0` (tudo como era). Gancho `window.__save954` (`estado`, `stats`, `erros`, `grava`,
+   `reserva`, `troca`, `arquivoAtivo`). */
+const SV954_Q=(function(){try{return location.search+location.hash;}catch(e){return '';}})();
+const SV954={
+  on:false,wm:false,motivoOff:'',pronto:false,decisao:'',parado:false,travado:false,restaurando:false,
+  ponte:null,LS:null,si0:null,ri0:null,cl0:null,META:'sv954.estado',
+  ESPERA:8000,TETO:60000,INTERVALO_MIN:4000,PRIMEIRA:3000,LIMITE:24*1024*1024,LIMITE_BYTES:31*1024*1024,TRIVIAL:2500,
+  meta0:null,meta:null,maquina:'',vv:{},arquivoId:null,seq:0,
+  sujo:false,sujoDesde:0,mudouEm:0,forcar:false,ultGravacao:0,timer:0,voando:null,denovo:false,falhasSeguidas:0,
+  cache:new Map(),transbordo:new Map(),avisouCheio:false,avisouFalha:false,
+  reservaTxt:'',reservaInfo:null,armado:0,
+  tempoJogo:0,tUlt:0,chavesNaAbertura:null,
+  stats:{gravacoes:0,ok:0,falhas:0,iguais:0,vazias:0,mudancas:0,bloqueadas:0,transbordo:0,visita:0,adiadas:0,
+    msUlt:0,msMax:0,msSoma:0,charsUlt:0,charsMax:0,bytesUlt:0,chavesUlt:0,porMotivo:{},restauracoes:0,conflitos:0,recargas:0,avisos847Calados:0,leitura:null},
+  erros:[]
+};
+function sv954Erro(onde,e){try{SV954.erros.push(onde+': '+(e&&e.message||e));if(SV954.erros.length>30)SV954.erros.shift();}catch(_){}}
+function sv954T(pt,en){try{return text428(pt,en);}catch(e){return en||pt;}}
+function sv954Id(){return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);}
+function sv954Dorme(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function sv954Data(t){try{const d=new Date(+t);if(!(+t>0)||isNaN(d))return sv954T('data desconhecida','unknown date');const en=String(document.documentElement.lang||'').indexOf('en')===0;
+    return d.toLocaleString(en?'en-US':'pt-BR',{dateStyle:'medium',timeStyle:'short'});}catch(e){return '?';}}
+/* a mesma regra do `allowed()` da v423 (o script do fim da página): é progresso o que a cópia completa leva */
+const SV954_RX=/^(mundo\.(?!nuvem(?:\.|$)|autoq(?:\.|$)|gpulost$|gpu670$|papel$)[a-zA-Z0-9_.:-]+|castelo\.jogos567\.v1)$/;
+const SV954_BIB=['bibamb','bibfonte','bibinv','bibmode2','bibmus','bibsens','bibsom','bibtema'];
+function sv954Progresso(k){try{if(typeof k!=='string'||k.length>180)return false;if(!SV954.wm&&k.charCodeAt(0)===119&&k.indexOf('wm.')===0)return false;const s=k.replace(/^wm\./,'');
+    return SV954_RX.test(s)||SV954_BIB.indexOf(s)>=0||!!(window.__salvamento847&&typeof window.__salvamento847.extra==='function'&&window.__salvamento847.extra(s));}catch(e){return false;}}
+/* decisão do dono (30/11): a Webmaster não vai no pacote da Steam — o `save.json` da edição normal não leva as chaves `wm.*` (a cópia
+   da v423 leva), e restaurar nele não apaga as `wm.*` que estiverem no `localStorage` (o `restore()` tiraria) */
+function sv954SemWm(E){const r={};for(const k in E){if(SV954.wm||k.indexOf('wm.')!==0)r[k]=E[k];}return r;}
+function sv954ParaRestaurar(d){if(SV954.wm)return d;const r=Object.assign({},d),e=sv954SemWm(d.entries||{});
+  try{const a=sv954P423().snapshot().entries||{};for(const k in a){if(k.indexOf('wm.')===0)e[k]=a[k];}}catch(x){sv954Erro('wm na restauração',x);}
+  r.entries=e;return r;}
+function sv954Cheio(e){try{return !!e&&(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'||e.code===22||e.code===1014||/quota/i.test(String(e.message||'')));}catch(x){return false;}}
+function sv954P423(){const P=window.__progress423;return (P&&typeof P.snapshot==='function'&&typeof P.validate==='function'&&typeof P.restore==='function')?P:null;}
+/* vetor de versões: {maquina: gravações}; a ⊑ b quando nenhuma máquina de `a` está à frente de `b` */
+function sv954VvLe(o){const r={};try{if(o&&typeof o==='object'&&!Array.isArray(o))for(const k of Object.keys(o).slice(0,64)){const n=Math.floor(+o[k]);if(n>0&&k.length<=40)r[k]=n;}}catch(e){}return r;}
+function sv954VvTem(a){return Object.keys(a).length>0;}
+function sv954VvAte(a,b){for(const k in a){if((a[k]||0)>(b[k]||0))return false;}return true;}
+function sv954VvJunta(a,b){const r=Object.assign({},a);for(const k in b)r[k]=Math.max(r[k]||0,b[k]);return r;}
+function sv954VvMais(a){const r=Object.assign({},a);r[SV954.maquina]=(r[SV954.maquina]||0)+1;return r;}
+
+/* ---------- registro deste bloco no `localStorage` (fora da cópia do progresso: `allowed()` não aceita `sv954.`) ---------- */
+/* a Webmaster (`--com-webmaster`, pasta `saves-webmaster/`) tem o próprio registro (`sv954.estado.wm`): o `localStorage` é um só */
+function sv954MetaLe(){try{const o=JSON.parse(SV954.LS.getItem(SV954.META)||'null');return (o&&typeof o==='object'&&!Array.isArray(o))?o:null;}catch(e){return null;}}
+function sv954MetaGrava(mudar){try{const m=Object.assign({},SV954.meta||{},mudar||{});m.v=1;m.maquina=SV954.maquina;SV954.meta=m;
+    SV954.si0.call(SV954.LS,SV954.META,JSON.stringify(m));return true;}catch(e){sv954Erro('registro',e);return false;}}
+
+/* ---------- a ativação ---------- */
+(function(){
+  try{
+    if(/[?&#]save954=0/i.test(SV954_Q)){SV954.motivoOff='chave save954=0';return;}
+    if(typeof MESA943==='undefined'||!MESA943.on){SV954.motivoOff='edição de navegador';return;}
+    const p=mesa943Ponte();
+    if(!p||typeof p.saveLe!=='function'||typeof p.saveGrava!=='function'){SV954.motivoOff='sem ponte saveLe/saveGrava';return;}
+    let LS=null;try{LS=window.localStorage;void LS.length;}catch(e){SV954.motivoOff='localStorage recusado';return;}
+    SV954.ponte=p;SV954.LS=LS;
+    try{if(typeof WEBMASTER!=='undefined'&&WEBMASTER){SV954.wm=true;SV954.META='sv954.estado.wm';}}catch(e){}
+    const SP=Storage.prototype;SV954.si0=SP.setItem;SV954.ri0=SP.removeItem;SV954.cl0=SP.clear;
+    SV954.meta0=sv954MetaLe();SV954.meta=SV954.meta0?Object.assign({},SV954.meta0):{};
+    SV954.maquina=(SV954.meta0&&typeof SV954.meta0.maquina==='string'&&SV954.meta0.maquina)||sv954Id();
+    if(SV954.meta0){SV954.vv=sv954VvLe(SV954.meta0.vv);SV954.arquivoId=SV954.meta0.arquivoId||null;
+      SV954.tempoJogo=+SV954.meta0.tempoJogo||0;SV954.seq=+SV954.meta0.seq||0;SV954.mudouEm=+SV954.meta0.mudouEm||0;}
+    try{let n=0;for(let i=0;i<LS.length;i++){if(sv954Progresso(LS.key(i)))n++;}SV954.chavesNaAbertura=n;}catch(e){}
+    SV954.on=true;
+  }catch(e){SV954.on=false;SV954.motivoOff='erro: '+(e&&e.message||e);sv954Erro('ativa',e);}
+})();
+
+/* ---------- o embrulho do armazenamento: só marca «sujo» (e guarda o valor que a cota recusou); o resto passa como era ---------- */
+function sv954Muda(k){
+  SV954.stats.mudancas++;const agora=Date.now();SV954.mudouEm=agora;
+  if(!SV954.sujo){SV954.sujo=true;SV954.sujoDesde=agora;if(SV954.pronto&&!SV954.parado)sv954MetaGrava({sujo:true,mudouEm:agora});}
+  if(SV954.pronto)sv954Agenda();}
+if(SV954.on){
+  try{const SP=Storage.prototype,si0=SV954.si0,ri0=SV954.ri0,cl0=SV954.cl0,LS=SV954.LS;
+    SP.setItem=function(k,v){
+      if(this!==LS)return si0.apply(this,arguments);
+      const key=String(k);
+      if(SV954.travado&&key.indexOf('sv954.')!==0){SV954.stats.bloqueadas++;return;}
+      let r;
+      try{r=si0.apply(this,arguments);}
+      catch(e){try{if(!SV954.restaurando&&sv954Progresso(key)){SV954.transbordo.set(key,String(v));SV954.stats.transbordo++;sv954Muda(key);if(sv954Cheio(e))sv954AvisoCheio();}}catch(x){}throw e;}
+      try{if(SV954.transbordo.size&&SV954.transbordo.has(key))SV954.transbordo.delete(key);if(!SV954.restaurando&&sv954Progresso(key))sv954Muda(key);}catch(x){}
+      return r;};
+    SP.removeItem=function(k){
+      if(this!==LS)return ri0.apply(this,arguments);
+      const key=String(k);
+      if(SV954.travado&&key.indexOf('sv954.')!==0){SV954.stats.bloqueadas++;return;}
+      const r=ri0.apply(this,arguments);
+      try{if(SV954.transbordo.size)SV954.transbordo.delete(key);if(!SV954.restaurando&&sv954Progresso(key))sv954Muda(key);}catch(x){}
+      return r;};
+    SP.clear=function(){
+      if(this!==LS)return cl0.apply(this,arguments);
+      if(SV954.travado){SV954.stats.bloqueadas++;return;}
+      const r=cl0.apply(this,arguments);try{SV954.transbordo.clear();sv954Muda('*clear');}catch(x){}return r;};
+  }catch(e){sv954Erro('embrulho',e);}
+}
+
+/* ---------- o pacote: snapshot da v423 + o que a cota recusou, convertido por chave com memória ---------- */
+function sv954Pacote(){
+  const P=sv954P423();if(!P)throw new Error('__progress423 ausente');
+  const s=P.snapshot();const E=(s&&s.entries&&typeof s.entries==='object')?s.entries:null;if(!E)throw new Error('snapshot sem entries');
+  if(!SV954.wm)for(const k of Object.keys(E)){if(k.indexOf('wm.')===0)delete E[k];}
+  if(SV954.transbordo.size)for(const [k,v] of SV954.transbordo){if(sv954Progresso(k))E[k]=v;}
+  const ks=Object.keys(E).sort();
+  if(!ks.length)return {vazio:true,n:0,mudou:false,entriesTxt:'{}',entries:E};
+  const C=SV954.cache,novo=new Map(),partes=new Array(ks.length);let mudou=ks.length!==C.size;
+  for(let i=0;i<ks.length;i++){const k=ks[i],v=E[k];const c=C.get(k);let j;
+    if(c&&c.raw===v)j=c.json;else{mudou=true;j=JSON.stringify(k)+':'+JSON.stringify(v);}
+    novo.set(k,{raw:v,json:j});partes[i]=j;}
+  SV954.cache=novo;
+  return {entriesTxt:'{'+partes.join(',')+'}',n:ks.length,mudou:mudou,entries:E};}
+function sv954Edicao(){try{return (window.__build434&&window.__build434.edition)||String(document.documentElement.lang||'').slice(0,2);}catch(e){return '';}}
+function sv954Cabecalho(id,vv,motivo){
+  const c={v:1,id:id,vv:vv,t:Date.now(),gravadoEm:new Date().toISOString(),seq:SV954.seq,tempoJogo:Math.round(SV954.tempoJogo),
+    maquina:SV954.maquina,edicao:sv954Edicao(),versao:(typeof MESA943!=='undefined'&&MESA943.versao)||'',motivo:String(motivo||'')};
+  if(SV954.transbordo.size)c.transbordo=[...SV954.transbordo.keys()].slice(0,200);
+  return c;}
+function sv954Texto(cab,entriesTxt,comReserva){
+  return '{"format":"castelo-de-papel-progress","version":1,"createdAt":'+JSON.stringify(cab.gravadoEm)+',"sv954":'+JSON.stringify(cab)+
+    ',"entries":'+entriesTxt+((comReserva&&SV954.reservaTxt)?',"sv954reserva":'+SV954.reservaTxt:'')+'}';}
+/* a reserva: {de,t,tempoJogo,maquina,motivo,guardadaEm,entries} — guardada como texto pronto (convertida uma vez só) */
+function sv954PoeReserva(r){try{
+    if(!r||!r.entries||typeof r.entries!=='object'||!Object.keys(r.entries).length){SV954.reservaTxt='';SV954.reservaInfo=null;return;}
+    const o={de:String(r.de||''),t:+r.t||0,tempoJogo:+r.tempoJogo||0,maquina:String(r.maquina||''),motivo:String(r.motivo||''),guardadaEm:+r.guardadaEm||Date.now(),entries:r.entries};
+    SV954.reservaTxt=JSON.stringify(o);
+    SV954.reservaInfo={de:o.de,t:o.t,tempoJogo:o.tempoJogo,maquina:o.maquina,motivo:o.motivo,guardadaEm:o.guardadaEm,chaves:Object.keys(o.entries).length,chars:SV954.reservaTxt.length};
+    try{mesa943Avisa('opcoes',{id:'sv954.reserva'});}catch(e){}
+  }catch(e){sv954Erro('reserva',e);SV954.reservaTxt='';SV954.reservaInfo=null;}}
+/* a ponte recusa texto acima de 32 MB em UTF-8: conta os bytes de verdade só quando o texto pode passar disso (raro) */
+function sv954Cabe(txt){if(txt.length>SV954.LIMITE)return false;if(txt.length*3<=SV954.LIMITE_BYTES)return true;try{return new TextEncoder().encode(txt).length<=SV954.LIMITE_BYTES;}catch(e){return txt.length*2<=SV954.LIMITE_BYTES;}}
+function sv954Grava1(txt){let pr;try{pr=Promise.resolve(SV954.ponte.saveGrava(txt));}catch(e){pr=Promise.reject(e);}
+  return Promise.race([pr,sv954Dorme(8000).then(function(){return {ok:false,erro:'prazo'};})]).catch(function(e){return {ok:false,erro:String(e&&e.message||e)};});}
+
+/* ---------- gravar ---------- */
+function sv954Agenda(curto){
+  if(!SV954.on||!SV954.pronto||SV954.travado||SV954.parado)return;
+  const agora=Date.now();clearTimeout(SV954.timer);
+  let quando=curto?SV954.PRIMEIRA:SV954.ESPERA;
+  const limite=(SV954.sujoDesde||agora)+SV954.TETO-agora;if(limite<quando)quando=Math.max(0,limite);
+  const desde=agora-SV954.ultGravacao;if(desde+quando<SV954.INTERVALO_MIN)quando=SV954.INTERVALO_MIN-desde;
+  SV954.timer=setTimeout(sv954Ocioso,quando);}
+function sv954Ocioso(){SV954.timer=0;try{if(typeof requestIdleCallback==='function')requestIdleCallback(function(){sv954Grava('auto');},{timeout:1500});else sv954Grava('auto');}catch(e){sv954Grava('auto');}}
+function sv954Grava(motivo,urgente){
+  try{
+    if(!SV954.on||!SV954.pronto||SV954.travado||SV954.parado)return Promise.resolve(null);
+    if(window.VISITA){SV954.stats.visita++;return Promise.resolve(null);}
+    if(SV954.voando&&!urgente){SV954.denovo=true;SV954.stats.adiadas++;return SV954.voando;}
+    clearTimeout(SV954.timer);SV954.timer=0;
+    const t0=performance.now();
+    const pk=sv954Pacote();
+    if(pk.vazio){SV954.stats.vazias++;SV954.sujo=false;return Promise.resolve({ok:false,erro:'vazio'});}
+    if(!pk.mudou&&!SV954.forcar){SV954.stats.iguais++;const era=SV954.sujo;SV954.sujo=false;
+      if(era||urgente)sv954MetaGrava({sujo:false,tempoJogo:Math.round(SV954.tempoJogo),mudouEm:SV954.mudouEm});
+      return Promise.resolve({ok:true,igual:true});}
+    const id=sv954Id(),vv=sv954VvMais(SV954.vv);
+    SV954.seq++;const cab=sv954Cabecalho(id,vv,motivo);
+    let txt=sv954Texto(cab,pk.entriesTxt,true);
+    if(!sv954Cabe(txt)&&SV954.reservaTxt){sv954Erro('grava','arquivo grande demais com a reserva: reserva descartada');sv954PoeReserva(null);txt=sv954Texto(cab,pk.entriesTxt,false);}
+    if(!sv954Cabe(txt)){SV954.forcar=true;throw new Error('arquivo grande demais ('+txt.length+' caracteres)');}
+    /* registro otimista: se a gravação falhar, o arquivo velho fica «anterior» ao vetor novo e vale o `localStorage` na próxima abertura */
+    SV954.arquivoId=id;SV954.vv=vv;SV954.sujo=false;SV954.forcar=false;SV954.ultGravacao=Date.now();
+    sv954MetaGrava({arquivoId:id,vv:vv,sujo:false,gravadoEm:cab.t,mudouEm:SV954.mudouEm||cab.t,tempoJogo:cab.tempoJogo,seq:SV954.seq});
+    const ms=performance.now()-t0,S=SV954.stats;S.gravacoes++;S.msUlt=+ms.toFixed(2);S.msMax=Math.max(S.msMax,S.msUlt);S.msSoma+=ms;
+    S.charsUlt=txt.length;S.charsMax=Math.max(S.charsMax,txt.length);S.chavesUlt=pk.n;S.porMotivo[motivo]=(S.porMotivo[motivo]||0)+1;
+    let pr;try{pr=Promise.resolve(SV954.ponte.saveGrava(txt));}catch(e){pr=Promise.reject(e);}
+    const v=pr.then(function(r){if(!r||r.ok!==true)throw new Error((r&&r.erro)||'saveGrava sem ok');SV954.stats.ok++;SV954.stats.bytesUlt=+r.bytes||0;SV954.falhasSeguidas=0;return r;})
+      .catch(function(e){SV954.stats.falhas++;SV954.falhasSeguidas++;SV954.forcar=true;SV954.sujo=true;SV954.sujoDesde=Date.now();sv954Erro('saveGrava',e);
+        sv954MetaGrava({sujo:true});sv954AvisoFalha();
+        const espera=Math.min(300000,15000*Math.pow(2,Math.min(4,SV954.falhasSeguidas-1)));
+        setTimeout(function(){if(SV954.sujo)sv954Agenda();},espera);
+        return {ok:false,erro:String(e&&e.message||e)};})
+      .finally(function(){if(SV954.voando===v)SV954.voando=null;if(SV954.denovo){SV954.denovo=false;sv954Agenda();}});
+    SV954.voando=v;return v;
+  }catch(e){sv954Erro('grava',e);return Promise.resolve({ok:false,erro:String(e&&e.message||e)});}}
+
+/* ---------- avisos ao jogador (textos: o agente `textos950` pode trocar) ---------- */
+function sv954Mostra(msg,n){n=n||0;try{
+    if(n<200&&((typeof LOADED!=='undefined'&&!LOADED)||(typeof AQ!=='undefined'&&AQ&&!AQ.liberado))){setTimeout(function(){sv954Mostra(msg,n+1);},1500);return;}
+    if(typeof toastShow==='function'){toastShow(msg,11000,true);try{logAdd(msg,true);}catch(x){}}else if(typeof showToast==='function')showToast(msg,{big:true,ms:11000});}catch(e){sv954Erro('aviso',e);}}
+function sv954AvisoFalha(){if(SV954.avisouFalha)return;SV954.avisouFalha=true;
+  setTimeout(function(){sv954Mostra(sv954T('⚠ Não deu para gravar o arquivo de jogo salvo. O progresso continua guardado neste PC e o jogo vai tentar de novo.',
+    '⚠ Couldn\'t write the save file. Your progress is still kept on this PC, and the game will keep trying.'));},0);}
+function sv954AvisoCheio(){if(SV954.avisouCheio||!SV954.pronto||SV954.parado)return;SV954.avisouCheio=true;
+  setTimeout(function(){sv954Mostra(sv954T('O armazenamento local do jogo encheu: o progresso novo continua indo para o arquivo de jogo salvo. Para jogar com folga, apague da Estante resenhas ou sinopses longas de que não precisa.',
+    'The game\'s local storage is full: new progress is still written to the save file. To keep playing safely, delete long reviews or synopses you don\'t need from the Bookshelf.'));},2500);}
+function sv954AvisoTexto(a){
+  if(!a||typeof a!=='object')return '';const outro=!!(a.maquina&&a.maquina!==SV954.maquina);
+  if(a.tipo==='vazio')return sv954T('Jogo salvo carregado ('+sv954Data(a.t)+').','Save loaded ('+sv954Data(a.t)+').');
+  if(a.tipo==='arquivo-mais-novo')return outro?sv954T('Carregado o jogo salvo mais recente, de outro PC ('+sv954Data(a.t)+').','Loaded your most recent save, from another PC ('+sv954Data(a.t)+').')
+    :sv954T('Carregado o jogo salvo mais recente ('+sv954Data(a.t)+').','Loaded your most recent save ('+sv954Data(a.t)+').');
+  if(a.tipo==='conflito')return sv954T('Havia dois jogos salvos diferentes. Ficou o mais novo ('+sv954Data(a.t)+(outro?', de outro PC':'')+'); o progresso deste PC ('+sv954Data(a.tr)+') foi guardado como reserva: Pausa › «Carregar o jogo salvo de reserva».',
+    'Two different saves were found. The newer one was loaded ('+sv954Data(a.t)+(outro?', from another PC':'')+'); the progress on this PC ('+sv954Data(a.tr)+') was kept as a backup: Pause › “Load backup save”.');
+  if(a.tipo==='conflito-local')return sv954T('Havia dois jogos salvos diferentes. Ficou o progresso deste PC ('+sv954Data(a.t)+'); o outro ('+sv954Data(a.tr)+') foi guardado como reserva: Pausa › «Carregar o jogo salvo de reserva».',
+    'Two different saves were found. The progress on this PC was kept ('+sv954Data(a.t)+'); the other one ('+sv954Data(a.tr)+') was kept as a backup: Pause › “Load backup save”.');
+  if(a.tipo==='restore-falhou')return sv954T('⚠ Não deu para carregar o arquivo de jogo salvo (armazenamento local cheio). Segue o progresso deste PC; o arquivo ficou guardado como reserva.',
+    '⚠ Couldn\'t load the save file (local storage is full). The progress on this PC is still in use; the save file was kept as a backup.');
+  if(a.tipo==='troca')return sv954T('Jogo salvo de reserva carregado. O progresso anterior virou a reserva.','Backup save loaded. Your previous progress is now the backup.');
+  if(a.tipo==='cheio')return sv954T('O armazenamento local do jogo está cheio: '+a.n+' registro(s) mais novo(s) ficaram só no arquivo de jogo salvo. Apague da Estante resenhas ou sinopses longas de que não precisa para liberar espaço.',
+    'The game\'s local storage is full: '+a.n+' newer record(s) are only in the save file. Delete long reviews or synopses you don\'t need from the Bookshelf to free up space.');
+  if(a.tipo==='erro-leitura')return sv954T('⚠ Não deu para ler o arquivo de jogo salvo: nesta partida o progresso fica só neste PC.','⚠ Couldn\'t read the save file: this session is kept on this PC only.');
+  if(a.tipo==='recarga-repetida')return sv954T('⚠ Não deu para carregar o arquivo de jogo salvo; segue o progresso deste PC (o arquivo ficou como reserva).','⚠ Couldn\'t load the save file; the progress on this PC is still in use (the file was kept as a backup).');
+  return '';}
+function sv954Ov(){try{if(document.getElementById('sv954Ov'))return;const d=document.createElement('div');d.id='sv954Ov';
+    d.style.cssText='position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;background:#120d09;color:#efe3c8;font:600 22px/1.4 Georgia,serif;letter-spacing:.02em;cursor:wait';
+    d.textContent=sv954T('Restaurando o seu jogo salvo…','Restoring your save…');(document.body||document.documentElement).appendChild(d);}catch(e){sv954Erro('tela',e);}}
+function sv954Recarrega(){
+  SV954.travado=true;SV954.stats.recargas++;
+  try{const n=+(sessionStorage.getItem('sv954.recarga')||0);sessionStorage.setItem('sv954.recarga',String(n+1));}catch(e){}
+  sv954Ov();setTimeout(function(){try{location.reload();}catch(e){sv954Erro('recarga',e);}},80);}
+function sv954RecargasNaSessao(){try{return +(sessionStorage.getItem('sv954.recarga')||0);}catch(e){return 0;}}
+
+/* ---------- ler ao abrir ---------- */
+function sv954EsperaP423(){return new Promise(function(res,rej){let n=0;(function t(){if(sv954P423())return res(sv954P423());if(++n>300)return rej(new Error('__progress423 não apareceu'));setTimeout(t,50);})();});}
+function sv954Iguais(A,B){const ka=Object.keys(A),kb=Object.keys(B);if(ka.length!==kb.length)return false;for(const k of ka){if(!Object.prototype.hasOwnProperty.call(B,k)||A[k]!==B[k])return false;}return true;}
+/* «sem progresso»: nenhum registro deste bloco e quase nada gravado (o que o jogo grava sozinho numa primeira abertura) */
+const SV954_MARCAS=['mundo.estante.v1','mundo.moedas.v1','mundo.diario.v1','mundo.contos.v1','mundo.missoes.v1','mundo.chaves.v1','mundo.poderes.v1','mundo.loja.v1','mundo.sala.lidos','castelo.jogos567.v1','castelo.filmes838.v1','castelo.esportes840.v1'];
+function sv954TemProgresso(E){let tam=0,marcas=0;for(const k in E){const s=k.replace(/^wm\./,'');if(SV954_MARCAS.indexOf(s)>=0)marcas++;tam+=String(E[k]||'').length;}
+  Object.assign(SV954.stats.leitura||(SV954.stats.leitura={}),{localChaves:Object.keys(E).length,localChars:tam,localMarcas:marcas});
+  return marcas>0&&tam>SV954.TRIVIAL;}
+function sv954Pronto(decisao,opc){
+  SV954.decisao=decisao;SV954.pronto=true;opc=opc||{};
+  try{sessionStorage.removeItem('sv954.recarga');}catch(e){}
+  const a=SV954.meta&&SV954.meta.aviso;
+  if(a){sv954MetaGrava({aviso:undefined});const m=sv954AvisoTexto(a);if(m)sv954Mostra(m);}
+  if(opc.aviso){const m=sv954AvisoTexto(opc.aviso);if(m)sv954Mostra(m);}
+  if(opc.forcar){SV954.forcar=true;if(!SV954.sujo){SV954.sujo=true;SV954.sujoDesde=Date.now();}}
+  if(SV954.sujo&&!SV954.parado){sv954MetaGrava({sujo:true,mudouEm:SV954.mudouEm||Date.now()});sv954Agenda(true);}
+  else sv954MetaGrava({});
+  try{mesa943Avisa('opcoes',{id:'sv954.reserva'});}catch(e){}}
+async function sv954Restaura(F,Fv,motivo,reserva,LE){
+  const P=sv954P423(),cab=(F&&F.sv954&&typeof F.sv954==='object')?F.sv954:{},fvv=sv954VvLe(cab.vv);
+  const tF=+cab.t||Date.parse(F.createdAt)||0;
+  const reservaDoArquivo=function(m){sv954PoeReserva({de:'arquivo',t:tF,tempoJogo:cab.tempoJogo,maquina:cab.maquina,motivo:m,entries:Fv.entries});SV954.vv=sv954VvJunta(SV954.vv,fvv);};
+  if(sv954RecargasNaSessao()>=2){sv954Erro('restaura','recarga repetida: desisti');reservaDoArquivo('recarga-repetida');
+    return sv954Pronto('recarga-repetida',{forcar:true,aviso:{tipo:'recarga-repetida'}});}
+  try{SV954.restaurando=true;P.restore(sv954ParaRestaurar(Fv));}
+  catch(e){SV954.restaurando=false;sv954Erro('restore',e);
+    /* não coube (cota) ou foi recusado: o `localStorage` continua o de antes (a v423 desfaz); o arquivo vira a reserva */
+    reservaDoArquivo('restore-falhou');return sv954Pronto('restore-falhou',{forcar:true,aviso:{tipo:'restore-falhou'}});}
+  SV954.restaurando=false;SV954.travado=true;SV954.stats.restauracoes++;
+  let id=cab.id||null,vv=fvv;
+  if(reserva){
+    /* conflito com o arquivo vencendo: o arquivo novo (o restaurado + a reserva com o progresso daqui) é gravado ANTES da recarga */
+    id=sv954Id();vv=sv954VvMais(sv954VvJunta(fvv,SV954.vv));
+    sv954PoeReserva(reserva);const tempoAntes=SV954.tempoJogo;SV954.tempoJogo=+cab.tempoJogo||0;SV954.seq++;
+    const pk=sv954Pacote();const c2=sv954Cabecalho(id,vv,'conflito');let txt=sv954Texto(c2,pk.entriesTxt,true);
+    if(!sv954Cabe(txt))txt=sv954Texto(c2,pk.entriesTxt,false);
+    const r=await sv954Grava1(txt);
+    if(!r||r.ok!==true){
+      /* sem a reserva no disco não recarrega: desfaz (volta o progresso daqui) e o arquivo vira a reserva — nada se perde */
+      sv954Erro('restaura','reserva não gravada: '+(r&&r.erro));SV954.travado=false;
+      try{SV954.restaurando=true;P.restore(sv954ParaRestaurar({format:'castelo-de-papel-progress',version:1,entries:LE}));}catch(e){sv954Erro('desfaz',e);}finally{SV954.restaurando=false;}
+      SV954.tempoJogo=tempoAntes;SV954.cache=new Map();reservaDoArquivo('conflito');
+      return sv954Pronto('conflito-sem-gravar',{forcar:true,aviso:{tipo:'conflito-local',t:SV954.mudouEm,tr:tF,maquina:cab.maquina}});}
+  }
+  SV954.arquivoId=id;SV954.vv=vv;
+  sv954MetaGrava({arquivoId:id,vv:vv,sujo:false,gravadoEm:Date.now(),mudouEm:tF||Date.now(),tempoJogo:+cab.tempoJogo||0,seq:SV954.seq,
+    aviso:{tipo:motivo,t:tF,tr:reserva?reserva.t:0,maquina:cab.maquina||''}});
+  SV954.decisao='restaurado:'+motivo;sv954Recarrega();}
+async function sv954Inicio(){
+  const meta0=SV954.meta0,L0={inicio:Date.now()};SV954.stats.leitura=L0;
+  let txt=null,erroLe=null;
+  for(let i=0;i<2;i++){try{txt=await SV954.ponte.saveLe();erroLe=null;break;}catch(e){erroLe=e;sv954Erro('saveLe',e);await sv954Dorme(1500);}}
+  let P;try{P=await sv954EsperaP423();}catch(e){SV954.on=false;SV954.motivoOff='sem __progress423';sv954Erro('inicio',e);return;}
+  L0.ms=Date.now()-L0.inicio;
+  let LE={};try{LE=sv954SemWm(P.snapshot().entries||{});}catch(e){sv954Erro('snapshot da abertura',e);}
+  const temProg=sv954TemProgresso(LE);
+  if(erroLe){SV954.parado=true;return sv954Pronto('erro-leitura',{aviso:{tipo:'erro-leitura'}});}
+  L0.arquivoChars=txt==null?0:String(txt).length;
+  let F=null,Fv=null;
+  if(txt!=null&&txt!==''){try{F=JSON.parse(String(txt));}catch(e){L0.ruim='json';sv954Erro('arquivo','JSON inválido: '+e.message);}
+    if(F&&typeof F==='object'){try{const c=Object.assign({},F);delete c.sv954reserva;Fv=P.validate(c);}catch(e){L0.ruim='validate';sv954Erro('arquivo','recusado: '+e.message);Fv=null;}}}
+  if(!Fv)return sv954Pronto(txt==null||txt===''?'sem-arquivo':'arquivo-ruim',{forcar:true});
+  const cabF=(F.sv954&&typeof F.sv954==='object')?F.sv954:{},fvv=sv954VvLe(cabF.vv),mvv=sv954VvLe(meta0&&meta0.vv);
+  Fv.entries=sv954SemWm(Fv.entries);
+  try{const R=F.sv954reserva;if(R&&typeof R==='object'&&R.entries&&typeof R.entries==='object')sv954PoeReserva(R);}catch(e){sv954Erro('reserva do arquivo',e);}
+  if(window.VISITA)return sv954Pronto('visita');
+  L0.arquivoChaves=Object.keys(Fv.entries).length;
+  if(sv954Iguais(LE,Fv.entries)){
+    SV954.arquivoId=cabF.id||SV954.arquivoId;SV954.vv=sv954VvJunta(fvv,mvv);
+    SV954.tempoJogo=Math.max(SV954.tempoJogo,+cabF.tempoJogo||0);SV954.sujo=false;
+    try{sv954Pacote();}catch(e){}
+    sv954MetaGrava({arquivoId:SV954.arquivoId,vv:SV954.vv,sujo:false,tempoJogo:Math.round(SV954.tempoJogo)});
+    return sv954Pronto('em-dia');}
+  const linhagem=sv954VvTem(fvv)&&sv954VvTem(mvv);
+  /* (a) o arquivo que este PC gravou por último tinha valores que a cota recusou: tenta pô-los de volta */
+  if(linhagem&&sv954VvAte(fvv,mvv)&&sv954VvAte(mvv,fvv)&&Array.isArray(cabF.transbordo)&&cabF.transbordo.length){
+    let ok=0,falha=0;
+    for(const k of cabF.transbordo){if(typeof k!=='string'||!Object.prototype.hasOwnProperty.call(Fv.entries,k)||LE[k]===Fv.entries[k])continue;
+      try{SV954.restaurando=true;SV954.LS.setItem(k,Fv.entries[k]);ok++;}catch(e){falha++;if(sv954Cheio(e))SV954.transbordo.set(k,Fv.entries[k]);}finally{SV954.restaurando=false;}}
+    L0.transbordo={ok:ok,falha:falha};
+    if(ok&&sv954RecargasNaSessao()<2){SV954.decisao='transbordo-devolvido';return sv954Recarrega();}
+    if(falha){SV954.avisouCheio=true;return sv954Pronto('transbordo-preso',{forcar:true,aviso:{tipo:'cheio',n:falha}});}
+  }
+  /* (b) o `localStorage` não tem progresso e este bloco nunca rodou aqui: restaura */
+  if(!meta0&&!temProg)return sv954Restaura(F,Fv,'vazio',null,LE);
+  /* (c) o arquivo é o que este PC gravou por último (ou um anterior): vale o `localStorage`, que tem mudanças ainda não gravadas */
+  if(linhagem&&sv954VvAte(fvv,mvv))return sv954Pronto('local-mais-novo',{forcar:true});
+  /* (d) o arquivo vem depois do que este PC conhecia e nada mudou aqui desde então: outro PC jogou depois (Steam Cloud) */
+  if(linhagem&&sv954VvAte(mvv,fvv)&&!meta0.sujo)return sv954Restaura(F,Fv,'arquivo-mais-novo',null,LE);
+  /* (e) conflito: vale a data mais nova; o perdedor vira a reserva */
+  SV954.stats.conflitos++;
+  const dF=+cabF.t||Date.parse(F.createdAt)||0,dL=(meta0&&(+meta0.mudouEm||+meta0.gravadoEm))||0;
+  const tF=+cabF.tempoJogo||0,tL=(meta0&&+meta0.tempoJogo)||0;
+  const venceArquivo=dF>dL||(dF===dL&&tF>tL);
+  L0.conflito={dF:dF,dL:dL,tF:tF,tL:tL,vence:venceArquivo?'arquivo':'local',linhagem:linhagem};
+  if(venceArquivo)return sv954Restaura(F,Fv,'conflito',{de:'local',t:dL,tempoJogo:tL,maquina:SV954.maquina,motivo:'conflito',guardadaEm:Date.now(),entries:LE},LE);
+  sv954PoeReserva({de:'arquivo',t:dF,tempoJogo:tF,maquina:cabF.maquina||'',motivo:'conflito',guardadaEm:Date.now(),entries:Fv.entries});
+  SV954.vv=sv954VvJunta(mvv,fvv);
+  return sv954Pronto('conflito-local',{forcar:true,aviso:{tipo:'conflito-local',t:dL,tr:dF,maquina:cabF.maquina||''}});}
+
+/* ---------- trocar pela reserva (item do menu de pausa) ---------- */
+async function sv954TrocaReserva(){
+  try{
+    if(!SV954.on||!SV954.pronto||SV954.travado||!SV954.reservaTxt||window.VISITA)return false;
+    const P=sv954P423();const R=JSON.parse(SV954.reservaTxt);
+    const Rv=P.validate({format:'castelo-de-papel-progress',version:1,entries:R.entries});
+    const LE=Object.assign({},sv954Pacote().entries);
+    const velha={txt:SV954.reservaTxt,info:SV954.reservaInfo},tempoAntes=SV954.tempoJogo;
+    try{SV954.restaurando=true;P.restore(sv954ParaRestaurar(Rv));}finally{SV954.restaurando=false;}
+    SV954.travado=true;
+    const id=sv954Id(),vv=sv954VvMais(SV954.vv);
+    sv954PoeReserva({de:'troca',t:SV954.mudouEm||Date.now(),tempoJogo:Math.round(SV954.tempoJogo),maquina:SV954.maquina,motivo:'troca',guardadaEm:Date.now(),entries:LE});
+    SV954.tempoJogo=+R.tempoJogo||0;SV954.seq++;
+    const pk=sv954Pacote();const c2=sv954Cabecalho(id,vv,'troca');let txt=sv954Texto(c2,pk.entriesTxt,true);if(!sv954Cabe(txt))txt=sv954Texto(c2,pk.entriesTxt,false);
+    const r=await sv954Grava1(txt);
+    if(!r||r.ok!==true){
+      sv954Erro('troca','não gravou: '+(r&&r.erro));SV954.travado=false;
+      try{SV954.restaurando=true;P.restore(sv954ParaRestaurar({format:'castelo-de-papel-progress',version:1,entries:LE}));}catch(e){sv954Erro('desfaz troca',e);}finally{SV954.restaurando=false;}
+      SV954.reservaTxt=velha.txt;SV954.reservaInfo=velha.info;SV954.tempoJogo=tempoAntes;SV954.cache=new Map();
+      sv954AvisoFalha();return false;}
+    SV954.arquivoId=id;SV954.vv=vv;
+    sv954MetaGrava({arquivoId:id,vv:vv,sujo:false,gravadoEm:Date.now(),mudouEm:+R.t||Date.now(),tempoJogo:+R.tempoJogo||0,seq:SV954.seq,aviso:{tipo:'troca'}});
+    try{if(window.__pausa946&&typeof window.__pausa946.fecha==='function')window.__pausa946.fecha();}catch(e){}
+    sv954Recarrega();return true;
+  }catch(e){sv954Erro('troca',e);SV954.travado=false;return false;}}
+
+/* ---------- tempo de jogo (janela visível, castelo aberto, mundo não congelado pela pausa) ---------- */
+function sv954Conta(){try{const agora=performance.now(),d=Math.min(15000,Math.max(0,agora-(SV954.tUlt||agora)));SV954.tUlt=agora;
+    if(document.visibilityState!=='visible')return;if(typeof LOADED!=='undefined'&&!LOADED)return;
+    if(window.__pausa946&&typeof window.__pausa946.gelo==='function'&&window.__pausa946.gelo())return;
+    SV954.tempoJogo+=d;}catch(e){}}
+
+/* ---------- instalar ---------- */
+if(SV954.on){
+  try{
+    SV954.tUlt=performance.now();setInterval(sv954Conta,5000);
+    addEventListener('pagehide',function(){sv954Conta();sv954Grava('pagehide',true);});
+    document.addEventListener('visibilitychange',function(){if(document.hidden){sv954Conta();sv954Grava('escondida',true);}});
+    addEventListener('blur',function(){if(SV954.sujo)sv954Grava('foco',true);});
+    mesa943Ouve(function(tipo,d){try{
+      if(tipo==='pausa'&&d&&d.aberta)sv954Grava('pausa',true);
+      else if(tipo==='sair'){sv954Conta();sv954Grava('sair',true);}
+    }catch(e){sv954Erro('aviso '+tipo,e);}});
+    const p=SV954.ponte;
+    if(typeof p.ao==='function'){
+      /* contrato do electron956: o ouvinte recebe {motivo} e a janela espera a Promise devolvida até 2,7 s */
+      try{p.ao('sair',function(d){sv954Conta();return sv954Grava('sair'+(d&&d.motivo?':'+String(d.motivo).slice(0,16):''),true);});}catch(e){sv954Erro('ao sair',e);}
+      try{p.ao('foco',function(d){if(d&&d.tem===false&&SV954.sujo)sv954Grava('foco',true);});}catch(e){sv954Erro('ao foco',e);}
+    }
+    /* decisão do dono (30/11): com o arquivo ativo, o aviso da v847 («…pode se perder ao sair») não aparece — o que a gravação recusou vai
+       para o arquivo (acima). Embrulho do `ps847Mostra` (o desenho do aviso, nas duas línguas; o v847 se rechama pelo nome ao esperar a
+       tela de abertura, e cada chamada passa por aqui). Sem o arquivo ativo (antes da decisão, `saveLe` com erro) o aviso sai como era. */
+    try{if(typeof ps847Mostra==='function'){const m0=ps847Mostra;
+      ps847Mostra=function(msg,n){try{if(SV954.on&&SV954.pronto&&!SV954.parado){SV954.stats.avisos847Calados++;return;}}catch(e){}return m0.apply(this,arguments);};}}catch(e){sv954Erro('aviso v847',e);}
+    mesa943Item({id:'sv954.reserva',ordem:72,fecha:false,
+      visivel:function(){return !!(SV954.pronto&&SV954.reservaInfo&&!SV954.travado&&!window.VISITA);},
+      rotulo:function(){const i=SV954.reservaInfo||{};
+        if(SV954.armado&&Date.now()-SV954.armado<6000)return sv954T('Confirmar: carregar a reserva? (o progresso atual vira a reserva)','Confirm: load the backup? (current progress becomes the backup)');
+        return sv954T('Carregar o jogo salvo de reserva ('+sv954Data(i.t||i.guardadaEm)+')','Load backup save ('+sv954Data(i.t||i.guardadaEm)+')');},
+      acao:function(){
+        if(!SV954.armado||Date.now()-SV954.armado>=6000){SV954.armado=Date.now();try{mesa943Avisa('opcoes',{id:'sv954.reserva'});}catch(e){}
+          setTimeout(function(){if(SV954.armado&&Date.now()-SV954.armado>=6000){SV954.armado=0;try{mesa943Avisa('opcoes',{id:'sv954.reserva'});}catch(e){}}},6100);return;}
+        SV954.armado=0;sv954TrocaReserva();}});
+    sv954Inicio().catch(function(e){sv954Erro('inicio',e);});
+  }catch(e){sv954Erro('instala',e);}
+}
+window.__save954={
+  estado:function(){return {on:SV954.on,motivoOff:SV954.motivoOff,pronto:SV954.pronto,decisao:SV954.decisao,parado:SV954.parado,travado:SV954.travado,
+    sujo:SV954.sujo,arquivoId:SV954.arquivoId,vv:SV954.vv,seq:SV954.seq,ultGravacao:SV954.ultGravacao,tempoJogo:Math.round(SV954.tempoJogo),
+    maquina:SV954.maquina,reserva:SV954.reservaInfo,transbordo:[...SV954.transbordo.keys()],chavesNaAbertura:SV954.chavesNaAbertura,meta:SV954.meta};},
+  stats:SV954.stats,erros:SV954.erros,
+  grava:function(m){return sv954Grava(m||'manual',true);},
+  reserva:function(){return SV954.reservaInfo;},troca:sv954TrocaReserva,
+  arquivoAtivo:function(){return !!(SV954.on&&SV954.pronto&&!SV954.parado);}
 };
 
 window.__build434={revision:434,family:"web",edition:"pt"};
