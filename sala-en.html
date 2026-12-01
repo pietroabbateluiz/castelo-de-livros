@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v963</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v964</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -152864,6 +152864,70 @@ if(VL963.on&&typeof WEBMASTER!=='undefined'&&WEBMASTER){Object.assign(window.__v
   forcaMestres(n){VL963.forca.mestres=(n===null||n===undefined)?null:+n;return vl963Requisitos();},
   duelo(){return vl963Comeca();},
   zera(){VL963.save={v:1,flechas:{},pos:{},recrutados:{},tentativas:0,quedas:0,recomposicoes:0};vl963Grava();for(const k in VL963.itens)for(const it of VL963.itens[k].lista)it.g.visible=true;return 'zerado';}});}
+
+/* ===================== v964 · FICÇÃO CIENTÍFICA: SEM A PLACA «O VISITANTE · ele acenou primeiro» (bloco `PL964`) =====================
+   Pedido do Luiz (01/12): «Nem precisa de placa. retire.» — a placa do visitante, que ficou sozinha junto do disco depois que a v962 levou o
+   visitante para a frente da janela.
+   COMO ERA: as seis placas da v740 (`FC740_PLACAS`, atlas 1024 × 256, 2 colunas × 3 linhas; a do visitante é o índice 3) são feitas pela
+   `tabuleta(x,z,ry,i,w)` no kit «740 ficção»: base (cilindro 0,16–0,2 × 0,05, casco claro), poste (cilindro 0,025–0,03 × 0,9, metal escuro),
+   moldura (caixa (w+0,08) × (w/8+0,06) × 0,04 a 0,98 m, inclinada −0,5 rad, casco claro) e o plano do texto (atlas, UV da célula i), mais o
+   obstáculo [x; z; 0,25]. Tudo fundido no kit: a base, o poste e a moldura nas malhas «vc» (cor por vértice), o plano na `740 ficção · 740 atlas`.
+   A do visitante: `tabuleta(10,3; 16,3; π, 3, 1,1)` — caixa no mundo x 9,66…10,94, z 16,06…16,54, y 0…1,15; nenhuma outra peça do kit
+   cai nessa caixa (as pernas do disco começam em x 11,27; a rampa em x 12,2).
+   AGORA: os triângulos da placa inteira (base, poste, moldura e texto) saem do índice das malhas do kit «740 ficção» — os três vértices dentro da
+   caixa; no atlas, também a UV na célula 3 — e ficam guardados numa malha própria, fora da cena e escondida (para medir e devolver). O
+   obstáculo [10,3; 16,3; 0,25] sai da lista (caches de caminho, de grupos e da câmera apagadas). As malhas tocadas saem das fusões do Leve.
+   Se alguém trocar depois o índice ou a geometria de uma dessas malhas (a CR922 e a v962 tiram os olhos do visitante do mesmo «vc»; o Papel
+   pode trocar a geometria), a placa é tirada de novo do índice novo, na ordem em que vier.
+   Chave `?placa964=0` (tudo como era). Gancho `window.__placa964` (`estado`, `stats`, `erros`, `cfg`, `desliga`, `liga`, `info`). */
+(function(){try{
+const PL964={on:!/[?&#]placa964=0/i.test(location.search+location.hash),ligado:true,A:null,falhou:false,erros:[],
+  stats:{aplicado:0,desfeito:0,tentativas:0,quadros:0,refeitas:0,tri:0,porMalha:{},obst:0,fusoes:0},
+  cfg:{caixa:[9.6,-0.03,16.0,11.0,1.2,16.6],uv:[0.5,0.5,1.0,0.75],obst:[10.3,16.3,0.25]}};
+function pl964Erro(k,e){try{if(PL964.erros.length<30)PL964.erros.push(k+': '+String(e&&e.message?e.message:e));console.warn('v964',k,e);}catch(x){}}
+function pl964Caches(R){try{const w=R.world;delete w.__nav;delete w.__cl;delete w.__nv8;}catch(e){}try{camBlockScene=null;}catch(e){}}
+/* os triângulos da placa no índice ATUAL (ou na ordem dos vértices, sem índice): devolve o índice novo e os tirados, ou null */
+function pl964Separa(o,atlas){const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return null;const P=g.attributes.position.array,ix=g.index?g.index.array:null,ni=g.index?g.index.count:g.attributes.position.count;
+  const UV=atlas&&g.attributes.uv?g.attributes.uv.array:null;const B=PL964.cfg.caixa,U=PL964.cfg.uv;o.updateMatrixWorld(true);const e=o.matrixWorld.elements;
+  const den=v=>{const x=P[v*3],y=P[v*3+1],z=P[v*3+2];const wx=e[0]*x+e[4]*y+e[8]*z+e[12],wy=e[1]*x+e[5]*y+e[9]*z+e[13],wz=e[2]*x+e[6]*y+e[10]*z+e[14];return wx>=B[0]&&wx<=B[3]&&wy>=B[1]&&wy<=B[4]&&wz>=B[2]&&wz<=B[5];};
+  const celula=v=>{if(!UV)return !atlas;const u=UV[v*2],w=UV[v*2+1];return u>=U[0]-0.01&&u<=U[2]+0.01&&w>=U[1]-0.01&&w<=U[3]+0.01;};
+  const fica=[],sai=[];for(let t=0;t<ni;t+=3){const a=ix?ix[t]:t,b=ix?ix[t+1]:t+1,c=ix?ix[t+2]:t+2;
+    if(den(a)&&den(b)&&den(c)&&(!atlas||(celula(a)&&celula(b)&&celula(c))))sai.push(a,b,c);else fica.push(a,b,c);}
+  if(!sai.length)return null;const big=g.attributes.position.count>65535;const A=big?Uint32Array:Uint16Array;
+  return {o,geo:g,idx0:g.index||null,idx1:new THREE.BufferAttribute(new A(fica),1),sai:new A(sai),tri:sai.length/3};}
+function pl964Malhas(sc){return sc.children.filter(o=>o.isMesh&&o.geometry&&/^740 ficção · /.test(o.name||''));}
+function pl964Aplica(){const R=ROOMS.sci,sc=R.scene,st=PL964.stats;st.tentativas++;const L=pl964Malhas(sc);if(!L.length)return false;
+  const A={R,sc,malhas:L,seps:[],visto:new Map(),obst:[],velhas:[]};
+  for(const o of L){const atlas=/740 atlas$/.test(o.name);const s=pl964Separa(o,atlas);A.visto.set(o,{geo:o.geometry,idx:o.geometry.index});if(!s)continue;s.atlas=atlas;A.seps.push(s);}
+  if(!A.seps.length)return false;
+  try{const tocadas=A.seps.map(s=>s.o);if(typeof cr922SoltaFusao==='function'){st.fusoes+=cr922SoltaFusao(tocadas)||0;}else if(typeof fusaoLimpar==='function')fusaoLimpar(sc);}catch(e){pl964Erro('fusão',e);}
+  for(const s of A.seps){s.geo.setIndex(s.idx1);A.visto.set(s.o,{geo:s.geo,idx:s.idx1});st.tri+=s.tri;st.porMalha[s.o.name]=(st.porMalha[s.o.name]||0)+s.tri;
+    /* a placa guardada: malha própria, fora da cena e escondida (mesmos atributos) */
+    try{const gv=new THREE.BufferGeometry();for(const k in s.geo.attributes)gv.setAttribute(k,s.geo.attributes[k]);gv.setIndex(new THREE.BufferAttribute(s.sai,1));gv.computeBoundingBox();
+      const m=new THREE.Mesh(gv,s.o.material);m.name=s.o.name+' · placa do visitante (v964, escondida)';m.visible=false;m.matrixAutoUpdate=false;m.matrix.copy(s.o.matrixWorld);m.raycast=()=>{};A.velhas.push(m);}catch(e){}}
+  /* o obstáculo da placa (pela coordenada; guardado pela referência) */
+  const C=PL964.cfg.obst,OB=R.world.obst;for(let i=OB.length-1;i>=0;i--){const o=OB[i];if(Math.abs(o[0]-C[0])<0.03&&Math.abs(o[1]-C[1])<0.03&&Math.abs(o[2]-C[2])<0.01){A.obst.push(o);OB.splice(i,1);}}
+  st.obst=A.obst.length;pl964Caches(R);PL964.A=A;st.aplicado++;return true;}
+/* a placa voltou para algum índice (troca de índice ou de geometria feita por outro bloco): tira de novo, do índice novo */
+function pl964Vigia(A){for(const o of A.malhas){const v=A.visto.get(o);const g=o.geometry;if(!g)continue;if(v&&v.geo===g&&v.idx===g.index)continue;
+    const atlas=/740 atlas$/.test(o.name);const s=pl964Separa(o,atlas);if(s){s.atlas=atlas;g.setIndex(s.idx1);A.seps.push(s);PL964.stats.refeitas++;}A.visto.set(o,{geo:g,idx:g.index});}}
+function pl964Desfaz(){const A=PL964.A;if(!A)return;PL964.A=null;
+  try{for(let k=A.seps.length-1;k>=0;k--){const s=A.seps[k];const g=s.geo;if(s.o.geometry!==g)continue;
+      if(g.index===s.idx1){g.setIndex(s.idx0);continue;}
+      /* alguém trocou o índice depois: devolve a placa somando os triângulos dela ao índice de agora */
+      const cur=g.index?g.index.array:null;if(!cur)continue;const big=g.attributes.position.count>65535;const Ar=big?Uint32Array:Uint16Array;const n=new Ar(cur.length+s.sai.length);n.set(cur,0);n.set(s.sai,cur.length);g.setIndex(new THREE.BufferAttribute(n,1));}
+    const OB=A.R.world.obst;for(const o of A.obst){if(OB.indexOf(o)<0)OB.push(o);}pl964Caches(A.R);PL964.stats.desfeito++;}catch(e){pl964Erro('desfaz',e);}}
+function pl964Antes(){if(!PL964.ligado||PL964.falhou)return;const R=ROOMS&&ROOMS.sci;if(!R||!R.scene||!R.world)return;
+  if(PL964.A){if(PL964.A.sc!==R.scene)PL964.A=null;return;}
+  if(typeof FC740==='undefined'||!FC740.feito||FC740.stats.ms==null)return;
+  try{if(!pl964Aplica()&&PL964.stats.tentativas>=5)PL964.falhou=true;}catch(e){pl964Erro('aplicar',e);PL964.falhou=true;try{pl964Desfaz();}catch(x){}}}
+if(PL964.on){try{const p0=polishTick;polishTick=function(dt){try{pl964Antes();}catch(e){pl964Erro('antes',e);}const r=p0.apply(this,arguments);try{if(PL964.A&&ACTIVE===PL964.A.sc){PL964.stats.quadros++;pl964Vigia(PL964.A);}}catch(e){pl964Erro('depois',e);}return r;};}catch(e){pl964Erro('ligar',e);}}
+window.__placa964={estado:PL964,stats:PL964.stats,erros:PL964.erros,cfg:PL964.cfg,
+  desliga(){PL964.ligado=false;pl964Desfaz();return 'desligado';},
+  liga(){PL964.ligado=true;PL964.falhou=false;PL964.stats.tentativas=0;return 'ligado';},
+  info(){const A=PL964.A;return {on:PL964.on,ligado:PL964.ligado,aplicado:!!A,falhou:PL964.falhou,tri:PL964.stats.tri,porMalha:PL964.stats.porMalha,obst:PL964.stats.obst,refeitas:PL964.stats.refeitas,
+    guardadas:A?A.velhas.map(m=>m.name):[],erros:PL964.erros.length};}};
+}catch(e){try{console.error('v964',e);}catch(x){}}})();
 
 window.__build434={revision:434,family:"web",edition:"en"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
