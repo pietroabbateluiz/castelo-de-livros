@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v962</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v963</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -152522,6 +152522,348 @@ window.__et962={estado:ET962,stats:ET962.stats,erros:ET962.erros,cfg:ET962.cfg,
   vistas(){const A=ET962.A;if(!A)return null;const s=(ROOMS.sci&&ROOMS.sci.spawn)||{x:-2.55,z:18.5};
     return {entrada:{P:[s.x,1.9,s.z+0.6],T:[A.nx,0.9,A.nz],fov:28},perto:{P:[A.nx-1.4,1.35,A.nz+1.95],T:[A.nx,0.8,A.nz-0.2],fov:50}};}};
 }catch(e){try{console.error('v962',e);}catch(x){}}})();
+
+/* ===================== v963 · A REVANCHE COM O ACUMULADOR NA SALA DO ACUMULADOR E O ARQUEIRO RECRUTÁVEL PELAS FLECHAS (bloco `VL963`) =====================
+   Pedido do Luiz (01/12, 07:59): «O vilão do prólogo deve depois ir para o Sala do Acumulador, na área de transição para o jardim, e ficar
+   disponível para duelo, mas ele é muito forte e só poderá ser derrotado quando o personagem estiver mais forte e quando recrutar pelo menos
+   um NPC pra te ajudar, idealmente dois, como a do Romance e o Arqueiro que está em Histórica. Aliás, faça um diálogo para NPC informando como
+   recrutá-lo, espalhe as flechas dele pelo mapa, precisando pegar todas dos 4 primeiros níveis para recrutar ele. Do quinto nível pra cima não
+   tem mais flechas.» (09:22: «siga»)
+   COMO ERA: a revanche da v201 — recuperados os quatro itens roubados (fase «revanche»), o Acumulador nascia na Fantasia como inimigo comum da
+   lista da sala (500 de vida, `proSpawnRevanche`); vencido dava 500 moedas, a Tempestade de Letras e a Pena Mágica (mestre `colecionador` da
+   v392) e a conquista `ACH_PAYBACK` (CQ955). Veteranos e Webmaster (fase «feito» sem vitória) nunca o encontravam. A Sala do Acumulador (`minha`)
+   não tinha combate (`cavRoom` a exclui).
+   AGORA:
+   1) O ACUMULADOR NA SALA DO ACUMULADOR: terminado o prólogo (fases busca, revanche ou feito sem vitória), ele fica de guarda no Jardim de Inverno
+      — a estufa da v195, a passagem entre o salão e o terraço/jardins (vazia desde a v680) —, de pé, virado para o arco do salão, com a animação de
+      parado do modelo da v209, e vira-se para quem se aproxima; não se atravessa. A menos de 3,2 m: «E · Desafiar o Acumulador de Histórias» abre o
+      convite (a fala dele, o que falta para derrubá-lo e o botão «⚔ Duelar»). A revanche da Fantasia sai (`proSpawnRevanche` vazio) e os textos que
+      mandavam à Fantasia (aviso do roubo, painel de Missões, aviso do 4.º item) passam a apontar a Sala do Acumulador.
+   2) MUITO FORTE: 4000 de vida (o mestre mais forte tem 2800); cada acerto dele vale dois golpes; rajada de três sombras a cada ~4 s e uma onda de
+      tinta anunciada (anel de 3,8 m, 1 s) a cada ~9 s; abaixo da metade, mais depressa. SÓ CAI se (a) o leitor estiver no nível 6 ou mais (cinco
+      contos lidos — a régua da Veste) E tiver vencido 4 mestres (v392/v428, fora ele próprio) E (b) tiver ao menos UM aliado recrutado. Sem isso a
+      luta acontece, mas a 4 % da vida ele não cai: fica parado 2,4 s juntando as páginas, refaz-se até 60 % e diz por quê, com o que falta.
+      Perder é como nas outras lutas (o `cavMorrer` de sempre); ele volta à guarda inteiro.
+   3) ALIADOS: Rosa (a menina do Romance — recrutada quando o mestre do Romance cai ou quando recebe as flores da v541) e Bento, o arqueiro da
+      Histórica (recrutado com as 60 flechas). Entram no duelo ao lado do leitor (modelos da galeria por `ally428Actor`), seguem-no e atiram:
+      Bento flechas (40 a cada 1,1 s, até 22 m), Rosa rosas (28 a cada 1,25 s, até 17 m). O Acumulador divide a atenção: cada aliado alonga as
+      recargas dele contra o leitor e ele lança sombras nos aliados (atordoam 2,2 s); a onda também os atordoa.
+   4) AS FLECHAS: 3 por sala nas 20 salas dos andares 1 a 4 (60 no total, 15 por andar; nenhuma do 5.º para cima), em pontos andáveis da mesma parte
+      da malha de caminhos que a entrada, a 0,8 m de qualquer obstáculo, a 5 m ou mais da entrada, fora das arenas de duelo, afastadas entre si
+      (9 m, folga menor se a sala for apertada); escolhidas uma vez, guardadas e conferidas de novo a cada visita (no nível do chão; masmorras e
+      Estufa Orbital de fora). Flutuam e giram com brilho; apanham-se ao passar (1,15 m). Contador 🏹 junto às chaves e linha no Diário enquanto
+      Bento não for recrutado.
+   5) FALAS: Bento conta da aljava rasgada, onde estão as flechas e quantas faltam (por andar e na sala); com todas, o diálogo de recrutamento;
+      depois aponta o Acumulador e diz que sozinho não dá. Os outros moradores e as corujas das salas dos andares 1–4 avisam das flechas que faltam
+      ali. O Diário mostra onde o Acumulador espera e o que falta.
+   Guardado em `mundo.vilao963.v1` (entra no `snapshot()` da v423 e no save da mesa). `?vilao963=0` desliga tudo. Gancho `window.__vilao963`
+   (`estado`, `stats`, `erros`, `requisitos()`, `contagem()`; com wm=1: `forcaFlechas(n)`, `forcaAliado(nome,on)`, `forcaNivel(n)`,
+   `forcaMestres(n)`, `duelo()`, `zera()`). */
+/*PURO-INICIO*/
+function vl963Rng(seed){let s=(seed>>>0)||963;return function(){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
+function vl963Hash(str){let h=2166136261;str=String(str);for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+/* requisitos: d = {nivel, mestres, aliados:[...]}, REQ = {nivel, mestres} */
+function vl963Req(d,REQ){const nivel=+d.nivel||0,mestres=+d.mestres||0,al=(d.aliados||[]).slice();
+  const forte=nivel>=REQ.nivel&&mestres>=REQ.mestres,comAliado=al.length>=1;
+  return {nivel,nivelMin:REQ.nivel,mestres,mestresMin:REQ.mestres,aliados:al,forte,comAliado,pronto:forte&&comAliado,motivo:forte?(comAliado?'ok':'aliado'):(comAliado?'forca':'tudo')};}
+/* contagem das flechas: pegas = {id:ts}, salas = [{k, andar}] */
+function vl963Conta(pegas,salas,porSala){const out={total:0,pegas:0,andar:{},sala:{}};
+  for(const s of salas){let g=0;for(let i=0;i<porSala;i++)if(pegas[s.k+':'+i])g++;out.total+=porSala;out.pegas+=g;out.sala[s.k]=[g,porSala];
+    const A=out.andar[s.andar]||(out.andar[s.andar]=[0,0]);A[0]+=g;A[1]+=porSala;}
+  out.faltam=out.total-out.pegas;return out;}
+/* escolhe n pontos (além dos que já ficam) entre os candidatos, embaralhados pela semente, com distância mínima que vai afrouxando */
+function vl963Escolhe(cands,n,seed,ja,passos){const r=vl963Rng(seed);const L=cands.slice();for(let i=L.length-1;i>0;i--){const j=Math.floor(r()*(i+1));const t=L[i];L[i]=L[j];L[j]=t;}
+  const base=(ja||[]).slice();const out=base.slice();
+  for(const sp of (passos||[9,6,3.5,2])){for(const p of L){if(out.length>=n)break;if(out.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<sp))continue;out.push(p);}if(out.length>=n)break;}
+  return out.slice(base.length);}
+/*PURO-FIM*/
+const VL963_Q=(function(){try{return location.search+location.hash;}catch(e){return '';}})();
+const VL963={on:!/[?&#]vilao963=0/i.test(VL963_Q),erros:[],REQ:{nivel:6,mestres:4},POR_SALA:3,HP:4000,FIO:0.04,CURA:0.6,
+  save:null,salas:null,itens:{},espera:{},moldes:{},malhas:{},hud:null,guard:null,duelo:null,tiros:[],anel:null,t:0,seg:0,
+  forca:{nivel:null,mestres:null,bloq:{}},
+  stats:{postas:0,pegas:0,salasPostas:0,msMax:0,convites:0,duelos:0,recomposicoes:0,vitorias:0,quedas:0,tirosAliados:0,acertosAliados:0,rajadas:0,ondas:0,sombrasAliados:0,recrutados:0,guarda:0,devolvidos:0}};
+function vl963Erro(onde,e){try{if(VL963.erros.length<30)VL963.erros.push(onde+': '+String(e&&e.message||e));console.warn('v963',onde,e);}catch(x){}}
+function vl963T(pt,en,es){try{return text428(pt,en,es);}catch(e){return pt;}}
+function vl963Chave(){return SKEY('mundo.vilao963.v1');}
+function vl963Le(){let d=null;try{d=JSON.parse(localStorage.getItem(vl963Chave())||'null');}catch(e){}if(!d||typeof d!=='object')d={};const ob=v=>(v&&typeof v==='object')?v:{};
+  VL963.save={v:1,flechas:ob(d.flechas),pos:ob(d.pos),recrutados:ob(d.recrutados),tentativas:+d.tentativas||0,quedas:+d.quedas||0,recomposicoes:+d.recomposicoes||0};return VL963.save;}
+function vl963Grava(){if(window.VISITA)return;try{localStorage.setItem(vl963Chave(),JSON.stringify(VL963.save));}catch(e){vl963Erro('gravar',e);}}
+const VL963_NOME={vilao:()=>vl963T('O Acumulador de Histórias','The Story Collector','El Coleccionista de Historias'),sala:()=>vl963T('Sala do Acumulador','Collector’s Room','Sala del Coleccionista'),
+  rosa:()=>vl963T('Rosa','Rosa','Rosa'),arqueiro:()=>vl963T('Bento, o arqueiro','Bento the archer','Bento, el arquero')};
+/* ---------- 0) salas dos andares 1 a 4, contagem, requisitos ---------- */
+function vl963Salas(){if(VL963.salas)return VL963.salas;const L=[];try{for(const g of Object.keys(GENRE_ROOM)){const k=GENRE_ROOM[g];if(!k||k==='minha')continue;let a=1;try{a=GENRE_FLOOR(g);}catch(e){}if(a>=1&&a<=4)L.push({g,k,andar:a});}}catch(e){vl963Erro('salas',e);}
+  if(L.length)VL963.salas=L;return L;}
+function vl963Contagem(){return vl963Conta(VL963.save.flechas,vl963Salas(),VL963.POR_SALA);}
+function vl963Nivel(){if(VL963.forca.nivel!==null)return VL963.forca.nivel;try{return nivelAtual();}catch(e){return 1;}}
+function vl963Mestres(){if(VL963.forca.mestres!==null)return VL963.forca.mestres;try{return Object.keys(MASTER392.earned).filter(id=>id!=='colecionador'&&MASTER392.earned[id]).length;}catch(e){return 0;}}
+function vl963Recrutado(nome){return !!(VL963.save&&VL963.save.recrutados[nome]);}
+function vl963Aliados(){return ['rosa','arqueiro'].filter(vl963Recrutado);}
+function vl963Requisitos(){return vl963Req({nivel:vl963Nivel(),mestres:vl963Mestres(),aliados:vl963Aliados()},VL963.REQ);}
+function vl963Pronto(){return vl963Requisitos().pronto;}
+function vl963LinhaReq(R){R=R||vl963Requisitos();const C=vl963Contagem();const ok=b=>b?'✓':'✗';const rr=vl963Recrutado('rosa'),ra=vl963Recrutado('arqueiro');
+  const fl=ra?'':' ('+C.pegas+'/'+C.total+')';
+  return vl963T('Para derrubá-lo: nível '+R.nivelMin+' (você: '+R.nivel+') '+ok(R.nivel>=R.nivelMin)+' · '+R.mestresMin+' mestres vencidos (você: '+R.mestres+') '+ok(R.mestres>=R.mestresMin)+' · e ao menos um aliado: Rosa, do Romance '+ok(rr)+(rr?'':' (vença com ela o mestre do Romance, ou dê-lhe as flores)')+'; Bento, o arqueiro da Histórica '+ok(ra)+(ra?'':' (todas as flechas dos andares 1 a 4'+fl+')')+'.',
+    'To bring him down: level '+R.nivelMin+' (you: '+R.nivel+') '+ok(R.nivel>=R.nivelMin)+' · '+R.mestresMin+' masters defeated (you: '+R.mestres+') '+ok(R.mestres>=R.mestresMin)+' · and at least one ally: Rosa, from Romance '+ok(rr)+(rr?'':' (beat the Romance master with her, or give her the flowers)')+'; Bento, the Historical archer '+ok(ra)+(ra?'':' (every arrow on floors 1 to 4'+fl+')')+'.',
+    'Para derribarlo: nivel '+R.nivelMin+' (tú: '+R.nivel+') '+ok(R.nivel>=R.nivelMin)+' · '+R.mestresMin+' maestros vencidos (tú: '+R.mestres+') '+ok(R.mestres>=R.mestresMin)+' · y al menos un aliado: Rosa, del Romance '+ok(rr)+(rr?'':' (vence con ella al maestro del Romance, o dale las flores)')+'; Bento, el arquero de Histórica '+ok(ra)+(ra?'':' (todas las flechas de los pisos 1 a 4'+fl+')')+'.');}
+function vl963Disponivel(){if(!VL963.on||window.VISITA)return false;try{if(PAC.on)return false;}catch(e){}const E=(typeof PRO!=='undefined')?PRO.estado:null;if(!E)return false;
+  if(E.fase==='kit'||E.fase==='roubo'||E.vencido)return false;try{if(MASTER392.earned.colecionador)return false;}catch(e){}return true;}
+function vl963NaSala(){return CUR==='room'&&!!ROOM&&!!ROOMS.minha&&ROOM===ROOMS.minha&&!!ROOM.ready;}
+/* ---------- 1) as flechas: modelo, lugares, apanhar, contador ---------- */
+function vl963Molde(voo){const q=voo?'voo':'chao';if(VL963.moldes[q])return VL963.moldes[q];const T=THREE;const g=new T.Group();const arco=new T.Group();g.add(arco);const K=t160Kit('963 flecha '+q);
+  const mad=t160Std('963 haste',0xb8874e,.7),aco=t160Std('963 ponta',0xc9d0d6,.32,.55),pv=t160Std('963 pena rubra',0xc23a36,.75,0,{side:T.DoubleSide}),pb=t160Std('963 pena creme',0xf1e6cf,.8,0,{side:T.DoubleSide}),fio=t160Std('963 fio',0x5a3d24,.85);
+  K.cyl(.014,.014,.78,mad,0,.39,0,7);K.cone(.036,.13,aco,0,.845,0,8);K.cyl(.02,.02,.035,fio,0,.765,0,7);K.cyl(.018,.018,.03,fio,0,.21,0,7);K.cyl(.021,.015,.045,fio,0,.02,0,7);
+  for(let i=0;i<3;i++){const a=i/3*Math.PI*2;K.box(.003,.15,.05,i?pb:pv,Math.sin(a)*.032,.11,Math.cos(a)*.032,a);}
+  K.fim(arco,{sombra:false});
+  if(!voo){arco.position.y=-.38;arco.rotation.z=.55;const sp=rkSprite(g,0xffd27a,1.0,.42,0,0,0);sp.userData.noCam=true;g.scale.setScalar(1.3);}
+  g.traverse(o=>{o.raycast=()=>{};o.userData.noCam=true;o.userData.papelKeepGeo=true;o.frustumCulled=false;o.__fusaoMoveu=9;});
+  VL963.moldes[q]=g;return g;}
+function vl963Livre(W,x,z,r){try{const c0=W.clamp(x,z,r);const c=Array.isArray(c0)?c0:[c0.x,c0.z];if(Math.hypot(c[0]-x,c[1]-z)>.015)return false;const O=W.obst||[];
+    for(let i=0;i<O.length;i++){const o=O[i];if(Math.hypot(x-o[0],z-o[1])<(o[2]||.5)+r)return false;}return true;}catch(e){return false;}}
+function vl963ForaArena(key,x,z){try{return typeof fl541ForaArena==='function'?fl541ForaArena(key,x,z):true;}catch(e){return true;}}
+function vl963Valido(key,R,x,z,r,M,longe){if(!vl963Livre(R.world,x,z,r)||!vl963ForaArena(key,x,z))return false;const sp=R.spawn||{x:0,z:0};if(longe&&Math.hypot(x-sp.x,z-sp.z)<longe)return false;
+  if(M&&M.nav&&M.st&&M.st.id>=0){const c=keyNearestCell(M.nav,x,z);if(c.id<0||M.comp[c.id]!==M.comp[M.st.id])return false;}
+  let y=0;try{y=R.floorY?R.floorY(x,z):0;}catch(e){y=NaN;}return isFinite(y)&&y>-1.5&&y<6;}
+function vl963Pontos(key,R){const n=VL963.POR_SALA;const W=R.world;const sp=R.spawn||{x:0,z:0};const M={nav:null,comp:null,st:null};
+  try{M.nav=navFor(W);M.comp=navComp190(M.nav);M.st=keyNearestCell(M.nav,sp.x,sp.z);}catch(e){M.nav=null;vl963Erro('malha '+key,e);}
+  const salvo=Array.isArray(VL963.save.pos[key])?VL963.save.pos[key]:[];const fica=[];const trocar=[];
+  for(let i=0;i<n;i++){const p=salvo[i];if(p&&isFinite(p[0])&&isFinite(p[1])&&vl963Valido(key,R,p[0],p[1],.45,M,0))fica[i]=[p[0],p[1]];else trocar.push(i);}
+  if(trocar.length){
+    const amostra=(r0,longe,max)=>{const out=[];if(M.nav&&M.st&&M.st.id>=0){const {N,H,S,walk}=M.nav;const alvo=M.comp[M.st.id];const ids=[];for(let id=0;id<N*N;id++)if(walk[id]&&M.comp[id]===alvo)ids.push(id);
+        const r=vl963Rng(vl963Hash('vl963|'+key+'|'+r0));for(let t=0;t<2600&&ids.length&&out.length<max;t++){const j=Math.floor(r()*ids.length);const id=ids[j];ids[j]=ids[ids.length-1];ids.pop();const i=id%N,jz=(id-i)/N;const x=-H+(i+.5)*S,z=-H+(jz+.5)*S;if(vl963Valido(key,R,x,z,r0,M,longe))out.push([x,z]);}}
+      else{const r=vl963Rng(vl963Hash('vl963b|'+key+'|'+r0));const ext=Math.min(70,W.ext||20);for(let t=0;t<1600&&out.length<max;t++){const x=sp.x+(r()*2-1)*ext,z=sp.z+(r()*2-1)*ext;if(vl963Valido(key,R,x,z,r0,null,longe))out.push([x,z]);}}
+      return out;};
+    for(const [r0,longe,passos] of [[.8,5,[9,6,3.5,2]],[.5,3,[2,1.2]],[.35,1.5,[.8]]]){const falta=trocar.filter(i=>!fica[i]);if(!falta.length)break;const ja=fica.filter(Boolean);
+      const novos=vl963Escolhe(amostra(r0,longe,260),ja.length+falta.length,vl963Hash('vl963e|'+key+'|'+r0),ja,passos);falta.forEach((i,q)=>{if(novos[q])fica[i]=novos[q];});}
+    for(const i of trocar){if(fica[i])continue;/* último recurso: perto da entrada, onde o leitor pisa */const a=i*2.1;const c=W.clamp(sp.x+Math.sin(a)*1.6,sp.z+Math.cos(a)*1.6,.35);fica[i]=Array.isArray(c)?[c[0],c[1]]:[c.x,c.z];}
+    VL963.save.pos[key]=fica.map(p=>[+p[0].toFixed(2),+p[1].toFixed(2)]);vl963Grava();}
+  return fica.map((p,i)=>{let y=0;try{y=R.floorY?R.floorY(p[0],p[1]):0;}catch(e){}return {i,x:p[0],z:p[1],y:isFinite(y)?y:0};});}
+function vl963SalaAtual(){if(CUR!=='room'||!ROOM)return null;let k=null;try{k=hi878Sala();}catch(e){}if(!k)return null;return vl963Salas().some(s=>s.k===k)?k:null;}
+function vl963Nivel0(R){try{return !R.keyLevel||R.keyLevel()===0;}catch(e){return true;}}
+function vl963Ambiente(){try{if(typeof DUNGEON395!=='undefined'&&DUNGEON395.active)return false;}catch(e){}try{if(typeof E470!=='undefined'&&E470.active)return false;}catch(e){}return true;}
+function vl963Espalha(key,dt){const R=ROOMS[key];if(!R||!R.scene||!R.world||!R.ready)return null;const I=VL963.itens[key];if(I&&I.sc===R.scene)return I;
+  if(!vl963Nivel0(R)||!vl963Ambiente())return null;
+  const E=VL963.espera[key]||(VL963.espera[key]={n:-1,t:0,tot:0,sc:null});if(E.sc!==R.scene){E.sc=R.scene;E.tot=0;E.t=0;E.n=-1;}E.tot+=dt;const nO=(R.world.obst||[]).length;if(E.n!==nO){E.n=nO;E.t=0;}else E.t+=dt;if(E.t<2.5&&E.tot<12)return null; /* espera a lista de obstáculos parar de crescer (galeria, decoração) — no máximo 12 s */
+  if(I)for(const it of I.lista)try{it.g.parent&&it.g.parent.remove(it.g);}catch(e){}
+  const t0=performance.now();const pts=vl963Pontos(key,R);const M=vl963Molde(false);const lista=[];
+  for(const p of pts){const id=key+':'+p.i;const g=M.clone(true);g.name='v963 · flecha do arqueiro';g.position.set(p.x,p.y+.55,p.z);g.rotation.y=(vl963Hash(id)%628)/100;g.visible=!VL963.save.flechas[id];R.scene.add(g);
+    lista.push({id,g,x:p.x,z:p.z,y:p.y,ph:(vl963Hash(id)%100)/16});}
+  VL963.itens[key]={sc:R.scene,lista};VL963.stats.salasPostas++;VL963.stats.postas+=lista.length;const ms=Math.round(performance.now()-t0);if(ms>VL963.stats.msMax)VL963.stats.msMax=ms;return VL963.itens[key];}
+function vl963Pega(it,key){if(VL963.save.flechas[it.id])return;it.g.visible=false;if(window.VISITA)return;VL963.save.flechas[it.id]=Date.now();vl963Grava();VL963.stats.pegas++;
+  const C=vl963Contagem();const S=C.sala[key]||[0,0];const andar=(vl963Salas().find(s=>s.k===key)||{}).andar;const A=C.andar[andar]||[0,0];const resta=S[1]-S[0];
+  try{window.__mus199&&window.__mus199.sfx(C.faltam?'moeda':'conquista');}catch(e){}
+  let msg;
+  if(!C.faltam)msg=vl963T('🏹 Todas as '+C.total+' flechas do arqueiro! Leve-as a Bento, no pátio da Vila (Histórica): com elas, ele luta ao seu lado.','🏹 All '+C.total+' of the archer’s arrows! Bring them to Bento in the Village courtyard (Historical): with them, he will fight at your side.','🏹 ¡Las '+C.total+' flechas del arquero! Llévaselas a Bento, en el patio de la Villa (Histórica): con ellas, luchará a tu lado.');
+  else if(A[0]>=A[1])msg=vl963T('🏹 Flecha do arqueiro · '+C.pegas+' de '+C.total+' — todas as do '+andar+'.º andar!','🏹 Archer’s arrow · '+C.pegas+' of '+C.total+' — every one on floor '+andar+'!','🏹 Flecha del arquero · '+C.pegas+' de '+C.total+' — ¡todas las del piso '+andar+'!');
+  else msg=vl963T('🏹 Flecha do arqueiro · '+C.pegas+' de '+C.total+(resta?' · nesta sala, mais '+resta:' · nenhuma mais nesta sala'),'🏹 Archer’s arrow · '+C.pegas+' of '+C.total+(resta?' · '+resta+' more in this room':' · none left in this room'),'🏹 Flecha del arquero · '+C.pegas+' de '+C.total+(resta?' · en esta sala, '+resta+' más':' · ninguna más en esta sala'));
+  try{showToast(msg,{big:!C.faltam,ms:C.faltam?3500:9000,queue:!C.faltam});}catch(e){}try{logAdd(msg,!C.faltam);}catch(e){}vl963Hud();}
+function vl963FlechasTick(dt){const key=vl963SalaAtual();if(!key)return;const I=vl963Espalha(key,dt);if(!I)return;const R=ROOMS[key];const t=performance.now()/1000;
+  const pode=!CAV.morto&&!uiBlocked()&&vl963Nivel0(R)&&vl963Ambiente();const pl=cavPos();
+  for(const it of I.lista){if(!it.g.visible)continue;it.g.rotation.y+=dt*1.1;it.g.position.y=it.y+.55+.08*Math.sin(t*2+it.ph);
+    if(pode&&Math.hypot(pl.x-it.x,pl.z-it.z)<1.15&&Math.abs((pl.fy||0)-it.y)<2.2)vl963Pega(it,key);}}
+function vl963Hud(){try{let el=VL963.hud;if(!el||!el.isConnected){const b=document.getElementById('keysBtn');if(!b)return;el=document.createElement('small');el.id='vl963N';el.style.marginLeft='6px';b.appendChild(el);VL963.hud=el;}
+    let t='';if(!vl963Recrutado('arqueiro')){const C=vl963Contagem();t=' · 🏹 '+C.pegas+'/'+C.total;}if(el.textContent!==t)el.textContent=t;}catch(e){}}
+/* ---------- 2) Rosa: recrutada quando o mestre do Romance cai ou quando recebe as flores ---------- */
+function vl963RosaConfere(){if(vl963Recrutado('rosa')||window.VISITA||VL963.forca.bloq.rosa)return;let ok=false;try{ok=!!MASTER392.earned.romance428;}catch(e){}
+  try{ok=ok||!!(typeof FL541!=='undefined'&&FL541.save&&FL541.save.pago&&FL541.save.pago.rosa);}catch(e){}if(!ok)return;
+  VL963.save.recrutados.rosa=Date.now();vl963Grava();VL963.stats.recrutados++;
+  try{showToast(vl963T('🌹 Rosa: «Aquele que rouba histórias levou também as minhas rosas. Quando for enfrentá-lo na Sala do Acumulador, eu vou junto.» — Rosa agora é sua aliada.','🌹 Rosa: “The one who steals stories took my roses too. When you face him in the Collector’s Room, I am coming with you.” — Rosa is now your ally.','🌹 Rosa: «El que roba historias también se llevó mis rosas. Cuando vayas a enfrentarlo en la Sala del Coleccionista, iré contigo.» — Rosa ahora es tu aliada.'),{big:true,ms:9000,queue:true});}catch(e){}}
+/* ---------- 3) o Acumulador de guarda no Jardim de Inverno ---------- */
+function vl963Posto(R){const M={nav:null,comp:null,st:null};const sp=R.spawn||{x:0,z:0};try{M.nav=navFor(R.world);M.comp=navComp190(M.nav);M.st=keyNearestCell(M.nav,sp.x,sp.z);}catch(e){M.nav=null;}
+  const ok=(x,z)=>{try{if(!ally428Free(R,x,z,.75))return false;}catch(e){if(!vl963Livre(R.world,x,z,.8))return false;}if(M.nav&&M.st&&M.st.id>=0){const c=keyNearestCell(M.nav,x,z);if(c.id<0||M.comp[c.id]!==M.comp[M.st.id])return false;}return true;};
+  /* o meio da estufa (entre o arco do salão, x −14, e a porta do jardim, x −28,2) e, sem a ala, junto do arco do lado do salão */
+  for(const [cx,cz,estufa] of [[-21.2,-3.55,true],[-12.2,-3.55,false]]){for(let r=0;r<=4.01;r+=.35){const n=r===0?1:Math.max(8,Math.round(r*10));for(let i=0;i<n;i++){const a=i/n*Math.PI*2;const x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
+        if((!estufa||x<-14.6)&&ok(x,z))return {x,z,estufa};}}}
+  return null;}
+function vl963CriaGuarda(dt){const R=ROOMS.minha;const W=R.world;const E=VL963.espera.minha||(VL963.espera.minha={n:-1,t:0,tot:0,sc:null,tent:0});if(E.sc!==R.scene){E.sc=R.scene;E.tot=0;E.t=0;E.n=-1;}E.tot+=dt;const nO=(W.obst||[]).length;
+  if(E.n!==nO){E.n=nO;E.t=0;}else E.t+=dt;if(E.t<2&&E.tot<12)return;
+  const PS=vl963Posto(R);if(!PS){E.t=0;E.tot=0;return;}if(!PS.estufa&&E.tent++<20){E.t=0;E.tot=0;return;} /* a ala da v195 pode nascer depois (área externa adiada da v679) */
+  let g=null;try{g=inimigoMesh155('colecionador');}catch(e){vl963Erro('modelo',e);E.t=-30;return;}if(!g){E.t=-30;return;}
+  g.name='v963 · o Acumulador de guarda';let y=0;try{y=R.floorY?R.floorY(PS.x,PS.z):0;}catch(e){}g.position.set(PS.x,y+1.35,PS.z);g.rotation.y=Math.PI/2;R.scene.add(g);
+  g.traverse(o=>{o.__fusaoMoveu=9;o.userData.noCam=true;if(o.isMesh||o.isSprite)o.frustumCulled=false;});
+  try{if(g.userData.barra)g.userData.barra.sp.visible=false;}catch(e){}try{pri6Acomoda(g);}catch(e){}
+  VL963.guard={g,x:PS.x,z:PS.z,y,sc:R.scene,estufa:PS.estufa,bob:0,falou:false};VL963.stats.guarda++;}
+function vl963Editando(){try{return typeof SALA_ED!=='undefined'&&!!SALA_ED.ativo;}catch(e){return false;}}
+function vl963GuardaTick(dt){const G=VL963.guard;const disp=vl963Disponivel();const D=VL963.duelo;
+  if(!vl963NaSala()){if(G)G.falou=false;return;}
+  if(D&&D.ativo)return;
+  if(!disp){if(G&&G.g)G.g.visible=false;return;}
+  if(!G||!G.g||G.sc!==ROOM.scene){vl963CriaGuarda(dt);return;}
+  const g=G.g;g.visible=!vl963Editando();if(!g.visible)return;G.bob+=dt;const t=performance.now()/1000;const pl=cavPos();const dx=pl.x-G.x,dz=pl.z-G.z,d=Math.hypot(dx,dz);
+  try{if(g.userData.anim)g.userData.anim(dt,{bob:G.bob},t,false);}catch(e){}
+  const alvo=d<14?Math.atan2(dx,dz):Math.PI/2;let da=alvo-g.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));g.rotation.y+=da*Math.min(1,dt*3);g.position.set(G.x,G.y+1.35,G.z);
+  if(d<.95&&d>1e-3&&!uiBlocked()){const nx=G.x+dx/d*.95,nz=G.z+dz/d*.95;if(MODE==='fp'){P.x=nx;P.z=nz;}else{CH.x=nx;CH.z=nz;}} /* não se atravessa */
+  if(d<9&&!G.falou&&!uiBlocked()){G.falou=true;const R=vl963Requisitos();
+    try{showToast(R.pronto?vl963T('🕯️ O Acumulador de Histórias ergue a lanterna: «Você voltou mais forte… e não veio sozinho. Chegue mais perto.»','🕯️ The Story Collector raises his lantern: “You came back stronger… and not alone. Come closer.”','🕯️ El Coleccionista de Historias alza su farol: «Volviste más fuerte… y no viniste solo. Acércate.»')
+      :vl963T('🕯️ O Acumulador de Histórias ergue a lanterna: «Veio buscar o que levei? Chegue mais perto… se tiver coragem.»','🕯️ The Story Collector raises his lantern: “Come for what I took? Step closer… if you dare.”','🕯️ El Coleccionista de Historias alza su farol: «¿Vienes por lo que me llevé? Acércate… si te atreves.»'),{ms:5500});}catch(e){}}}
+function vl963Foco(){const G=VL963.guard;if(!G||!G.g||!G.g.visible||!vl963NaSala()||(VL963.duelo&&VL963.duelo.ativo)||!vl963Disponivel()||vl963Editando())return null;const pl=cavPos();const d=Math.hypot(pl.x-G.x,pl.z-G.z);if(d>3.2)return null;
+  return {kind:'vl963',label:vl963T('Desafiar o Acumulador de Histórias','Challenge the Story Collector','Desafiar al Coleccionista de Historias'),obj:G.g,dist:d};}
+/* ---------- 4) o convite (janela de conversa do jogo, com o botão do duelo) ---------- */
+function vl963TiraBotoes(){try{document.querySelectorAll('.vl963Btn').forEach(b=>b.remove());}catch(e){}}
+function vl963Dialogo(nome,sala,texto,extra,botoes){try{npcClose();}catch(e){}try{const o=document.getElementById('oil428Give');if(o)o.remove();}catch(e){}vl963TiraBotoes();
+  NPC127.restoreLock=locked;unlock();npcStop();NPC127.open=true;NPC127.current={vl963:true,room:'minha',g:(VL963.guard&&VL963.guard.g)||null,name:nome};
+  npcName.textContent=nome;npcRoom.textContent=sala;npcWords.textContent=texto;npcExtra.textContent=extra||'';npcPanel.hidden=false;setFocus(null);
+  const done=document.getElementById('npcDone');let primeiro=null;
+  for(const b of (botoes||[])){const el=document.createElement('button');el.type='button';el.className='vl963Btn';el.textContent=b.txt;
+    el.style.cssText='padding:9px 18px;margin-left:auto;margin-right:10px;background:#5a2333;color:#ffe9c9;border:1px solid #d9b26a;border-radius:7px;font:600 14px system-ui,sans-serif;cursor:pointer';
+    el.onclick=(e)=>{try{e.stopPropagation();}catch(x){}try{b.fn();}catch(x){vl963Erro('botão',x);}};if(done&&done.parentElement)done.parentElement.insertBefore(el,done);if(!primeiro)primeiro=el;}
+  try{(primeiro||done).focus({preventScroll:true});}catch(e){}}
+function vl963Convite(){if(!vl963Disponivel()||!vl963NaSala())return;VL963.stats.convites++;const R=vl963Requisitos();
+  const fala=R.pronto?vl963T('«Então você cresceu… e trouxe companhia. Muito bem, leitor: desta vez é para valer. Se me derrubar, devolvo tudo o que levei — e o que guardo há séculos.»','“So you have grown… and brought company. Very well, reader: this time it counts. Bring me down and I will return everything I took — and all I have hoarded for centuries.”','«Así que has crecido… y traes compañía. Muy bien, lector: esta vez va en serio. Si me derribas, te devuelvo todo lo que me llevé — y lo que guardo desde hace siglos.»')
+    :vl963T('«Seguiu as minhas pegadas de tinta até aqui? Esta é a minha sala, leitor, e cada história aqui dentro é minha. Quer duelar? Venha. Mas fique sabendo: você ainda não está pronto — e sozinho nunca vai conseguir.»','“You followed my inky footprints all the way here? This is my room, reader, and every story in it is mine. You want a duel? Come, then. But know this: you are not ready yet — and alone, you never will be.”','«¿Seguiste mis huellas de tinta hasta aquí? Esta es mi sala, lector, y cada historia aquí dentro es mía. ¿Quieres un duelo? Ven. Pero que lo sepas: todavía no estás listo — y solo, nunca lo conseguirás.»');
+  vl963Dialogo(VL963_NOME.vilao(),VL963_NOME.sala(),fala,vl963LinhaReq(R),[{txt:vl963T('⚔ Duelar','⚔ Duel','⚔ Batirse'),fn:()=>{try{npcClose(true);}catch(e){}setTimeout(()=>{try{vl963Comeca();}catch(e){vl963Erro('começa',e);}},250);}}]);
+  vl963PreparaAliados();}
+/* ---------- 5) o duelo ---------- */
+const VL963_AL={rosa:{malha:'garota_rosa',alt:1.65,cad:1.25,dano:28,alcance:17,lado:1,atras:1.6},arqueiro:{malha:'arqueiro',alt:1.85,cad:1.1,dano:40,alcance:22,lado:-1,atras:2.6}};
+function vl963PreparaAliados(){for(const n of vl963Aliados()){if(VL963.malhas[n])continue;try{const m=a232Malha(VL963_AL[n].malha);if(m)VL963.malhas[n]=m;}catch(e){vl963Erro('malha '+n,e);}}}
+function vl963PoeAliados(D){vl963PreparaAliados();const R=ROOMS.minha;const pl=cavPos();
+  for(const n of vl963Aliados()){const A=VL963_AL[n];const m=VL963.malhas[n];if(!m)continue;VL963.malhas[n]=null;let at=null;try{at=ally428Spot(R,{x:pl.x+A.lado*1.3,z:pl.z});}catch(e){}at=at||{x:pl.x+A.lado*1.2,z:pl.z};
+    let k=null;try{k=ally428Actor('minha',m,at,A.alt,'friend',400,n);}catch(e){vl963Erro('aliado '+n,e);}if(!k)continue;k.id='963-'+n;k.vl963al=n;
+    try{k.g.traverse(o=>{o.userData.noCam=true;if(o.isMesh||o.isSprite){o.frustumCulled=false;o.raycast=()=>{};}});k.g.rotation.y=Math.atan2(D.k.x-k.x,D.k.z-k.z);}catch(e){}
+    D.aliados.push({n,A,k,rec:.9+Math.random()*.5,atordoado:0});}}
+function vl963Comeca(){if(!vl963Disponivel()||!vl963NaSala())return false;if(VL963.duelo&&VL963.duelo.ativo)return false;const G=VL963.guard;if(!G||!G.g)return false;
+  const g=G.g;g.visible=true;const k={id:963,room:'minha',tipo:'colecionador',g,hp:VL963.HP,max:VL963.HP,x:G.x,z:G.z,x0:G.x,z0:G.z,viva:true,rec:1.8,path:null,pi:0,tPath:0,bob:0,knock:{x:0,z:0},ferida:0,vel:2.1,sono:0.8,chefe201:true,vl963:true};
+  try{if(CAV.estado.mortas&&CAV.estado.mortas.minha)delete CAV.estado.mortas.minha[963];}catch(e){}
+  CAV.salas.minha={room:'minha',tipo:'colecionador',lista:[k],pts:[]};
+  const D=VL963.duelo={ativo:true,k,t:0,rajada:3.2,fila:[],onda:7.5,ondaT:0,sombra:3.5,recompoe:0,faisca:0,furia:false,prevRec:k.rec,aliados:[]};
+  try{cavBarra(k);if(g.userData.barra)g.userData.barra.sp.visible=true;}catch(e){}CAV.invul=Math.max(CAV.invul||0,1.2);try{cavHud();}catch(e){}
+  vl963PoeAliados(D);VL963.stats.duelos++;VL963.save.tentativas++;vl963Grava();
+  const nomes=D.aliados.map(a=>VL963_NOME[a.n]());
+  try{showToast(vl963T('🕯️ «Então venha!» O Acumulador de Histórias ergue a lanterna e as páginas giram à volta dele. ','🕯️ “Then come!” The Story Collector raises his lantern and pages whirl around him. ','🕯️ «¡Entonces ven!» El Coleccionista de Historias alza su farol y las páginas giran a su alrededor. ')
+    +(nomes.length?vl963T('Ao seu lado: '+nomes.join(' e ')+'.','At your side: '+nomes.join(' and ')+'.','A tu lado: '+nomes.join(' y ')+'.'):vl963T('Você está sozinho.','You are alone.','Estás solo.')),{big:true,ms:6000});}catch(e){}
+  try{window.__mus199&&window.__mus199.sfx('raio');}catch(e){}return true;}
+function vl963Anel(){const R=ROOMS.minha;let a=VL963.anel;if(a&&a.parent===R.scene)return a;const T=THREE;
+  a=new T.Mesh(new T.RingGeometry(3.45,3.8,48),new T.MeshBasicMaterial({color:0x8a3ad8,transparent:true,opacity:.6,side:T.DoubleSide,depthWrite:false}));
+  a.material.userData.papelKeep=true;a.userData.papelKeepGeo=true;a.userData.noCam=true;a.rotation.x=-Math.PI/2;a.frustumCulled=false;a.raycast=()=>{};a.visible=false;a.__fusaoMoveu=9;R.scene.add(a);VL963.anel=a;return a;}
+function vl963Orienta(g,dx,dy,dz){if(!VL963.v1){VL963.v1=new THREE.Vector3(0,1,0);VL963.v2=new THREE.Vector3();}VL963.v2.set(dx,dy,dz);if(VL963.v2.lengthSq()<1e-8)return;VL963.v2.normalize();g.quaternion.setFromUnitVectors(VL963.v1,VL963.v2);}
+function vl963Atira(a,k){const R=ROOMS.minha;let g=null;if(a.n==='rosa'){try{g=ally428Model('rose');}catch(e){g=null;}}if(!g)g=vl963Molde(true).clone(true);
+  const y0=a.k.g.position.y+a.A.alt*.68;g.position.set(a.k.x,y0,a.k.z);g.traverse(o=>{o.raycast=()=>{};o.userData.noCam=true;o.frustumCulled=false;o.__fusaoMoveu=9;});R.scene.add(g);
+  VL963.tiros.push({g,alvo:k,dano:a.A.dano,vida:3,vel:a.n==='arqueiro'?19:11,flecha:a.n==='arqueiro'});VL963.stats.tirosAliados++;a.k.g.rotation.y=Math.atan2(k.x-a.k.x,k.z-a.k.z);}
+function vl963Sombra(k,al){const R=ROOMS.minha;const T=THREE;const g=new T.Group();if(!VL963.geoSombra)VL963.geoSombra=new T.SphereGeometry(.17,10,8);const m=new T.Mesh(VL963.geoSombra,t160Brilho('963 sombra',0x4a2a7a,1.4));g.add(m);try{rkSprite(g,0x6a40b0,.9,.55,0,0,0);}catch(e){}
+  g.traverse(o=>{o.raycast=()=>{};o.userData.noCam=true;o.frustumCulled=false;});g.position.set(k.x,k.g.position.y+.5,k.z);R.scene.add(g);VL963.tiros.push({g,al,sombra:true,vida:3,vel:8});VL963.stats.sombrasAliados++;}
+function vl963Faiscas(x,y,z,c1,c2,n){try{const sc=ROOMS.minha.scene;for(let q=0;q<n;q++)cavFaisca(sc,x+(Math.random()-.5)*.8,y+(Math.random()-.5)*.8,z+(Math.random()-.5)*.8,q%2?c1:c2,.3+Math.random()*.3,.45);}catch(e){}}
+function vl963TirosTick(dt){for(let i=VL963.tiros.length-1;i>=0;i--){const s=VL963.tiros[i];s.vida-=dt;let fim=s.vida<=0;const p=s.g.position;
+    if(!fim){let tx,ty,tz;if(s.sombra){const a=s.al;if(!a||!a.k||!a.k.g.parent){fim=true;}else{tx=a.k.x;ty=a.k.g.position.y+a.A.alt*.6;tz=a.k.z;}}
+      else{const k=s.alvo;if(!k||!k.viva)fim=true;else{tx=k.x;ty=k.g.position.y+.45;tz=k.z;}}
+      if(!fim){const dx=tx-p.x,dy=ty-p.y,dz=tz-p.z,d=Math.hypot(dx,dy,dz)||1e-6;
+        if(d<.7){fim=true;if(s.sombra){s.al.atordoado=Math.max(s.al.atordoado,2.2);vl963Faiscas(p.x,p.y,p.z,0x4a2a7a,0xffb040,8);}
+          else{try{cavFerir(s.alvo,s.dano);VL963.stats.acertosAliados++;}catch(e){vl963Erro('acerto',e);}vl963Faiscas(p.x,p.y,p.z,s.flecha?0xffe0a0:0xff6fa8,0xffffff,6);}}
+        else{const st=Math.min(d,s.vel*dt);p.x+=dx/d*st;p.y+=dy/d*st;p.z+=dz/d*st;if(s.flecha)vl963Orienta(s.g,dx,dy,dz);else s.g.rotation.y+=dt*8;}}}
+    if(fim){try{s.g.parent&&s.g.parent.remove(s.g);}catch(e){}VL963.tiros.splice(i,1);}}}
+function vl963Recompoe(){const D=VL963.duelo;if(!D||D.recompoe>0)return;const k=D.k;D.recompoe=2.4;k.sono=2.4;k.knock.x=k.knock.z=0;D.fila.length=0;D.ondaT=0;if(VL963.anel)VL963.anel.visible=false;
+  VL963.stats.recomposicoes++;VL963.save.recomposicoes++;vl963Grava();try{for(const o of k.g.userData.olhos)o.material.emissiveIntensity=.4;}catch(e){}try{window.__mus199&&window.__mus199.sfx('escudo');}catch(e){}}
+function vl963FalaPorque(){const R=vl963Requisitos();let fala;
+  if(R.motivo==='tudo')fala=vl963T('🕯️ O Acumulador junta as páginas e se refaz: «Você ainda não está pronto… e sozinho não vai conseguir.»','🕯️ The Collector gathers his pages and pulls himself together: “You are not ready yet… and you will never do it alone.”','🕯️ El Coleccionista junta sus páginas y se rehace: «Todavía no estás listo… y solo no lo vas a lograr.»');
+  else if(R.motivo==='forca')fala=vl963T('🕯️ O Acumulador junta as páginas e se refaz: «Seus amigos são valentes, mas você ainda é fraco demais, leitor.»','🕯️ The Collector gathers his pages and pulls himself together: “Your friends are brave, but you are still too weak, reader.”','🕯️ El Coleccionista junta sus páginas y se rehace: «Tus amigos son valientes, pero tú todavía eres demasiado débil, lector.»');
+  else fala=vl963T('🕯️ O Acumulador junta as páginas e se refaz: «Forte, sim… mas sozinho, nunca. Ninguém me derruba sem ajuda.»','🕯️ The Collector gathers his pages and pulls himself together: “Strong, yes… but alone, never. No one brings me down without help.”','🕯️ El Coleccionista junta sus páginas y se rehace: «Fuerte, sí… pero solo, nunca. Nadie me derriba sin ayuda.»');
+  try{showToast(fala+' — '+vl963LinhaReq(R),{big:true,ms:11000});}catch(e){}try{logAdd(fala);}catch(e){}}
+function vl963DueloTick(dt){const D=VL963.duelo;if(!D||!D.ativo)return;
+  if(!(CUR==='room'&&ROOMS.minha&&ROOM===ROOMS.minha)){vl963Fim('saiu');return;}
+  try{if(PAC.on){vl963Fim('paz');return;}}catch(e){}
+  if(CAV.morto){vl963Fim('caiu');return;}
+  if(document.hidden||uiBlocked()||CH.sitting)return;vl963TirosTick(dt);
+  const k=D.k;if(!k.viva)return;D.t+=dt;const nA=D.aliados.length;const pl=cavPos();const dP=Math.hypot(pl.x-k.x,pl.z-k.z);
+  if(nA&&k.rec>D.prevRec+.5)k.rec+=.8*nA;D.prevRec=k.rec; /* atenção dividida: cada aliado alonga a recarga dele contra o leitor */
+  if(D.recompoe>0){D.recompoe-=dt;k.sono=Math.max(k.sono,.2);D.faisca-=dt;if(D.faisca<=0){D.faisca=.09;vl963Faiscas(k.x,k.g.position.y+.4,k.z,0x1a1030,0xffb040,3);}
+    if(D.recompoe<=0){k.hp=Math.round(k.max*VL963.CURA);k.sono=.001;try{cavBarra(k);}catch(e){}vl963FalaPorque();}}
+  else{
+    if(!D.furia&&k.hp<k.max*.5){D.furia=true;k.vel=2.6;try{showToast(vl963T('🕯️ «Chega de brincadeira!» — o Acumulador acelera.','🕯️ “Enough games!” — the Collector speeds up.','🕯️ «¡Basta de juegos!» — el Coleccionista acelera.'),{ms:3500});}catch(e){}}
+    D.rajada-=dt;if(D.rajada<=0){if(dP<CAV.alcance+1&&k.sono<=0){D.fila=[D.t,D.t+.18,D.t+.36];VL963.stats.rajadas++;}D.rajada=(D.furia?3.1:4.4)+1.3*nA;}
+    while(D.fila.length&&D.fila[0]<=D.t){D.fila.shift();try{cavArremessar(k);}catch(e){vl963Erro('rajada',e);D.fila.length=0;}}
+    if(D.ondaT>0){D.ondaT-=dt;const a=vl963Anel();let fy=0;try{fy=ROOMS.minha.floorY?ROOMS.minha.floorY(k.x,k.z):0;}catch(e){}a.visible=true;a.position.set(k.x,fy+.06,k.z);const f=1-Math.max(0,D.ondaT);a.scale.setScalar(.35+.65*f);a.material.opacity=.35+.4*Math.abs(Math.sin(D.t*14));
+      if(D.ondaT<=0){a.visible=false;VL963.stats.ondas++;if(Math.hypot(pl.x-k.x,pl.z-k.z)<3.8&&Math.abs((pl.fy||0)-fy)<1.6)cavDano(CAV.danoOsso);for(const al of D.aliados)if(Math.hypot(al.k.x-k.x,al.k.z-k.z)<3.8)al.atordoado=Math.max(al.atordoado,2.5);
+        for(let q=0;q<10;q++){const an=q/10*Math.PI*2;vl963Faiscas(k.x+Math.cos(an)*3.6,fy+.4,k.z+Math.sin(an)*3.6,0x8a3ad8,0x1a1030,1);}try{window.__mus199&&window.__mus199.sfx('vento');}catch(e){}}}
+    else{D.onda-=dt;if(D.onda<=0){if(dP<7&&k.sono<=0){D.ondaT=1.0;D.onda=(D.furia?7:9.5)+1.5*nA;}else D.onda=1.0;}}
+    if(nA){D.sombra-=dt;if(D.sombra<=0){D.sombra=3.4;const vivos=D.aliados.filter(a=>a.atordoado<=0);if(vivos.length&&k.sono<=0)vl963Sombra(k,vivos[Math.floor(Math.random()*vivos.length)]);}}}
+  const R=ROOMS.minha;const dir=(typeof CH!=='undefined'&&isFinite(CH.dir))?CH.dir:0;
+  for(const a of D.aliados){const ak=a.k;if(!ak||!ak.g.parent)continue;
+    if(a.atordoado>0){a.atordoado-=dt;try{ak.g.rotation.z=Math.sin(D.t*22)*.06;}catch(e){}continue;}ak.g.rotation.z=0;
+    const tx=pl.x-Math.sin(dir)*a.A.atras+Math.cos(dir)*a.A.lado*1.3,tz=pl.z-Math.cos(dir)*a.A.atras-Math.sin(dir)*a.A.lado*1.3;let moveu=0;try{moveu=ally428Move(ak,R,tx,tz,dt,1.1);}catch(e){}
+    const dK=Math.hypot(k.x-ak.x,k.z-ak.z);if(!moveu&&dK<30)ak.g.rotation.y=Math.atan2(k.x-ak.x,k.z-ak.z);
+    a.rec-=dt;if(a.rec<=0&&dK<a.A.alcance&&k.viva){a.rec=a.A.cad;vl963Atira(a,k);}}}
+function vl963Fim(motivo){const D=VL963.duelo;if(!D)return;D.ativo=false;VL963.duelo=null;
+  for(const a of D.aliados){try{a.k.g.parent&&a.k.g.parent.remove(a.k.g);}catch(e){}}
+  for(const s of VL963.tiros)try{s.g.parent&&s.g.parent.remove(s.g);}catch(e){}VL963.tiros.length=0;if(VL963.anel)VL963.anel.visible=false;
+  try{if(CAV.salas.minha){CAV.salas.minha.lista.length=0;delete CAV.salas.minha;}}catch(e){}
+  const k=D.k,G=VL963.guard;
+  if(motivo==='venceu'){VL963.guard=null;VL963.stats.vitorias++;return;}
+  if(G&&k&&k.g){const g=k.g;g.visible=true;try{if(g.userData.barra)g.userData.barra.sp.visible=false;}catch(e){}try{g.scale.setScalar(1);}catch(e){}g.position.set(G.x,G.y+1.35,G.z);try{for(const o of g.userData.olhos)o.material.emissiveIntensity=2.2;}catch(e){}G.falou=true;}
+  if(motivo==='caiu'){VL963.stats.quedas++;VL963.save.quedas++;vl963Grava();const R=vl963Requisitos();
+    setTimeout(()=>{try{showToast(R.pronto?vl963T('🕯️ «Quase, leitor… quase. Volte quando quiser.»','🕯️ “Close, reader… so close. Come back whenever you like.”','🕯️ «Casi, lector… casi. Vuelve cuando quieras.»'):vl963T('🕯️ «Eu avisei.» — ','🕯️ “I warned you.” — ','🕯️ «Te lo advertí.» — ')+vl963LinhaReq(R),{big:true,ms:9000,queue:true});}catch(e){}},1800);}}
+/* o que ele ainda guardava volta junto com a vitória (os itens do prólogo que faltassem) */
+function vl963Devolve(){try{const E=PRO.estado;if(!E||!E.roubados)return 0;const M={veste:'tr_constelacoes',ima:'ima',botas:'botas',dragao:'dragaobolso'};let n=0;
+    for(const q of ['veste','ima','botas','dragao']){if(proRoubado(q)){try{LOJA.itens[M[q]]=LOJA.itens[M[q]]||1;}catch(e){}try{proRecuperou(q,true);}catch(e){}n++;}}
+    if(n){try{lojaSave();applyGear();}catch(e){}VL963.stats.devolvidos+=n;}return n;}catch(e){vl963Erro('devolve',e);return 0;}}
+function vl963Venceu(n){const D=VL963.duelo;const al=D?D.aliados.map(a=>a.n):[];vl963Fim('venceu');
+  try{logAdd(vl963T('🏆 O Acumulador de Histórias caiu na Sala do Acumulador','🏆 The Story Collector fell in the Collector’s Room','🏆 El Coleccionista de Historias cayó en la Sala del Coleccionista'),true);}catch(e){}
+  let fala=n?vl963T('Ele devolve o que ainda guardava: '+n+(n>1?' itens do prólogo voltam':' item do prólogo volta')+' para você. ','He returns what he still kept: '+n+(n>1?' prologue items come':' prologue item comes')+' back to you. ','Devuelve lo que aún guardaba: '+n+(n>1?' objetos del prólogo vuelven':' objeto del prólogo vuelve')+' a ti. '):'';
+  if(al.includes('arqueiro'))fala+=vl963T('Bento: «Uma flecha por cada história que ele roubou.» ','Bento: “One arrow for every story he stole.” ','Bento: «Una flecha por cada historia que robó.» ');
+  if(al.includes('rosa'))fala+=vl963T('Rosa: «As rosas sempre voltam para quem cuida delas.»','Rosa: “Roses always come back to those who tend them.”','Rosa: «Las rosas siempre vuelven a quien las cuida.»');
+  if(fala)setTimeout(()=>{try{showToast('🏆 '+fala,{big:true,ms:9000,queue:true});}catch(e){}},2200);}
+/* ---------- 6) falas: Bento, os moradores, o Diário, os textos da revanche antiga ---------- */
+function vl963Andares(C){return [1,2,3,4].map(a=>{const A=C.andar[a]||[0,0];return vl963T(a+'.º andar ',' floor '+a+' ',' piso '+a+' ')+A[0]+'/'+A[1];}).join(' · ');}
+function vl963FalaBento(n,orig){const C=vl963Contagem();const S=C.sala[n.room]||null;const presente=orig&&/^\+50/.test(String(orig.extra||''));
+  if(vl963Recrutado('arqueiro'))return {text:vl963T('Já estou com você, leitor. Quando entrar na Sala do Acumulador e desafiar aquele ladrão de histórias — ele espera no Jardim de Inverno, junto da passagem para o jardim —, as minhas flechas vão à frente. Sozinho, ninguém o derruba; juntos, talvez.','I am with you now, reader. When you walk into the Collector’s Room and challenge that thief of stories — he waits in the Winter Garden, by the way out to the gardens — my arrows will fly first. No one brings him down alone; together, perhaps.','Ya estoy contigo, lector. Cuando entres en la Sala del Coleccionista y desafíes a ese ladrón de historias — espera en el Jardín de Invierno, junto al paso al jardín —, mis flechas irán por delante. Solo, nadie lo derriba; juntos, quizá.'),
+      extra:(presente?orig.text+' '+orig.extra+' · ':'')+vl963LinhaReq()};
+  if(C.faltam<=0&&!window.VISITA){VL963.save.recrutados.arqueiro=Date.now();vl963Grava();VL963.stats.recrutados++;vl963Hud();
+    try{showToast(vl963T('🏹 Bento, o arqueiro, agora é seu aliado: ele luta ao seu lado contra o Acumulador de Histórias, na Sala do Acumulador.','🏹 Bento the archer is now your ally: he will fight at your side against the Story Collector, in the Collector’s Room.','🏹 Bento, el arquero, ahora es tu aliado: luchará a tu lado contra el Coleccionista de Historias, en la Sala del Coleccionista.'),{big:true,ms:8000,queue:true});}catch(e){}
+    try{window.__mus199&&window.__mus199.sfx('conquista');}catch(e){}
+    return {text:vl963T('Sessenta flechas… todas! Você as achou uma a uma, pelos quatro andares. Aljava cheia, palavra de arqueiro: daqui em diante luto ao seu lado. O Acumulador de Histórias espera na Sala do Acumulador, no Jardim de Inverno — e lá iremos juntos. Ele é forte demais para um leitor sozinho, mas não para nós.','Sixty arrows… every one! You found them one by one, across four floors. My quiver is full, and an archer keeps his word: from now on I fight at your side. The Story Collector waits in the Collector’s Room, in the Winter Garden — and we will go there together. He is too strong for a lone reader, but not for us.','Sesenta flechas… ¡todas! Las encontraste una a una, por los cuatro pisos. Aljaba llena, palabra de arquero: de ahora en adelante lucho a tu lado. El Coleccionista de Historias espera en la Sala del Coleccionista, en el Jardín de Invierno — e iremos juntos. Es demasiado fuerte para un lector solo, pero no para nosotros.'),
+      extra:vl963T('🏹 Bento agora é seu aliado. ','🏹 Bento is now your ally. ','🏹 Bento ahora es tu aliado. ')+(presente?orig.text+' '+orig.extra+' · ':'')+vl963LinhaReq()};}
+  const aqui=S&&S[1]-S[0]>0?vl963T(' · nesta sala: '+(S[1]-S[0]),' · in this room: '+(S[1]-S[0]),' · en esta sala: '+(S[1]-S[0])):'';
+  let bolsa='';try{if(!presente&&typeof v258Estado==='function'&&!v258Dado()){const E=v258Estado();if(!E.pronto)bolsa=' · '+vl963T('Bolsa de 50 moedas: limpe as salas do Hall dos Gêneros ('+(E.L.length-E.falta.length)+' de '+E.L.length+').','Purse of 50 coins: clear the Hall of Genres rooms ('+(E.L.length-E.falta.length)+' of '+E.L.length+').','Bolsa de 50 monedas: despeja las salas del Vestíbulo de los Géneros ('+(E.L.length-E.falta.length)+' de '+E.L.length+').');}}catch(e){}
+  return {text:(presente?orig.text+' ':'')+vl963T('Sou Bento, arqueiro da guarda da Vila. Na noite em que o Acumulador de Histórias passou por aqui, rasgou a minha aljava e espalhou as minhas flechas pelo castelo — estão todas nos quatro primeiros andares, do Hall dos Gêneros ao Observatório; do quinto para cima, nenhuma. Traga-me as '+C.total+' e eu me junto a você. E escute: aquele ladrão não cai diante de um leitor sozinho.','I am Bento, archer of the Village guard. The night the Story Collector came through here, he tore my quiver and scattered my arrows across the castle — they are all on the first four floors, from the Hall of Genres up to the Observatory; none above the fifth. Bring me all '+C.total+' and I will join you. And listen: that thief does not fall to a reader who stands alone.','Soy Bento, arquero de la guardia de la Villa. La noche en que el Coleccionista de Historias pasó por aquí, rasgó mi aljaba y esparció mis flechas por el castillo — están todas en los cuatro primeros pisos, del Vestíbulo de los Géneros al Observatorio; del quinto para arriba, ninguna. Tráeme las '+C.total+' y me uno a ti. Y escucha: ese ladrón no cae ante un lector solo.'),
+    extra:(presente?orig.extra+' · ':'')+vl963T('Flechas: '+C.pegas+' de '+C.total+' (faltam '+C.faltam+') — ','Arrows: '+C.pegas+' of '+C.total+' ('+C.faltam+' to go) — ','Flechas: '+C.pegas+' de '+C.total+' (faltan '+C.faltam+') — ')+vl963Andares(C)+aqui+bolsa};}
+function vl963Dica(n,r){try{if(vl963Recrutado('arqueiro'))return r;const C=vl963Contagem();const S=C.sala[n.room];if(!S||S[0]>=S[1])return r;const f=S[1]-S[0];
+    const d=vl963T('🏹 Vi '+(f>1?f+' flechas':'uma flecha')+' do arqueiro Bento perdida'+(f>1?'s':'')+' por esta sala — ele as procura no pátio da Vila, na Histórica.','🏹 I saw '+(f>1?f+' of Bento the archer’s arrows':'one of Bento the archer’s arrows')+' lying around this room — he is looking for them in the Village courtyard, in Historical.','🏹 Vi '+(f>1?f+' flechas':'una flecha')+' del arquero Bento perdida'+(f>1?'s':'')+' por esta sala — él las busca en el patio de la Villa, en Histórica.');
+    return {text:r.text,extra:(r.extra?r.extra+' ':'')+d};}catch(e){return r;}}
+function vl963Diario(){if(typeof diaryNow==='undefined'||!diaryNow)return;const rows=[];
+  if(!vl963Recrutado('arqueiro')){const C=vl963Contagem();rows.push(['🏹 '+vl963T('Flechas do arqueiro','Archer’s arrows','Flechas del arquero'),'<b>'+C.pegas+' '+vl963T('de','of','de')+' '+C.total+'</b> · '+vl963Andares(C)+' · '+(C.faltam?vl963T('três por sala nos andares 1 a 4; com todas, fale com Bento no pátio da Vila (Histórica) e ele luta ao seu lado','three per room on floors 1 to 4; with all of them, talk to Bento in the Village courtyard (Historical) and he will fight at your side','tres por sala en los pisos 1 a 4; con todas, habla con Bento en el patio de la Villa (Histórica) y luchará a tu lado'):vl963T('todas! Leve-as a Bento, no pátio da Vila (Histórica)','all of them! Bring them to Bento in the Village courtyard (Historical)','¡todas! Llévaselas a Bento, en el patio de la Villa (Histórica)'))]);}
+  if(vl963Disponivel()){rows.push(['🕯️ '+VL963_NOME.vilao(),vl963T('espera por você na Sala do Acumulador, no Jardim de Inverno (a passagem para o jardim) · ','awaits you in the Collector’s Room, in the Winter Garden (the way out to the gardens) · ','te espera en la Sala del Coleccionista, en el Jardín de Invierno (el paso al jardín) · ')+vl963LinhaReq()]);}
+  if(rows.length)diaryNow.insertAdjacentHTML('beforeend',rows.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join(''));}
+const VL963_RX_FANT=/Fantasia|Fantasy|Fantasía/;
+function vl963Missoes(){const ov=document.getElementById('missOv');if(!ov)return;ov.querySelectorAll('p.small').forEach(p=>{const s=p.textContent||'';if(VL963_RX_FANT.test(s)&&/Acumulador|Collector|Coleccionista/.test(s))
+  p.textContent=vl963T('✦ O Acumulador espera por você na Sala do Acumulador, no Jardim de Inverno — forte demais para enfrentar sozinho: suba de nível, vença mestres e traga aliados.','✦ The Collector awaits you in the Collector’s Room, in the Winter Garden — too strong to face alone: level up, defeat masters and bring allies.','✦ El Coleccionista te espera en la Sala del Coleccionista, en el Jardín de Invierno — demasiado fuerte para enfrentarlo solo: sube de nivel, vence maestros y trae aliados.');});}
+/* ---------- 7) instalar ---------- */
+if(VL963.on){try{
+  vl963Le();
+  { const o=proSpawnRevanche;proSpawnRevanche=function(){if(VL963.on)return;return o.apply(this,arguments);}; }
+  { const o=cavRoom;cavRoom=function(){const D=VL963.duelo;if(D&&D.ativo&&CUR==='room'&&ROOMS.minha&&ROOM===ROOMS.minha)return 'minha';return o.apply(this,arguments);}; }
+  { const o=cavFerir;cavFerir=function(k,n){if(k&&k.vl963){const D=VL963.duelo;if(!D||!D.ativo||D.k!==k||!k.viva)return;if(D.recompoe>0){vl963Faiscas(k.x,k.g.position.y+.4,k.z,0x1a1030,0xffb040,2);return;}
+        if(!vl963Pronto()&&Number.isFinite(n)&&k.hp-n<=k.max*VL963.FIO){k.hp=Math.max(1,Math.round(k.max*VL963.FIO));k.ferida=.25;try{cavBarra(k);}catch(e){}vl963Recompoe();return;}}
+      return o.apply(this,arguments);};if(window.__cav)window.__cav.ferir=cavFerir; }
+  { const o=cavMatar;cavMatar=function(k){if(k&&k.vl963){const D=VL963.duelo;if(!D||D.k!==k||!k.viva)return;
+        if(!vl963Pronto()){k.hp=Math.max(1,Math.round(k.max*VL963.FIO));try{cavBarra(k);}catch(e){}vl963Recompoe();return;}
+        const n=vl963Devolve();k.rival530=true;let r;try{r=o.apply(this,arguments);}finally{delete k.rival530;}try{vl963Venceu(n);}catch(e){vl963Erro('vitória',e);}return r;}
+      return o.apply(this,arguments);};if(window.__cav)window.__cav.matar=cavMatar; }
+  { const o=cavDano;cavDano=function(n){const D=VL963.duelo;if(!D||!D.ativo||VL963.dentroDano||!(CUR==='room'&&ROOM===ROOMS.minha))return o.apply(this,arguments);
+      const h0=CAV.hp;const r=o.apply(this,arguments);if(CAV.hp<h0&&!CAV.morto){VL963.dentroDano=true;const inv=CAV.invul;try{CAV.invul=0;o.apply(this,arguments);}catch(e){}finally{VL963.dentroDano=false;if(!CAV.morto)CAV.invul=Math.max(CAV.invul||0,inv||0);}}return r;};if(window.__cav)window.__cav.dano=cavDano; }
+  { const o=caveirasTick;caveirasTick=function(dt){const r=o.apply(this,arguments);try{vl963DueloTick(Math.min(.1,dt||.016));}catch(e){if(!VL963.avisouDuelo){VL963.avisouDuelo=1;vl963Erro('duelo',e);}}return r;}; }
+  { const o=tick;tick=function(dt){const r=o.apply(this,arguments);try{const d=Math.min(.1,dt||.016);VL963.t+=d;if(!window.VISITA){vl963FlechasTick(d);vl963GuardaTick(d);}VL963.seg+=d;if(VL963.seg>1){VL963.seg=0;vl963RosaConfere();vl963Hud();}}catch(e){if(!VL963.avisouTick){VL963.avisouTick=1;vl963Erro('tique',e);}}return r;}; }
+  { const o=updateFocus;updateFocus=function(){o.apply(this,arguments);try{if(uiBlocked())return;const tg=vl963Foco();if(tg)setFocus(tg);}catch(e){}}; }
+  { const o=act;act=function(tg){if(tg&&tg.kind==='vl963'){vl963Convite();return;}return o.apply(this,arguments);}; }
+  { const o=actFP;actFP=function(tg){if(tg&&tg.kind==='vl963'){vl963Convite();return;}return o.apply(this,arguments);}; }
+  { const o=npcClose;npcClose=function(){vl963TiraBotoes();return o.apply(this,arguments);}; }
+  { const o=npcLines;npcLines=function(n){let r=o.apply(this,arguments);try{if(n&&n.g&&n.g.userData&&n.g.userData.arqueiro258)return vl963FalaBento(n,r);if(n&&n.room)r=vl963Dica(n,r);}catch(e){vl963Erro('falas',e);}return r;}; }
+  { const o=renderDiary;renderDiary=function(){const r=o.apply(this,arguments);try{vl963Diario();}catch(e){vl963Erro('diário',e);}return r;}; }
+  { const o=missRender;missRender=function(){const r=o.apply(this,arguments);try{vl963Missoes();}catch(e){}return r;}; }
+  { const o=v198Abre;v198Abre=function(ov){try{if(ov&&ov.id==='proOv'){const ps=ov.querySelectorAll('.v198Corpo p.small');const p=ps[ps.length-1];if(p&&VL963_RX_FANT.test(p.textContent||''))
+        p.textContent=vl963T('Depois ele se recolhe à Sala do Acumulador (a chave está no segundo andar) e espera, no Jardim de Inverno, por quem quiser duelar — mas só cai diante de um leitor mais forte, e com aliados.','Then he withdraws to the Collector’s Room (the key is on the second floor) and waits in the Winter Garden for anyone who dares a duel — but he only falls to a stronger reader, with allies.','Después se retira a la Sala del Coleccionista (la llave está en el segundo piso) y espera, en el Jardín de Invierno, a quien quiera batirse — pero solo cae ante un lector más fuerte, y con aliados.');}}catch(e){}return o.apply(this,arguments);}; }
+  { const o=proRecuperou;proRecuperou=function(){const st=showToast;let trocou=false;try{showToast=function(m,op){try{if(typeof m==='string')m=m.replace(/ — ele voltou para a revanche na sala de Fantasia!/,vl963T(' — e o Acumulador espera por você na Sala do Acumulador!',' — and the Story Collector awaits you in the Collector’s Room!',' — ¡y el Coleccionista te espera en la Sala del Coleccionista!')).replace(/ — ¡volvió para la revancha en la sala de Fantasía!/,' — ¡y el Coleccionista te espera en la Sala del Coleccionista!');}catch(e){}return st.call(this,m,op);};trocou=true;return o.apply(this,arguments);}finally{if(trocou)showToast=st;}}; }
+}catch(e){vl963Erro('instalar',e);}}
+window.__vilao963={get estado(){const D=VL963.duelo,G=VL963.guard;return {on:VL963.on,disponivel:vl963Disponivel(),save:VL963.save,requisitos:VL963.save?vl963Requisitos():null,flechas:VL963.save?vl963Contagem():null,
+    guarda:G?{x:+G.x.toFixed(2),z:+G.z.toFixed(2),estufa:G.estufa,visivel:!!(G.g&&G.g.visible)}:null,
+    duelo:D?{ativo:D.ativo,hp:D.k.hp,max:D.k.max,viva:D.k.viva,recompoe:+D.recompoe.toFixed(2),furia:D.furia,aliados:D.aliados.map(a=>a.n),t:+D.t.toFixed(1)}:null};},
+  stats:VL963.stats,erros:VL963.erros,REQ:VL963.REQ,requisitos:()=>vl963Requisitos(),contagem:()=>vl963Contagem(),salas:()=>vl963Salas(),
+  itens:(k)=>{const I=VL963.itens[k||vl963SalaAtual()];return I?I.lista.map(it=>({id:it.id,x:+it.x.toFixed(2),z:+it.z.toFixed(2),y:+it.y.toFixed(2),visivel:it.g.visible})):null;},
+  convite:()=>vl963Convite(),info(){return JSON.stringify({estado:this.estado,stats:VL963.stats,erros:VL963.erros});}};
+if(VL963.on&&typeof WEBMASTER!=='undefined'&&WEBMASTER){Object.assign(window.__vilao963,{
+  forcaFlechas(n){const ids=[];for(const s of vl963Salas())for(let i=0;i<VL963.POR_SALA;i++)ids.push(s.k+':'+i);const m=(n===undefined||n===null)?ids.length:Math.max(0,Math.min(ids.length,n|0));
+    VL963.save.flechas={};for(let i=0;i<m;i++)VL963.save.flechas[ids[i]]=Date.now();for(const k in VL963.itens)for(const it of VL963.itens[k].lista)it.g.visible=!VL963.save.flechas[it.id];vl963Grava();vl963Hud();return vl963Contagem();},
+  forcaAliado(nome,on){if(!VL963_AL[nome])return 'nomes: rosa, arqueiro';const v=(on===undefined||on);VL963.save.recrutados[nome]=v?Date.now():0;VL963.forca.bloq[nome]=!v;vl963Grava();vl963Hud();return vl963Aliados();},
+  forcaNivel(n){VL963.forca.nivel=(n===null||n===undefined)?null:+n;return vl963Requisitos();},
+  forcaMestres(n){VL963.forca.mestres=(n===null||n===undefined)?null:+n;return vl963Requisitos();},
+  duelo(){return vl963Comeca();},
+  zera(){VL963.save={v:1,flechas:{},pos:{},recrutados:{},tentativas:0,quedas:0,recomposicoes:0};vl963Grava();for(const k in VL963.itens)for(const it of VL963.itens[k].lista)it.g.visible=true;return 'zerado';}});}
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
