@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v965</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v966</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -153303,6 +153303,392 @@ window.__margem965={estado:MG965,stats:MG965.stats,erros:MG965.erros,log:MG965.l
   zonas(){const S=MG965.S;return S?mg965Ctx(S,{obst:[]}).zonas.map(q=>q.map(v=>+(+v).toFixed(2))):null;},
   fora(x,z){const S=MG965.S;if(!S)return null;const q=mg965Clamp(S.R,x,z,0);return +Math.hypot(x-q[0],z-q[1]).toFixed(3);}};
 }catch(e){try{console.error('v965',e);}catch(x){}}})();
+
+/* ===================== v966 · OS COMPANHEIROS ATACAM À VISTA (UM GOLPE PEQUENO E LENTO POR BICHO) E AS DUPLAS DE BICHOS SELVAGENS (bloco `PE966`) =====================
+   Pedido do Luiz (01/12, 11:07): «os companios não soltam ataques?» → proposta «um ataque pequeno e de recarga longa para cada tipo de bicho,
+   como uma bicada, uma mordida ou um arranhão» → «isso, para todos». E: «E espalhe pares desses bichos, para que os meus companions lutem com
+   eles» (11:08: os selvagens brigam SÓ com o companheiro; só nas salas com natureza; duplas do mesmo bicho, modelos da galeria tingidos de
+   leve; algumas moedas ao vencer; voltam com o tempo, sem farm; barra de vida pequena; poucas duplas, montadas sob demanda).
+   COMO ERA (conferido no código da v965): 22 dos 53 companheiros JÁ atacavam com animação e efeito — v191 gato/cachorro/sapo (bote 7/9/6 a
+   cada 3,2/2,8/3,6 s), coruja/livro/mariposa/vaga-lume (tiro 7/6/5/5 a cada 3,5/3/4/4 s); v196 raposa/capivara/coelho (bote 8/9/6 a cada
+   2,9/3,4/2,6 s), beija-flor/periquito/dragão de bolso (tiro 5, +3 de brasa no dragão, a cada 3,5 s); os oito dragões da v201/v636 (sopro 7–9 a
+   cada 3,4–4,5 s; forja e musgo também mordem, 10–12 a cada 3,2 s) e o dragão dos rubis (`ruby422BabyTick`). A fada só curava. Os 30 da galeria
+   da v400 (`comp400Tick`) davam um golpe INVISÍVEL — 5 de dano a cada 3,8 s quando o inimigo estava a menos de 3,1 m do leitor, sem bote, sem
+   efeito e sem som: é por isso que o Luiz não os via lutar. Nenhum bicho selvagem andava pelas salas.
+   AGORA:
+   1) ATAQUE À VISTA: cada companheiro da galeria (os 30 `comp400_*`, de chão e voadores) e a fada ganham UM golpe pequeno e de recarga longa,
+      com a cara do bicho (tabela `PE966_TIPOS`: mordida, arranhão, bicada, coice/cabeçada, ferroada/espetada, faísca/sopro pequeno, linguada e
+      um empurrão para quem não casar): dano 6–9, recarga 6–8,5 s, alcance 4,5 m a partir do bicho de chão e 5,5 m do voador (os inimigos param a 3,4 m do
+      LEITOR, o bicho de chão anda ~1 m atrás dele e o voador a 2,1 m: com 3,5 m o golpe quase não saía), só contra inimigo ACORDADO da sala do
+      leitor, com linha de visão. O de chão dá um bote curto até o inimigo e volta; o voador mergulha e volta; faíscas e sopros saem do bicho
+      e voam até o alvo. Efeito pequeno (risco + brilhos), o som do bicho (os sintetizados da v191/v196) e uma onomatopeia que sobe e some.
+      O golpe invisível da v400 sai (o ataque novo o substitui). Quem já atacava à vista (os 22 acima) continua com o dele e não ganha um
+      segundo — como o dragão dos rubis. Não ataca com Sem Inimigos, morto, com interface aberta, sentado/lendo, fora de combate nem no
+      7.º andar sem companheiro (`companion422Allowed`). Chefes, mestres e o Acumulador levam o dano normal pelo `cavFerir` (os requisitos da
+      v963 continuam a valer: ele não cai sem nível, mestres e aliado).
+   2) DUPLAS SELVAGENS: nas salas com natureza — Fantasia, Aventura (ilhas), Poesia (jardim), Autoajuda (jardim e lago), Solarpunk (estufa-
+      jardim), o prado externo da Minha Sala/Sala do Acumulador (v581) e os Campos dos Rivais (a relva além do pórtico) — 1 ou 2 duplas por sala
+      (2 nas salas da lista, 1 nas que só têm o campo), cada uma com DOIS bichos iguais da galeria (`comp400Build`), cores multiplicadas por um
+      bege (cópias dos materiais, como a cabra da v906; o companheiro e o cache não mudam). Pontos: andáveis, na mesma parte da malha que a
+      entrada, a 8 m ou mais dela, a 2,5 m do caminho entrada→centro, a 4,5 m dos ninhos dos inimigos, fora das arenas de duelo da v539 e do
+      terraço da v581, sem móvel/obstáculo a menos de 1 m (`vl963Pontos`/`fl541`); cada bicho no que combina — voadores no ar perto de árvores,
+      bichos d'água junto da água, os outros perto do mato. Passeiam devagar em volta do ponto (os voadores dão voltas no ar).
+      BRIGA: com companheiro equipado e o leitor a até 8 m de um deles (com vista), sem inimigo acordado a 7 m do leitor, o companheiro de chão
+      vai até eles (`alvo191`, a rota da v191, que contorna os obstáculos) e briga com o golpe do item 1; os voadores mergulham quando estão a 4,5 m. Os dois revidam no
+      companheiro com o golpe do tipo deles (atrasa a recarga dele 0,35 s), ignoram o leitor e nunca o ferem. Vida 18 cada (barra pequena
+      sobre eles na briga): sozinho o companheiro vence a dupla em ~35–55 s (medido no jogo: ~40 s com o lince). O leitor pode ajudar: sem inimigo
+      da sala na mira, o ataque do leitor sai como feixe de vento no selvagem mais perto (6; também onde não há inimigos, como a Minha Sala);
+      um feixe ou uma bola de fogo (10) atirados num inimigo acertam o selvagem que estiver no caminho, e os poderes de área (tinta, raio,
+      tempestade: 8, a até 7 m) também, quando o jogo deixa usá-los (ele os recusa em sala sem inimigos vivos). Os selvagens NÃO entram em `CAV.salas[...].lista` (não contam para «sala limpa» nem
+      para conquistas de inimigos). Vencer a dupla dá 8 MOEDAS (aviso curto); a dupla vencida só volta no dia seguinte (`cavDia`, guardado em
+      `mundo.selvagens966.v1`). Briga largada (leitor a mais de 13 m do ponto da dupla ou a mais de 10 m dos dois): 12 s depois a dupla volta inteira, sem moedas. Sem
+      golpe por 14 s o companheiro troca de alvo; sem golpe por 40 s a briga é largada (a dupla descansa 20 s) — nada de briga sem fim. Sem companheiro, no
+      7.º andar, com Sem Inimigos ou morto, só passeiam. Modelos montados em fatias (`fat8Go`), só na sala onde o leitor está.
+   Chaves: `?pets966=0` (tudo como era: golpe invisível da v400, nada de selvagens), `?selvagens966=0` (só os selvagens saem).
+   Gancho `window.__pets966`: `estado()`, `stats`, `erros`, `tabela()` (cada companheiro → golpe, dano, recarga, alcance, modo), `tipos`, `tipo(id)`,
+   `desliga()`, `liga()`, `selvagens.grupos()`, `selvagens.luta()`;
+   com Webmaster: `selvagens.zera()` (traz as vencidas de volta), `selvagens.aqui(i)` (põe o leitor a 4 m da dupla i). */
+const PE966_Q=(function(){try{return location.search+location.hash;}catch(e){return '';}})();
+const PE966={on:!/[?&#]pets966=0/i.test(PE966_Q),selvOn:!/[?&#]pets966=0/i.test(PE966_Q)&&!/[?&#]selvagens966=0/i.test(PE966_Q),
+  erros:[],slots:{},tiros:[],onos:[],bolas:[],recLeitor:0,tintas:new Map(),onoTex:new Map(),
+  VIDA:18,MOEDAS:8,ATRASO:.35,LEITOR:{feixe:6,fogo:10,poder:8},RAIO_LUTA:8,LARGA:13,LARGA_VIVOS:10,VOLTA:12,VOA_MAIS:1,BOTE_SELV:3.5,TROCA_FOCO:14,IMPASSE:40,
+  selv:{salas:{},luta:null,semLuta:0,tAval:0,tDia:0},save:null,
+  stats:{golpesCav:0,golpesSelv:0,revides:0,tiros:0,botes:0,mergulhos:0,porTipo:{},leitorSelv:0,vitorias:0,moedas:0,
+    salasMontadas:0,bichosMontados:0,msMontagem:0,msPontos:0,lutas:0,largadas:0,impasses:0,trocasFoco:0,atravessou:0}};
+function pe966Erro(onde,e){try{if(PE966.erros.length<40)PE966.erros.push(onde+': '+String(e&&e.message||e));console.warn('v966',onde,e);}catch(x){}}
+function pe966T(pt,en){try{return text428(pt,en);}catch(e){return pt;}}
+/* ---------- a tabela: tipo de golpe → números ---------- */
+const PE966_TIPOS={
+  mordida:{pt:'mordida',en:'bite',dano:8,cd:7.5,alc:4.5,ono:['NHAC!','CHOMP!'],som:[196,'gane'],cor:0xfff2c8},
+  arranhao:{pt:'arranhão',en:'scratch',dano:7,cd:6.5,alc:4.5,ono:['RASC!','SCRATCH!'],som:[191,'sibilo'],cor:0xffffff},
+  bicada:{pt:'bicada',en:'peck',dano:6,cd:6,alc:4.5,ono:['TOC!','PECK!'],som:[196,'piu'],cor:0xfff0a0},
+  coice:{pt:'coice ou cabeçada',en:'kick or headbutt',dano:9,cd:8.5,alc:4.5,ono:['TUM!','THUD!'],som:[196,'pata'],cor:0xe8c090},
+  ferroada:{pt:'ferroada ou espetada',en:'sting or prick',dano:6,cd:6.5,alc:4.5,ono:['ZÁS!','ZAP!'],som:[196,'zumbido'],cor:0xffe060},
+  faisca:{pt:'faísca ou sopro pequeno',en:'spark or small breath',dano:7,cd:8,alc:4.5,ono:['FSST!','FWOOSH!'],som:[191,'brilho'],cor:0xffc070,tiro:true},
+  lingua:{pt:'linguada',en:'tongue lash',dano:6,cd:6.5,alc:4.5,ono:['SLURP!','SLURP!'],som:[191,'croac'],cor:0xff9ab0},
+  padrao:{pt:'empurrão',en:'shove',dano:7,cd:7,alc:4.5,ono:['PAF!','BONK!'],som:[196,'pata'],cor:0xffe0a0}};
+/* cada bicho → tipo (as chaves sem prefixo valem para comp400_<chave>) */
+const PE966_BICHO={ourico:'ferroada',tartaruga:'coice',lontra:'mordida',panda_vermelho:'mordida',feneco:'mordida',guaxinim:'arranhao',tatu:'coice',
+  texugo:'mordida',gamba:'mordida',furao:'mordida',cervo:'coice',alpaca:'coice',javali:'coice',cabra:'coice',salamandra:'faisca',axolote:'mordida',
+  pangolim:'arranhao',lince:'arranhao',porco_espinho:'ferroada',tamandua:'arranhao',
+  tucano:'bicada',martim:'bicada',cacatua:'bicada',andorinha:'bicada',morcego:'mordida',abelha:'ferroada',libelula:'ferroada',fenix:'faisca',arraia:'faisca',grifo:'bicada',
+  gato:'arranhao',cachorro:'mordida',sapo:'lingua',coruja:'bicada',livro:'faisca',mariposa:'faisca',vagalume:'faisca',fada:'faisca',
+  coelho:'coice',raposa:'mordida',capivara:'coice',beijaflor:'bicada',periquito:'bicada',dragaobolso:'faisca',dragon422:'faisca'};
+function pe966TipoDe(id,slot){id=String(id||'');const b=id.replace(/^comp400_/,'');if(PE966_BICHO[b])return PE966_BICHO[b];if(/^drg_/.test(id))return 'faisca';return slot==='bicho'?'padrao':'bicada';}
+function pe966Tabela(){const out=[];const ver=new Set();const add=(id,slot,nome)=>{if(ver.has(id))return;ver.add(id);const k=pe966TipoDe(id,slot),K=PE966_TIPOS[k];out.push({id,slot,nome,tipo:k,golpe:pe966T(K.pt,K.en),dano:K.dano,recarga:K.cd,alcance:K.alc+(slot==='bicho'?0:PE966.VOA_MAIS),modo:K.tiro?'tiro':(slot==='bicho'?'bote':'mergulho'),contraInimigos:pe966UsaCav(id)?'PE966':'o golpe antigo do bicho'});};
+  try{for(const it of LOJA_ITENS)if(it.slot==='pet'||it.slot==='bicho')add(it.id,it.slot,it.nome);}catch(e){}return out;}
+/* o golpe novo vale contra os inimigos da sala só para quem não tinha um à vista */
+function pe966UsaCav(id){id=String(id||'');return /^comp400_/.test(id)||id==='fada';}
+/* ---------- quem está equipado ---------- */
+function pe966Id(g){const u=g&&g.userData;if(!u)return '';if(u.comp400&&u.comp400.s)return u.comp400.s.id;if(u.ruby422||u.rubi530)return 'dragon422';if(u.drg201&&u.drg201.id)return u.drg201.id;return u.bicho||u.pet||'';}
+function pe966Pode(g){if(!g||!g.parent||g.visible===false)return false;try{if(typeof companion422Allowed==='function'&&!companion422Allowed(g))return false;}catch(e){}return true;}
+function pe966Lista(){const L=[];try{if(pe966Pode(GEAR.bicho))L.push(['bicho',GEAR.bicho]);if(pe966Pode(GEAR.pet))L.push(['pet',GEAR.pet]);const r=GEAR.rubi530;if(r&&r!==GEAR.pet&&pe966Pode(r))L.push(['rubi',r]);}catch(e){}return L;}
+function pe966Slot(nome,g){let S=PE966.slots[nome];if(!S||S.g!==g){const id=pe966Id(g);const tipo=pe966TipoDe(id,nome==='bicho'?'bicho':'pet');S=PE966.slots[nome]={nome,g,id,tipo,K:PE966_TIPOS[tipo],cd:2,acao:null,aplic:null,alvo:[0,0],alvoUsado:false,cav:pe966UsaCav(id),chao:nome==='bicho',rubi:id==='dragon422'};}return S;}
+const _pe966A=new THREE.Vector3(),_pe966B=new THREE.Vector3(),_pe966C=new THREE.Vector3();
+function pe966Mundo(g,v){g.getWorldPosition(v);return v;}
+function pe966Pausa(){try{return !!(document.hidden||uiBlocked());}catch(e){return false;}}
+function pe966Livre(){try{return !PAC.on&&!CAV.morto;}catch(e){return false;}}
+function pe966Hostil(k){return !!(k&&k.viva&&!(k.sono>0)&&k.ally428!=='friend'&&!k.amigo&&!k.aliado&&!k.pe966);}
+function pe966Visao(x,z,tx,tz){try{return typeof ruby422Sight!=='function'||ruby422Sight(x,z,tx,tz);}catch(e){return true;}}
+function pe966Chao(x,z){try{const y=floorAt(x,z);return isFinite(y)?y:0;}catch(e){return 0;}}
+/* inimigo acordado mais perto de (x,z), até r, com vista */
+function pe966Inimigo(x,z,r){try{const sala=cavRoom();const S=sala&&CAV.salas[sala];if(!S||!S.lista)return null;let best=null,bd=r;for(const k of S.lista){if(!pe966Hostil(k))continue;const d=Math.hypot(k.x-x,k.z-z);if(d<bd&&pe966Visao(x,z,k.x,k.z)){bd=d;best=k;}}return best;}catch(e){return null;}}
+function pe966AlvoPos(a,v,voa){if(a.tipo==='cav'){const k=a.k;const y=(k.g&&k.g.position)?k.g.position.y:pe966Chao(k.x,k.z);v.set(k.x,voa?y+.7:y,k.z);}else{const w=a.w;v.set(w.x,w.y+(voa?(w.voa?0:.35):(w.voa?-.6:0)),w.z);if(!voa&&w.voa)v.y=Math.max(pe966Chao(w.x,w.z),v.y);}return v;}
+function pe966AlvoVivo(a){return a.tipo==='cav'?!!(a.k&&a.k.viva):!!(a.w&&a.w.vivo&&a.w.grupo===(PE966.selv.luta&&PE966.selv.luta.grupo));}
+/* ---------- efeitos: som, risco, brilhos, onomatopeia ---------- */
+function pe966Som(K){try{if(K.som[0]===191)c191Som(K.som[1]);else c196Som(K.som[1]);}catch(e){}}
+function pe966Fx(x,y,z,cor){try{if(typeof C191!=='undefined'&&C191.desligado)return;c191Fx('risco',x,y,z,{cor,vy:0,esc:.45,vida:.35});for(let i=0;i<4;i++)c191Fx('brilho',x,y,z,{cor:0xffe0a0,esc:.14,vy:.4,vida:.4});}catch(e){}}
+function pe966OnoTex(txt,cor){const ch=txt+'|'+cor;let tx=PE966.onoTex.get(ch);if(tx)return tx;const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');
+  x.font='bold 64px Impact,"Arial Black",sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=12;x.strokeStyle='#2a1a10';x.strokeText(txt,128,66);
+  x.fillStyle='#'+cor.toString(16).padStart(6,'0');x.fillText(txt,128,66);tx=new THREE.CanvasTexture(c);try{if(THREE.SRGBColorSpace)tx.colorSpace=THREE.SRGBColorSpace;}catch(e){}PE966.onoTex.set(ch,tx);return tx;}
+function pe966Ono(K,x,y,z,peq){try{if(!ACTIVE)return;const txt=pe966T(K.ono[0],K.ono[1]);const m=new THREE.SpriteMaterial({map:pe966OnoTex(txt,K.cor),transparent:true,depthWrite:false,toneMapped:false});m.userData.papelKeep=true;
+    const s=new THREE.Sprite(m);s.position.set(x,y,z);const e=peq?.32:.46;s.scale.set(e,e/2,1);s.renderOrder=12;s.raycast=()=>{};s.userData.noCam=true;s.userData.fx=true;ACTIVE.add(s);
+    PE966.onos.push({s,t:0,vida:.75,e,cena:ACTIVE});if(PE966.onos.length>8){const o=PE966.onos.shift();try{o.s.parent&&o.s.parent.remove(o.s);o.s.material.dispose();}catch(e){}}}catch(e){pe966Erro('ono',e);}}
+function pe966OnosTick(dt){for(let i=PE966.onos.length-1;i>=0;i--){const o=PE966.onos[i];o.t+=dt;const u=o.t/o.vida;if(u>=1||o.cena!==ACTIVE){try{o.s.parent&&o.s.parent.remove(o.s);o.s.material.dispose();}catch(e){}PE966.onos.splice(i,1);continue;}
+  o.s.position.y+=dt*.55;const k=u<.15?u/.15:1;o.s.scale.set(o.e*k,o.e*k/2,1);o.s.material.opacity=u<.6?1:1-(u-.6)/.4;}}
+function pe966Golpe(K,v,peq){pe966Fx(v.x,v.y,v.z,K.cor);pe966Som(K);pe966Ono(K,v.x,v.y+.35,v.z,peq);}
+/* ---------- o golpe de um companheiro ---------- */
+function pe966Comeca(S,alvo){const K=S.K;const modo=(K.tiro||S.rubi)?'tiro':(S.chao?'bote':'mergulho');pe966Mundo(S.g,_pe966A);pe966AlvoPos(alvo,_pe966B,!S.chao);const d=Math.hypot(_pe966B.x-_pe966A.x,S.chao?0:_pe966B.y-_pe966A.y,_pe966B.z-_pe966A.z);
+  const hitT=modo==='bote'?Math.min(.34,Math.max(.2,d/14)):(modo==='mergulho'?Math.min(.46,Math.max(.3,d/12)):0);S.acao={alvo,modo,t:0,dur:modo==='bote'?hitT+.36:(modo==='mergulho'?hitT+.46:.2),hitT,feito:false};
+  PE966.stats.porTipo[S.tipo]=(PE966.stats.porTipo[S.tipo]||0)+1;if(modo==='bote')PE966.stats.botes++;else if(modo==='mergulho')PE966.stats.mergulhos++;else PE966.stats.tiros++;
+  if(modo==='tiro'){pe966Mundo(S.g,_pe966A);_pe966A.y+=S.chao?.35:.05;pe966Tiro(S,alvo,_pe966A);S.acao.feito=true;}}
+function pe966Acerta(S,alvo,v){const K=S.K;if(!pe966AlvoVivo(alvo))return;
+  if(alvo.tipo==='cav'){const k=alvo.k;try{cavFerir(k,K.dano);}catch(e){pe966Erro('cavFerir',e);}PE966.stats.golpesCav++;
+    try{if(k.knock){pe966Mundo(S.g,_pe966C);const dx=k.x-_pe966C.x,dz=k.z-_pe966C.z,d=Math.hypot(dx,dz)||1;k.knock.x+=dx/d*1.6;k.knock.z+=dz/d*1.6;}}catch(e){}}
+  else{pe966FereSelv(alvo.w,K.dano,'companheiro');PE966.stats.golpesSelv++;}
+  pe966Golpe(K,v,false);}
+function pe966Tiro(S,alvo,de){let P=null;try{if(!(typeof C191!=='undefined'&&C191.desligado))P=c191Fx('brilho',de.x,de.y,de.z,{cor:S.K.cor,esc:.26,vx:0,vy:0,vz:0,vida:2.2});}catch(e){}
+  PE966.tiros.push({S,alvo,P,pos:de.clone(),t:0,cena:ACTIVE});}
+function pe966TirosTick(dt){for(let i=PE966.tiros.length-1;i>=0;i--){const T=PE966.tiros[i];T.t+=dt;
+    if(T.cena!==ACTIVE||!pe966AlvoVivo(T.alvo)){if(T.P)T.P.t=Math.max(T.P.t,T.P.vida-.15);PE966.tiros.splice(i,1);continue;}
+    pe966AlvoPos(T.alvo,_pe966B,true);_pe966B.y-=.25;const dx=_pe966B.x-T.pos.x,dy=_pe966B.y-T.pos.y,dz=_pe966B.z-T.pos.z,d=Math.hypot(dx,dy,dz);
+    if(d<.35||T.t>1.4){pe966Acerta(T.S,T.alvo,_pe966B);if(T.P)T.P.t=Math.max(T.P.t,T.P.vida-.12);PE966.tiros.splice(i,1);continue;}
+    const v=Math.min(d,9*dt);T.pos.x+=dx/d*v;T.pos.y+=dy/d*v;T.pos.z+=dz/d*v;
+    if(T.P&&T.P.s&&T.P.s.parent){T.P.s.position.copy(T.pos);T.P.vx=T.P.vy=T.P.vz=0;T.P.t=Math.min(T.P.t,.5);}}}
+const _pe966E=t=>t<0?0:t>1?1:t*t*(3-2*t);
+/* desloca o bicho no bote/mergulho DEPOIS do jogo o pôr no lugar; desfaz antes do próximo quadro do jogo */
+function pe966Anda(S,dt){const A=S.acao;if(!A)return;A.t+=dt;const g=S.g;
+  if(A.modo!=='tiro'&&!A.feito&&A.t>=A.hitT){A.feito=true;pe966AlvoPos(A.alvo,_pe966B,!S.chao);if(S.chao)_pe966B.y+=(A.alvo.tipo==='cav'?.5:.3);pe966Acerta(S,A.alvo,_pe966B);}
+  if(A.t>=A.dur){S.acao=null;S.cd=Math.max(S.cd,S.K.cd);return;}
+  if(!pe966AlvoVivo(A.alvo)&&A.t<A.hitT){S.acao=null;S.cd=Math.max(S.cd,1);return;}
+  if(A.modo==='tiro')return;
+  const hold=.06,u=A.t;let w=u<A.hitT?_pe966E(u/A.hitT):(u<A.hitT+hold?1:1-_pe966E((u-A.hitT-hold)/(A.dur-A.hitT-hold)));
+  if(!pe966AlvoVivo(A.alvo)&&!A.ult)return;
+  if(pe966AlvoVivo(A.alvo))A.ult=pe966AlvoPos(A.alvo,A.ult||new THREE.Vector3(),!S.chao);const T=A.ult;
+  let ox,oy,oz,ry;
+  if(S.chao){const bx=g.position.x,bz=g.position.z;const dx=T.x-bx,dz=T.z-bz,d=Math.hypot(dx,dz);const f=d>.36?(d-.35)/d:0;ox=dx*f*w;oz=dz*f*w;oy=Math.min(.45,Math.max(.2,(T.y-g.position.y)*.3))*Math.sin(Math.PI*Math.min(1,u/A.dur));ry=Math.atan2(dx,dz);}
+  else{const p=g.parent;if(!p)return;_pe966C.copy(T);p.worldToLocal(_pe966C);const dx=_pe966C.x-g.position.x,dy=_pe966C.y-g.position.y,dz=_pe966C.z-g.position.z,d=Math.hypot(dx,dy,dz);const f=d>.32?(d-.3)/d:0;ox=dx*f*w;oy=dy*f*w;oz=dz*f*w;ry=Math.atan2(dx,dz);}
+  S.aplic={x:ox,y:oy,z:oz,ry:g.rotation.y};g.position.x+=ox;g.position.y+=oy;g.position.z+=oz;if(w>.05)g.rotation.y=ry;}
+function pe966Desfaz(){for(const k in PE966.slots){const S=PE966.slots[k];if(!S.aplic)continue;try{const g=S.g;g.position.x-=S.aplic.x;g.position.y-=S.aplic.y;g.position.z-=S.aplic.z;g.rotation.y=S.aplic.ry;}catch(e){}S.aplic=null;}}
+/* estado de andar do bicho de chão (o objeto que a rota da v191 lê: x, z, alvo191) */
+function pe966Estado(g){const u=g&&g.userData;if(!u)return null;const G=u.comp400||u[u.bicho]||(u.drg201&&u[u.drg201.id]);return (G&&typeof G.x==='number')?G:null;}
+function pe966SoltaAlvo(S){try{if(!S||!S.alvoUsado)return;const G=pe966Estado(S.g);if(G&&G.alvo191===S.alvo)G.alvo191=null;}catch(e){}S.alvoUsado=false;}
+/* antes do quadro do jogo: o bicho de chão em briga com selvagens anda até eles (e não se distrai com as ações de vida própria) */
+function pe966Antes(){const L=PE966.selv.luta;for(const k in PE966.slots){const S=PE966.slots[k];if(!S.chao)continue;
+    if(!L||!L.foco||!L.ativa||pe966Pausa()){pe966SoltaAlvo(S);continue;}const G=pe966Estado(S.g);if(!G)continue;const w=L.foco;
+    if(Math.hypot(G.x-w.x,G.z-w.z)>8){pe966SoltaAlvo(S);continue;} /* longe demais, fica com o leitor (a rota da v191 teleporta acima de 9 m); perto, a rota contorna os obstáculos */
+    const dx=G.x-w.x,dz=G.z-w.z,d=Math.hypot(dx,dz)||1;S.alvo[0]=w.x+dx/d*.8;S.alvo[1]=w.z+dz/d*.8;G.alvo191=S.alvo;S.alvoUsado=true;
+    const X=S.g.userData.v191;if(X){if(X.acao==='fareja')X.acao=null;if(X.acao)X.acao=null;X.prox=(typeof C191!=='undefined'?C191.idle:0)+8;}}}
+/* ---------- o quadro do bloco (depois do gearTick do jogo) ---------- */
+function pe966Tick(dt){
+  if(PE966.recLeitor>0)PE966.recLeitor-=dt;
+  const lista=pe966Lista();const vivos={};for(const [nome,g] of lista){vivos[nome]=true;pe966Slot(nome,g);}
+  for(const k in PE966.slots)if(!vivos[k]){pe966SoltaAlvo(PE966.slots[k]);delete PE966.slots[k];}
+  if(pe966Pausa())return;
+  pe966OnosTick(dt);
+  try{if(PE966.selvOn)pe966SelvTick(dt);}catch(e){pe966Erro('selvagens',e);}
+  const livre=pe966Livre();const parado=!!CH.sitting;const L=PE966.selv.luta;
+  for(const k in PE966.slots){const S=PE966.slots[k];
+    if(!livre){S.acao=null;continue;}
+    S.cd=Math.max(0,S.cd-dt);
+    if(S.acao){pe966Anda(S,dt);continue;}
+    if(S.cd>0||parado)continue;
+    pe966Mundo(S.g,_pe966A);let alvo=null;
+    if(S.cav){const k2=pe966Inimigo(_pe966A.x,_pe966A.z,S.K.alc+(S.chao?0:PE966.VOA_MAIS));if(k2)alvo={tipo:'cav',k:k2};}
+    if(!alvo&&L&&L.ativa&&L.foco){const w=L.foco;const d=Math.hypot(w.x-_pe966A.x,w.z-_pe966A.z);const modo=(S.K.tiro||S.rubi)?'tiro':(S.chao?'bote':'mergulho');
+      if(((modo==='bote'&&d<PE966.BOTE_SELV)||(modo==='mergulho'&&d<4.5)||(modo==='tiro'&&d<6))&&(modo==='mergulho'||d<(modo==='tiro'?3:1.8)||pe966Visao(_pe966A.x,_pe966A.z,w.x,w.z)))alvo={tipo:'selv',w};}
+    if(alvo)pe966Comeca(S,alvo);}
+  pe966TirosTick(dt);pe966BolasTick();}
+/* =====================================================================================================================
+   DUPLAS SELVAGENS
+   ===================================================================================================================== */
+const PE966_SALAS={fant:['comp400_texugo','comp400_grifo'],adv:['comp400_lontra','comp400_tucano'],poesia:['comp400_ourico','comp400_morcego'],
+  autoajuda:['comp400_tartaruga','comp400_libelula'],solarpunk:['comp400_abelha','comp400_panda_vermelho'],minha:['comp400_cervo','comp400_martim']};
+const PE966_CAMPO=['comp400_alpaca','comp400_cabra','comp400_javali','comp400_lince','comp400_gamba','comp400_andorinha','comp400_cacatua','comp400_pangolim',
+  'comp400_tamandua','comp400_feneco','comp400_furao','comp400_guaxinim','comp400_porco_espinho','comp400_tatu','comp400_cervo'];
+const PE966_AGUA=/^comp400_(tartaruga|lontra|axolote)$/;
+const PE966_ARV=/[áa]rvore|tree|\bcopa|tronco|pinheir|palmeir|salgueir|carvalh|cipreste|cerejeir|bambu|oliveir|macieir|pomar|folhagem/i;
+const PE966_NAO=/janela|quadro|pintur|retrat|vitral|painel|mural|fam[ií]lia|pisca|natal|livro|estante|cartaz|placa|emblema|bandeira|tapete|tecido|holograma|sombra/i;
+const PE966_TINTA=new THREE.Color(0xdbcdba);
+function pe966Hash(s){let h=2166136261;s=String(s);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function pe966Rng(seed){let s=(seed>>>0)||966;return function(){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
+function pe966Le(){if(PE966.save)return PE966.save;let d=null;try{d=JSON.parse(localStorage.getItem(SKEY('mundo.selvagens966.v1'))||'null');}catch(e){}
+  PE966.save={v:1,dia:(d&&d.dia)||'',vencidas:(d&&d.vencidas&&typeof d.vencidas==='object')?d.vencidas:{},moedas:+(d&&d.moedas)||0,vitorias:+(d&&d.vitorias)||0};return PE966.save;}
+function pe966Grava(){if(window.VISITA)return;try{localStorage.setItem(SKEY('mundo.selvagens966.v1'),JSON.stringify(PE966.save));}catch(e){pe966Erro('gravar',e);}}
+function pe966Dia(){const s=pe966Le();const d=cavDia();if(s.dia!==d){s.dia=d;s.vencidas={};pe966Grava();for(const k in PE966.selv.salas){const R=PE966.selv.salas[k];for(const G of (R.grupos||[]))if(G.vencido)pe966Revive(G);}}return d;}
+function pe966Campo(key){try{const C=typeof RV530!=='undefined'&&RV530.campos&&RV530.campos[key];if(C&&C.box&&!C.box539&&!C.pendente)return C;}catch(e){}return null;}
+function pe966Arena(key){try{const C=typeof RV530!=='undefined'&&RV530.campos&&RV530.campos[key];return (C&&C.box539)||null;}catch(e){return null;}}
+function pe966SalaNatural(key){return !!key&&(Object.prototype.hasOwnProperty.call(PE966_SALAS,key)||!!pe966Campo(key));}
+function pe966Ambiente(R){try{if(R.keyLevel&&R.keyLevel()!==0)return false;}catch(e){}try{if(typeof DUNGEON395!=='undefined'&&DUNGEON395.active)return false;}catch(e){}try{if(typeof E470!=='undefined'&&E470.active)return false;}catch(e){}
+  try{if(typeof VL963!=='undefined'&&VL963.duelo&&VL963.duelo.ativo)return false;}catch(e){}return true;}
+function pe966LivreW(W,x,z,r){try{const c0=W.clamp(x,z,r);const c=Array.isArray(c0)?c0:[c0.x,c0.z];if(Math.hypot(c[0]-x,c[1]-z)>.015)return false;const O=W.obst||[];
+    for(let i=0;i<O.length;i++){const o=O[i];if(Math.hypot(x-o[0],z-o[1])<(o[2]||.5)+r)return false;}return true;}catch(e){return false;}}
+function pe966PodeIr(W,x0,z0,x1,z1,r){try{const c0=W.clamp(x1,z1,r);const c=Array.isArray(c0)?c0:[c0.x,c0.z];if(Math.hypot(c[0]-x1,c[1]-z1)>.015){const b0=W.clamp(x0,z0,r);const b=Array.isArray(b0)?b0:[b0.x,b0.z];if(Math.hypot(b[0]-x0,b[1]-z0)<=.015)return false;if(Math.hypot(c[0]-x1,c[1]-z1)>=Math.hypot(b[0]-x0,b[1]-z0))return false;}
+    const O=W.obst||[];for(let i=0;i<O.length;i++){const o=O[i];const lim=(o[2]||.5)+r;const ax=x1-o[0],az=z1-o[1];if(ax>lim||ax<-lim||az>lim||az<-lim)continue;const d1=Math.hypot(ax,az);if(d1<lim&&d1<=Math.hypot(x0-o[0],z0-o[1]))return false;}return true;}catch(e){return false;}}
+const PE966_DESVIO=[0,.6,-.6,1.2,-1.2,1.75,-1.75];
+/* um passo de v metros rumo a (dx,dz): devolve a velocidade andada (0 = não andou) */
+function pe966Passo(w,G,W,dx,dz,d,v,dt){const r0=Math.hypot(w.x-G.ax,w.z-G.az);
+  for(let i=0;i<PE966_DESVIO.length;i++){const a=PE966_DESVIO[i],ca=Math.cos(a),sa=Math.sin(a);const nx=w.x+(dx*ca-dz*sa)/d*v,nz=w.z+(dx*sa+dz*ca)/d*v;const r1=Math.hypot(nx-G.ax,nz-G.az);
+    if((r1<7||r1<r0)&&(!W||pe966PodeIr(W,w.x,w.z,nx,nz,.3))){w.x=nx;w.z=nz;w.preso=0;return i?1.5:2.1;}}
+  w.preso=(w.preso||0)+dt;if(w.preso>1.5){const nx=w.x+dx/d*v,nz=w.z+dz/d*v;let dentro=true;try{if(W){const c0=W.clamp(nx,nz,.1);const c=Array.isArray(c0)?c0:[c0.x,c0.z];dentro=Math.hypot(c[0]-nx,c[1]-nz)<.02;}}catch(e){dentro=false;}if(dentro&&Math.hypot(nx-G.ax,nz-G.az)<7){w.x=nx;w.z=nz;if(!w.atrav){w.atrav=true;PE966.stats.atravessou++;}return 2.1;}}
+  return 0;}
+function pe966DistSeg(px,pz,ax,az,bx,bz){const dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz;let u=L?((px-ax)*dx+(pz-az)*dz)/L:0;u=Math.max(0,Math.min(1,u));return Math.hypot(px-ax-dx*u,pz-az-dz*u);}
+/* o que há na cena: árvores, mato e água (amostras de posição), para cada bicho ficar no que combina */
+function* pe966CenaG(sc){const out={arv:[],veg:[],agua:[]};const L=[];try{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh&&!(o.userData&&o.userData.selvagem966))L.push(o);});}catch(e){return out;}yield 'pe966 cena';
+  const v=new THREE.Vector3(),m4=new THREE.Matrix4(),b=new THREE.Box3();const vegRe=(typeof DES_VEG!=='undefined')?DES_VEG:/grama|relva|capim|samambaia|moita|flores|erva|arbusto/i;
+  for(let i=0;i<L.length;i++){const o=L[i];const n=o.name||'';
+    try{if(!PE966_NAO.test(n)){const arv=PE966_ARV.test(n);
+      if(o.isInstancedMesh&&(arv||o.userData.villageVegetation!==undefined||vegRe.test(n))){const cnt=o.count||0;const passo=Math.max(1,Math.floor(cnt/40));const D=arv?out.arv:out.veg;for(let j=0;j<cnt&&D.length<700;j+=passo){o.getMatrixAt(j,m4);v.setFromMatrixPosition(m4).applyMatrix4(o.matrixWorld);D.push([v.x,v.z]);}}
+      else if(arv&&o.geometry){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);if(b.max.x-b.min.x<9&&b.max.z-b.min.z<9&&out.arv.length<700)out.arv.push([(b.min.x+b.max.x)/2,(b.min.z+b.max.z)/2]);}
+      else{const m=Array.isArray(o.material)?o.material[0]:o.material;if(m&&typeof papelEhAgua==='function'&&papelEhAgua(m)&&o.geometry){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+        const a=(b.max.x-b.min.x)*(b.max.z-b.min.z);if(a>.5&&a<4000&&out.agua.length<40)out.agua.push([b.min.x,b.max.x,b.min.z,b.max.z]);}}}}catch(e){}
+    if((i&255)===255)yield 'pe966 cena '+i;}
+  return out;}
+function pe966Perto(L,x,z,r){let n=0;for(let i=0;i<L.length;i++){if(Math.abs(L[i][0]-x)<r&&Math.abs(L[i][1]-z)<r&&Math.hypot(L[i][0]-x,L[i][1]-z)<r){n++;if(n>3)break;}}return n;}
+function pe966AguaD(A,x,z){let best=1e9;for(const q of A){const dx=Math.max(q[0]-x,0,x-q[1]),dz=Math.max(q[2]-z,0,z-q[3]);best=Math.min(best,Math.hypot(dx,dz));}return best;}
+/* os pontos das duplas: andáveis, ligados à entrada, longe dela e do caminho principal, fora das arenas, perto do que combina com o bicho */
+function* pe966PontosG(key,R,tipos,campo){const t0=performance.now();const W=R.world;const sp=R.spawn||{x:0,z:0};let nav=null,comp=null,st=null;
+  try{nav=navFor(W);comp=navComp190(nav);st=keyNearestCell(nav,sp.x,sp.z);}catch(e){nav=null;}yield 'pe966 malha';
+  const cena=yield* pe966CenaG(R.scene);
+  const box=campo?campo.box:null;const arena=pe966Arena(key);let pts=[];try{const S=CAV.salas[key];if(S&&S.pts)pts=S.pts;}catch(e){}
+  const cx=box?(box.x0+box.x1)/2:0,cz=box?(box.z0+box.z1)/2:0;const Q=(key==='minha'&&typeof X581_Q!=='undefined')?X581_Q:null,TT=(key==='minha'&&typeof X581_T!=='undefined')?X581_T:null;
+  const valido=(x,z)=>{if(box&&(x<box.x0+1.5||x>box.x1-1.5||z<box.z0+1.5||z>box.z1-1.5))return false;if(arena&&x>arena.x0-1.5&&x<arena.x1+1.5&&z>arena.z0-1.5&&z<arena.z1+1.5)return false;
+    if(campo&&Math.hypot(x-(campo.ax||cx),z-(campo.az||cz))<8)return false;if(Q&&(x<Q.x0+2||x>Q.x1-2||z<Q.z0+2||z>Q.z1-2))return false;if(TT&&x>TT.x0-4&&x<TT.x1+4&&z>TT.z0-4&&z<TT.z1+4)return false;
+    if(Math.hypot(x-sp.x,z-sp.z)<8)return false;if(pe966DistSeg(x,z,sp.x,sp.z,cx,cz)<2.5)return false;
+    for(const p of pts){const px=Array.isArray(p)?p[0]:p.x,pz=Array.isArray(p)?p[1]:p.z;if(isFinite(px)&&Math.hypot(x-px,z-pz)<4.5)return false;}
+    if(!pe966LivreW(W,x,z,1.0))return false;let y=0;try{y=R.floorY?R.floorY(x,z):0;}catch(e){y=NaN;}return isFinite(y)&&y>-1.5&&y<6;};
+  const cand=[];const rr=pe966Rng(pe966Hash('pe966|'+key));
+  if(nav&&st&&st.id>=0){const {N,H,S,walk}=nav;const alvo=comp[st.id];const ids=[];for(let id=0;id<N*N;id++)if(walk[id]&&comp[id]===alvo)ids.push(id);yield 'pe966 células';
+    for(let t=0;t<3000&&ids.length&&cand.length<240;t++){const j=Math.floor(rr()*ids.length);const id=ids[j];ids[j]=ids[ids.length-1];ids.pop();const i=id%N,jz=(id-i)/N;const x=-H+(i+.5)*S,z=-H+(jz+.5)*S;if(valido(x,z))cand.push([x,z]);if((t&255)===255)yield 'pe966 amostra';}}
+  if(cand.length<20){const x0=box?box.x0:(Q?Q.x0:sp.x-Math.min(70,W.ext||20)),x1=box?box.x1:(Q?Q.x1:sp.x+Math.min(70,W.ext||20)),z0=box?box.z0:(Q?Q.z0:sp.z-Math.min(70,W.ext||20)),z1=box?box.z1:(Q?Q.z1:sp.z+Math.min(70,W.ext||20));
+    for(let t=0;t<1800&&cand.length<240;t++){const x=x0+rr()*(x1-x0),z=z0+rr()*(z1-z0);if(valido(x,z))cand.push([x,z]);if((t&255)===255)yield 'pe966 amostra livre';}}
+  const out=[];
+  for(const tipo of tipos){const voa=!!(COMP400_BY[tipo]&&COMP400_BY[tipo].slot==='pet'),agua=PE966_AGUA.test(tipo);let best=null,bs=-1e9;
+    for(const c of cand){if(out.some(o=>Math.hypot(o.x-c[0],o.z-c[1])<14))continue;let s=rr()*.6;
+      if(agua&&cena.agua.length){const d=pe966AguaD(cena.agua,c[0],c[1]);s+=d<.3?1:(d<3?3:0);}
+      if(voa){s+=pe966Perto(cena.arv,c[0],c[1],3)?2:0;const O=W.obst||[];for(const o of O){if(o[2]>.18&&o[2]<1.3&&Math.hypot(o[0]-c[0],o[1]-c[1])<o[2]+2.5){s+=1;break;}}}
+      else if(!agua||!cena.agua.length){s+=pe966Perto(cena.veg,c[0],c[1],2)?1.5:0;const O=W.obst||[];for(const o of O){if(Math.hypot(o[0]-c[0],o[1]-c[1])<o[2]+2.5){s+=.5;break;}}}
+      if(s>bs){bs=s;best=c;}}
+    if(best){let y=0;try{y=R.floorY?R.floorY(best[0],best[1]):0;}catch(e){}out.push({tipo,voa,x:best[0],z:best[1],y:isFinite(y)?y:0,nota:+bs.toFixed(2)});}}
+  PE966.stats.msPontos+=Math.round(performance.now()-t0);
+  return {pontos:out,cena:{arv:cena.arv.length,veg:cena.veg.length,agua:cena.agua.length},cand:cand.length};}
+/* ---------- os modelos: o bicho da galeria, com materiais tingidos ---------- */
+function pe966Tinge(mt){if(!mt||mt.isMeshToonMaterial||(mt.userData&&(mt.userData.papel||mt.userData.papelMat)))return mt;if(/olho|eye|[íi]ris|pupila|p[áa]lpebra/i.test(mt.name||''))return mt;
+  let c=PE966.tintas.get(mt);if(c)return c;const ud=mt.userData;mt.userData={};try{c=mt.clone();}finally{mt.userData=ud;}c.name=(mt.name||'')+' · v966 selvagem';
+  if(mt.onBeforeCompile)c.onBeforeCompile=mt.onBeforeCompile;if(mt.customProgramCacheKey)c.customProgramCacheKey=mt.customProgramCacheKey;
+  try{if(c.color)c.color.multiply(PE966_TINTA);else if(c.uniforms&&c.uniforms.diffuse&&c.uniforms.diffuse.value)c.uniforms.diffuse.value.multiply(PE966_TINTA);}catch(e){}
+  c.userData=Object.assign({},ud,{v966:true});PE966.tintas.set(mt,c);return c;}
+function* pe966MontaG(tipo){const t0=performance.now();const g=(typeof fat8Call==='function')?(yield* fat8Call(comp400Build,[tipo])):comp400Build(tipo);if(!g||!g.userData||!g.userData.comp400)return null;yield 'pe966 tinta';
+  g.traverse(o=>{if(o.isMesh&&o.material){o.material=Array.isArray(o.material)?o.material.map(pe966Tinge):pe966Tinge(o.material);o.userData.papelKeepGeo=true;}o.userData.noCam=true;o.raycast=()=>{};o.__fusaoMoveu=9;});
+  try{if(typeof companion434Protect==='function')companion434Protect(g);}catch(e){}
+  delete g.userData.bicho;delete g.userData.pet;g.userData.selvagem966=true;g.userData.companheiro=true;g.name='v966 · selvagem · '+tipo;
+  g.updateMatrixWorld(true);let h=.5;try{const b=new THREE.Box3().setFromObject(g);h=Math.max(.2,b.max.y-Math.min(0,b.min.y));}catch(e){}g.userData.altura966=h;
+  PE966.stats.bichosMontados++;PE966.stats.msMontagem+=Math.round(performance.now()-t0);return g;}
+function pe966Barra(){const c=document.createElement('canvas');c.width=128;c.height=20;const tx=new THREE.CanvasTexture(c);try{if(THREE.SRGBColorSpace)tx.colorSpace=THREE.SRGBColorSpace;}catch(e){}
+  const m=new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false,toneMapped:false});m.userData.papelKeep=true;const s=new THREE.Sprite(m);s.scale.set(.62,.1,1);s.renderOrder=11;s.visible=false;s.raycast=()=>{};s.userData.noCam=true;s.userData.fx=true;s.name='v966 · vida do selvagem';return {c,tx,s};}
+function pe966BarraPinta(w){const B=w.barra;if(!B)return;const x=B.c.getContext('2d');x.clearRect(0,0,128,20);x.fillStyle='rgba(10,6,4,.85)';x.fillRect(0,4,128,12);const f=Math.max(0,w.hp/w.max);
+  x.fillStyle=f>.5?'#8fd05a':f>.25?'#e0b030':'#e04030';x.fillRect(2,6,124*f,8);x.strokeStyle='#e8d8b0';x.lineWidth=2;x.strokeRect(1,5,126,10);B.tx.needsUpdate=true;}
+function pe966Sombra(){let tex=null;try{tex=c191Tex('sombra');}catch(e){}const m=new THREE.MeshBasicMaterial({map:tex,color:0x000000,transparent:true,opacity:.38,depthWrite:false});m.userData.papelKeep=true;
+  const geo=new THREE.PlaneGeometry(1,1);geo.rotateX(-Math.PI/2);const s=new THREE.Mesh(geo,m);s.renderOrder=1;s.raycast=()=>{};s.userData.noCam=true;s.userData.fx=true;s.userData.selvagem966=true;s.name='v966 · sombra do selvagem';return s;}
+/* uma sala: espera os obstáculos pararem de crescer, escolhe os pontos (em fatias), monta os bichos (em fatias) e põe na cena */
+function pe966Sala(key,R,dt){let S=PE966.selv.salas[key];
+  if(!S||S.sc!==R.scene){if(S)pe966SalaSolta(S);S=PE966.selv.salas[key]={key,sc:R.scene,estado:'espera',t:0,tot:0,nO:-1,grupos:[],job:null,campo:null,info:null,reTenta:0};}
+  if(S.estado==='espera'){S.tot+=dt;const nO=(R.world&&R.world.obst||[]).length;if(nO!==S.nO){S.nO=nO;S.t=0;}else S.t+=dt;if(S.t<2.5&&S.tot<12)return S;
+    const natural=Object.prototype.hasOwnProperty.call(PE966_SALAS,key);const campo=pe966Campo(key);if(!natural&&!campo){S.estado='nada';S.reTenta=6;return S;}
+    S.campo=natural?null:campo;const tipos=natural?PE966_SALAS[key]:[PE966_CAMPO[pe966Hash(key)%PE966_CAMPO.length]];S.estado='pontos';
+    S.job=fat8Go(pe966PontosG(key,R,tipos,S.campo),{nome:'pe966 pontos '+key,fim:r=>{if(PE966.selv.salas[key]!==S)return;S.info=r?{cena:r.cena,cand:r.cand}:null;const P=(r&&r.pontos)||[];
+        if(!P.length){S.estado='vazia';return;}S.grupos=P.map((p,i)=>({id:key+':'+i,sala:key,tipo:p.tipo,voa:p.voa,ax:p.x,az:p.z,ay:p.y,nota:p.nota,bichos:[],vencido:false,pronto:false,semLuta:99}));S.estado='montando';pe966MontaSala(S);},
+      erro:e=>{pe966Erro('pontos '+key,e);S.estado='vazia';}});return S;}
+  if(S.estado==='nada'){S.reTenta-=dt;if(S.reTenta<=0){S.reTenta=6;if(pe966Campo(key)){S.estado='espera';S.t=0;S.tot=0;S.nO=-1;}}}
+  return S;}
+function pe966MontaSala(S){const fila=[];for(const G of S.grupos)for(let i=0;i<2;i++)fila.push([G,i]);let n=0;
+  const proximo=()=>{if(PE966.selv.salas[S.key]!==S)return;if(n>=fila.length){S.estado='pronta';PE966.stats.salasMontadas++;return;}const [G,i]=fila[n++];
+    fat8Go(pe966MontaG(G.tipo),{nome:'pe966 '+G.tipo,fim:g=>{try{if(g&&PE966.selv.salas[S.key]===S)pe966PoeBicho(S,G,g,i);}catch(e){pe966Erro('poe '+G.tipo,e);}proximo();},erro:e=>{pe966Erro('montar '+G.tipo,e);proximo();}});};
+  proximo();}
+function pe966PoeBicho(S,G,g,i){const W=ROOMS[S.key]&&ROOMS[S.key].world;const a=i*Math.PI+.7;let x=G.ax+Math.cos(a)*.75,z=G.az+Math.sin(a)*.75;if(W&&!pe966LivreW(W,x,z,.35)){x=G.ax;z=G.az;}
+  const esc=G.voa?.72:1;g.scale.multiplyScalar(esc);const y=G.voa?G.ay+1.8+i*.35:G.ay;g.position.set(x,y,z);
+  const w={g,grupo:G,i,tipo:G.tipo,voa:G.voa,K:PE966_TIPOS[pe966TipoDe(G.tipo,G.voa?'pet':'bicho')],x,z,y,dir:pe966Rng(pe966Hash(G.id+i))()*6.28,hp:PE966.VIDA,max:PE966.VIDA,vivo:!G.vencido,
+    alvo:null,espera:1+i,ang:i*Math.PI,ph:i*1.9+pe966Hash(G.id)%7,cd:1.5+i*.9,acao:null,h:(g.userData.altura966||.5)*esc,sc:S.sc,barra:pe966Barra(),sombra:pe966Sombra()};
+  g.rotation.y=w.dir;g.visible=w.vivo;S.sc.add(g);S.sc.add(w.barra.s);S.sc.add(w.sombra);w.sombra.visible=w.vivo;pe966BarraPinta(w);G.bichos.push(w);G.pronto=G.bichos.length>=2;
+  if(PE966.save&&PE966.save.vencidas[G.id]===cavDia()){G.vencido=true;for(const b of G.bichos){b.vivo=false;b.g.visible=false;b.sombra.visible=false;}}}
+function pe966SalaSolta(S){for(const G of (S.grupos||[]))for(const w of G.bichos){try{w.g.parent&&w.g.parent.remove(w.g);w.barra.s.parent&&w.barra.s.parent.remove(w.barra.s);w.sombra.parent&&w.sombra.parent.remove(w.sombra);}catch(e){}}}
+function pe966Revive(G){G.vencido=false;G.semLuta=99;for(const w of G.bichos){w.vivo=true;w.hp=w.max;w.acao=null;w.g.visible=true;w.sombra.visible=true;pe966BarraPinta(w);}}
+/* ---------- dano no selvagem ---------- */
+function pe966FereSelv(w,n,fonte){if(!w||!w.vivo)return;w.hp-=n;pe966BarraPinta(w);{const L0=PE966.selv.luta;if(L0&&L0.grupo===w.grupo){L0.semGolpe=0;L0.semFoco=0;}}try{const W=ROOM&&ROOM.world;const C=PE966.selv.luta&&PE966.selv.luta.alvoPos;if(C&&W&&!w.voa){const dx=w.x-C.x,dz=w.z-C.z,d=Math.hypot(dx,dz)||1;const nx=w.x+dx/d*.25,nz=w.z+dz/d*.25;if(pe966LivreW(W,nx,nz,.3)){w.x=nx;w.z=nz;}}}catch(e){}
+  if(fonte==='leitor')PE966.stats.leitorSelv++;
+  if(w.hp<=0){w.vivo=false;w.hp=0;w.acao=null;try{for(let i=0;i<6;i++)c191Fx('fumaca',w.x+(Math.random()-.5)*.4,w.y+.15+Math.random()*.25,w.z+(Math.random()-.5)*.4,{vy:.3});c191Som('puf');}catch(e){}
+    w.g.visible=false;w.barra.s.visible=false;w.sombra.visible=false;const G=w.grupo;if(G.bichos.every(b=>!b.vivo))pe966Vitoria(G);else{const L=PE966.selv.luta;if(L&&L.foco===w)L.foco=null;}}}
+function pe966Vitoria(G){G.vencido=true;const s=pe966Le();s.vencidas[G.id]=cavDia();s.vitorias++;let n=PE966.MOEDAS;if(window.VISITA)n=0;
+  if(n){s.moedas+=n;try{if(typeof m232Moedas==='function')m232Moedas(n);else if(window.__coins)window.__coins.ganhar(n);}catch(e){pe966Erro('moedas',e);}}pe966Grava();PE966.stats.vitorias++;PE966.stats.moedas+=n;
+  const nome=(COMP400_BY[G.tipo]&&COMP400_BY[G.tipo].name)||G.tipo;let nomeT=nome;try{if(window.__locale428&&window.__locale428.translate)nomeT=window.__locale428.translate(nome);}catch(e){}
+  try{showToast(pe966T('🐾 Seu companheiro venceu a dupla selvagem ('+nome+')'+(n?' · +'+n+' moedas':'')+'. Ela volta amanhã.','🐾 Your companion beat the wild pair ('+nomeT+')'+(n?' · +'+n+' coins':'')+'. They return tomorrow.'),{ms:4200,queue:true});}catch(e){}
+  try{window.__mus199&&window.__mus199.sfx('moeda');}catch(e){}PE966.selv.luta=null;}
+/* ---------- o quadro dos selvagens ---------- */
+function pe966SalaAtual(){if(CUR!=='room'||!ROOM||!ROOM.ready||!ROOM.scene||!ROOM.world)return null;let k=null;try{k=hi878Sala();}catch(e){}if(!k)return null;if(k==='minha'&&window.VISITA)return null;return k;}
+function pe966SelvTick(dt){PE966.selv.tDia-=dt;if(PE966.selv.tDia<=0){PE966.selv.tDia=5;pe966Dia();}const key=pe966SalaAtual();if(!key){if(PE966.selv.luta)pe966Larga('sala');return;}
+  const R=ROOMS[key];if(!pe966Ambiente(R)){pe966Esconde(key,true);if(PE966.selv.luta)pe966Larga('ambiente');return;}pe966Esconde(key,false);
+  if(!pe966SalaNatural(key)&&!PE966.selv.salas[key])return;const S=pe966Sala(key,R,dt);if(S.estado!=='pronta'&&S.estado!=='montando')return;
+  const pl=cavPos();const livre=pe966Livre();const comp=pe966Lista();const tt=performance.now()/1000;
+  /* a briga: começa, continua, larga */
+  let L=PE966.selv.luta;
+  if(L&&L.grupo.sala!==key)L=pe966Larga('sala');
+  PE966.selv.tAval-=dt;
+  if(!L&&PE966.selv.tAval<=0){PE966.selv.tAval=.25;
+    if(livre&&comp.length&&!CH.sitting&&!pe966Inimigo(pl.x,pl.z,7)){for(const G of S.grupos){if(G.vencido||!G.pronto||G.pausa>0)continue;let perto=false;for(const w of G.bichos){if(w.vivo&&Math.hypot(w.x-pl.x,w.z-pl.z)<PE966.RAIO_LUTA&&pe966Visao(pl.x,pl.z,w.x,w.z)){perto=true;break;}}
+      if(perto){L=PE966.selv.luta={grupo:G,foco:null,ativa:true,desde:tt,fora:0,semGolpe:0,semFoco:0,alvoPos:new THREE.Vector3()};PE966.stats.lutas++;G.semLuta=0;break;}}}}
+  if(L){const G=L.grupo;const ok=livre&&comp.length>0&&!CH.sitting;const longe=Math.hypot(G.ax-pl.x,G.az-pl.z)>PE966.LARGA||G.bichos.every(w=>!w.vivo||Math.hypot(w.x-pl.x,w.z-pl.z)>PE966.LARGA_VIVOS);
+    if(longe||!ok){L.fora+=dt;L.ativa=false;if(longe||L.fora>1.5)L=pe966Larga(longe?'longe':'condicao');}else{L.fora=0;L.ativa=!pe966Inimigo(pl.x,pl.z,7);}
+    if(L&&L.ativa){L.semGolpe+=dt;L.semFoco+=dt;if(L.semGolpe>PE966.IMPASSE){G.pausa=20;PE966.stats.impasses++;L=pe966Larga('impasse');}
+      else if(L.semFoco>PE966.TROCA_FOCO&&L.foco){const o=G.bichos.find(w=>w.vivo&&w!==L.foco);L.semFoco=0;if(o){L.foco=o;PE966.stats.trocasFoco++;}}}}
+  /* quem os selvagens atacam: o de chão, senão o voador, senão o dragão da 3.ª vaga */
+  let alvoC=null;if(L&&L.ativa){const pri=comp.find(c=>c[0]==='bicho')||comp.find(c=>c[0]==='pet')||comp[0];if(pri){alvoC=pri;pe966Mundo(pri[1],L.alvoPos);if(pri[0]!=='bicho')L.alvoPos.y=pe966Chao(L.alvoPos.x,L.alvoPos.z);}
+    let f=L.foco;if(!f||!f.vivo){f=null;let bd=1e9;for(const w of L.grupo.bichos){if(!w.vivo)continue;const d=Math.hypot(w.x-L.alvoPos.x,w.z-L.alvoPos.z);if(d<bd){bd=d;f=w;}}L.foco=f;}}
+  const W=R.world;const cam=(typeof camera!=='undefined')?camera.position:null;
+  for(const G of S.grupos){if(!G.pronto&&!G.bichos.length)continue;if(G.pausa>0)G.pausa-=dt;const emLuta=!!(L&&L.grupo===G&&L.ativa);
+    if(!emLuta&&!G.vencido){G.semLuta+=dt;if(G.semLuta>PE966.VOLTA&&G.bichos.some(w=>!w.vivo||w.hp<w.max))pe966Revive(G);}
+    for(const w of G.bichos){if(!w.vivo)continue;if(cam){const dc=Math.hypot(w.x-cam.x,w.z-cam.z);w.g.visible=dc<48;}
+      const sp=emLuta?pe966SelvLuta(w,L,alvoC,dt,W,tt):pe966SelvPasseia(w,G,dt,W,tt);
+      try{comp400Animate(w.g,dt,sp,false);}catch(e){}
+      let ox=0,oy=0,oz=0;if(w.acao){const A=w.acao;A.t+=dt;const u=A.t/A.dur;const k=u<.35?_pe966E(u/.35):1-_pe966E((u-.35)/.65);ox=A.dx*k;oz=A.dz*k;oy=(w.voa?A.dy:.18)*k;
+        if(!A.feito&&u>=.35){A.feito=true;pe966Revide(w,A);}if(u>=1)w.acao=null;}
+      w.g.position.set(w.x+ox,w.y+oy,w.z+oz);w.g.rotation.y=w.dir;
+      w.barra.s.visible=emLuta&&w.g.visible;if(w.barra.s.visible)w.barra.s.position.set(w.x+ox,w.y+oy+w.h+.22,w.z+oz);
+      const fy=w.voa?pe966Chao(w.x,w.z):w.y;const alt=Math.max(0,w.y+oy-fy);w.sombra.visible=w.g.visible&&alt<3;if(w.sombra.visible){w.sombra.position.set(w.x+ox,fy+.015,w.z+oz);const e=w.voa?.32:.42;w.sombra.scale.set(e,1,e*1.3);w.sombra.rotation.y=w.dir;w.sombra.material.opacity=.36*Math.max(.15,1-alt/2.5);}}}}
+function pe966Esconde(key,sim){const S=PE966.selv.salas[key];if(!S||!!S.escondida===sim)return;S.escondida=sim;for(const G of S.grupos)for(const w of G.bichos){const v=!sim&&w.vivo;w.g.visible=v;w.sombra.visible=v;if(sim)w.barra.s.visible=false;}}
+function pe966Larga(motivo){const L=PE966.selv.luta;if(L){L.grupo.semLuta=0;for(const w of L.grupo.bichos){w.acao=null;if(w.barra)w.barra.s.visible=false;}PE966.stats.largadas++;}PE966.selv.luta=null;for(const k in PE966.slots){const S=PE966.slots[k];if(S.acao&&S.acao.alvo.tipo==='selv')S.acao=null;pe966SoltaAlvo(S);}
+  for(let i=PE966.tiros.length-1;i>=0;i--)if(PE966.tiros[i].alvo.tipo==='selv'){const T=PE966.tiros[i];if(T.P)T.P.t=Math.max(T.P.t,T.P.vida-.15);PE966.tiros.splice(i,1);}return null;}
+/* passeio: os de chão andam devagar em volta do ponto; os voadores dão voltas no ar */
+function pe966SelvPasseia(w,G,dt,W,tt){if(w.voa){w.ang+=dt*.45;const r=1.3+.3*Math.sin(tt*.3+w.ph);const nx=G.ax+Math.cos(w.ang+w.i*Math.PI)*r,nz=G.az+Math.sin(w.ang+w.i*Math.PI)*r;const dx=nx-w.x,dz=nz-w.z;
+    w.x=nx;w.z=nz;w.y=G.ay+1.85+w.i*.3+.22*Math.sin(tt*1.3+w.ph);if(Math.abs(dx)+Math.abs(dz)>1e-4)w.dir=Math.atan2(dx,dz);return 1;}
+  if(w.espera>0){w.espera-=dt;return 0;}
+  if(!w.alvo){const r=pe966Rng(pe966Hash(G.id+w.i+'|'+Math.floor(tt*3)));for(let t=0;t<6;t++){const a=r()*6.28,d=.6+r()*1.9;const x=G.ax+Math.cos(a)*d,z=G.az+Math.sin(a)*d;if(W&&pe966LivreW(W,x,z,.35)){w.alvo=[x,z];break;}}if(!w.alvo){w.espera=2;return 0;}}
+  const dx=w.alvo[0]-w.x,dz=w.alvo[1]-w.z,d=Math.hypot(dx,dz);if(d<.08){w.alvo=null;w.espera=2+((w.ph*7)%3);return 0;}
+  const v=Math.min(d,.7*dt);w.x+=dx/d*v;w.z+=dz/d*v;w.y=pe966Chao(w.x,w.z);w.dir=lerpAng(w.dir,Math.atan2(dx,dz),Math.min(1,dt*5));return .7;}
+/* briga: chegam perto do companheiro (cada um de um lado), encaram e revidam com o golpe do tipo deles */
+function pe966SelvLuta(w,L,alvoC,dt,W,tt){const C=L.alvoPos;const G=w.grupo;let vel=0;
+  if(w.voa){w.ang+=dt*1.1;const nx=C.x+Math.cos(w.ang+w.i*Math.PI)*1.15,nz=C.z+Math.sin(w.ang+w.i*Math.PI)*1.15;const ny=C.y+(alvoC&&alvoC[0]==='bicho'?.95:1.5)+.15*Math.sin(tt*2+w.ph);
+    const dx=nx-w.x,dz=nz-w.z,dy=ny-w.y,d=Math.hypot(dx,dz);const v=Math.min(d,3.2*dt);if(d>1e-4){w.x+=dx/d*v;w.z+=dz/d*v;}w.y+=dy*Math.min(1,dt*3);
+    if(Math.hypot(w.x-G.ax,w.z-G.az)>9){const k=9/Math.hypot(w.x-G.ax,w.z-G.az);w.x=G.ax+(w.x-G.ax)*k;w.z=G.az+(w.z-G.az)*k;}w.dir=Math.atan2(C.x-w.x,C.z-w.z);vel=1;}
+  else{const lado=w.i?1:-1;const bx=C.x-w.x,bz=C.z-w.z,bd=Math.hypot(bx,bz)||1;const perto=alvoC&&alvoC[0]==='bicho'?.95:1.25;const tx=C.x-bx/bd*perto+(-bz/bd)*.55*lado,tz=C.z-bz/bd*perto+(bx/bd)*.55*lado;
+    const dx=tx-w.x,dz=tz-w.z,d=Math.hypot(dx,dz);if(d>.12)vel=pe966Passo(w,G,W,dx,dz,d,Math.min(d,2.1*dt),dt);else{w.preso=0;w.atrav=false;}
+    w.y=pe966Chao(w.x,w.z);w.dir=lerpAng(w.dir,Math.atan2(C.x-w.x,C.z-w.z),Math.min(1,dt*8));}
+  w.cd-=dt;if(!w.acao&&w.cd<=0&&alvoC){const d=Math.hypot(C.x-w.x,C.z-w.z);if(d<(w.voa?1.8:1.6)){pe966Mundo(alvoC[1],_pe966A);const dx=_pe966A.x-w.x,dz=_pe966A.z-w.z,dy=_pe966A.y-w.y,dd=Math.hypot(dx,dz)||1;const f=Math.max(0,dd-.35)/dd;
+      w.acao={t:0,dur:.42,dx:dx*f,dz:dz*f,dy:w.voa?dy*.8:0,feito:false,slot:alvoC[0]};w.cd=w.K.cd*.75;}}
+  return vel;}
+function pe966Revide(w,A){PE966.stats.revides++;const S=PE966.slots[A.slot];if(S)S.cd=Math.min(S.K.cd+1,S.cd+PE966.ATRASO);try{const g=S?S.g:null;if(g){pe966Mundo(g,_pe966A);_pe966A.y+=S.chao?.3:0;pe966Fx(_pe966A.x,_pe966A.y,_pe966A.z,w.K.cor);pe966Som(w.K);pe966Ono(w.K,_pe966A.x,_pe966A.y+.3,_pe966A.z,true);}}catch(e){}}
+/* ---------- o leitor também acerta os selvagens ---------- */
+function pe966SelvVivos(){const L=PE966.selv.luta;if(!L||!L.ativa)return [];return L.grupo.bichos.filter(w=>w.vivo);}
+function pe966FeixeSelv(dir,alvo){const V=pe966SelvVivos();if(!V.length)return;const pl=cavPos();const fx=Math.sin(dir),fz=Math.cos(dir);let len=alvo?Math.hypot(alvo.x-pl.x,alvo.z-pl.z):9;try{if(typeof c452Livre==='function'&&c452Livre()&&!alvo)len=16;}catch(e){}
+  let best=null,bu=1e9;for(const w of V){const dx=w.x-pl.x,dz=w.z-pl.z;const u=dx*fx+dz*fz;if(u<.3||u>len+.4)continue;const perp=Math.abs(dx*fz-dz*fx);if(perp<(w.voa?.85:.65)&&u<bu&&pe966Visao(pl.x,pl.z,w.x,w.z)){bu=u;best=w;}}
+  if(best){pe966FereSelv(best,PE966.LEITOR.feixe,'leitor');pe966Fx(best.x,best.y+(best.voa?0:.4),best.z,0xc8f0ff);}}
+function pe966BolasTick(){if(!PE966.bolas.length)return;const V=pe966SelvVivos();for(let i=PE966.bolas.length-1;i>=0;i--){const o=PE966.bolas[i];if(!o||!o.g||!o.g.parent||o.t>=o.vida||o.scene!==ACTIVE){PE966.bolas.splice(i,1);continue;}
+    for(const w of V){if(Math.hypot(o.g.position.x-w.x,o.g.position.z-w.z)<.75&&Math.abs(o.g.position.y-(w.y+.4))<1.6){pe966FereSelv(w,PE966.LEITOR.fogo,'leitor');pe966Fx(w.x,w.y+.4,w.z,0x9ad0ff);PE966.bolas.splice(i,1);break;}}}}
+/* sem inimigo da sala na mira (ou numa sala sem inimigos), o ataque do leitor sai no selvagem da briga */
+function pe966LeitorAtaca(tipo){if(!PE966.selvOn)return false;const V=pe966SelvVivos();if(!V.length)return false;if(CUR!=='room'||CAV.morto)return false;try{if(uiBlocked())return false;}catch(e){}
+  const sala=cavRoom();const temCav=!!(sala&&CAV.salas[sala]);let livreMira=false;try{livreMira=typeof c452Livre==='function'&&c452Livre();}catch(e){}
+  if(temCav){if(livreMira)return false;let a=null;try{a=cavAlvo();}catch(e){}if(a)return false;}
+  if(PE966.recLeitor>0)return true;const pl=cavPos();let w=null,bd=12;for(const q of V){const d=Math.hypot(q.x-pl.x,q.z-pl.z);if(d<bd){bd=d;w=q;}}if(!w)return false;
+  const dir=livreMira?cavMira():Math.atan2(w.x-pl.x,w.z-pl.z);if(CH.sitting){try{standUp();}catch(e){}}if(!pl.fp){CH.dir=dir;try{syncP();}catch(e){}}
+  PE966.recLeitor=.5;if(temCav)CAV.recVento=Math.max(CAV.recVento||0,.5);try{cavFeixe(dir,null);}catch(e){pe966Erro('feixe do leitor',e);}return true;}
+function pe966PoderSelv(id){if(!/^(tinta|raio|tempestade|perg_tempestade)$/.test(String(id)))return;const V=pe966SelvVivos();if(!V.length)return;const pl=cavPos();for(const w of V){if(Math.hypot(w.x-pl.x,w.z-pl.z)<7){pe966FereSelv(w,PE966.LEITOR.poder,'leitor');pe966Fx(w.x,w.y+.4,w.z,0xd8c0ff);}}}
+/* ---------- liga / desliga ---------- */
+function pe966Desliga(){pe966Desfaz();pe966Larga('desliga');for(const k in PE966.slots){pe966SoltaAlvo(PE966.slots[k]);PE966.slots[k].acao=null;}for(const k in PE966.selv.salas)pe966Esconde(k,true);
+  for(const T of PE966.tiros)if(T.P)T.P.t=Math.max(T.P.t,T.P.vida-.15);PE966.tiros.length=0;PE966.on=false;}
+function pe966Liga(){PE966.on=true;for(const k in PE966.selv.salas){const S=PE966.selv.salas[k];S.escondida=true;}}
+/* ---------- instalação: só embrulhos ---------- */
+if(PE966.on){
+  try{const g0=gearTick;gearTick=function(dt){if(!PE966.on)return g0.apply(this,arguments);try{pe966Desfaz();pe966Antes();}catch(e){pe966Erro('antes',e);}
+      const r=g0.apply(this,arguments);try{pe966Tick(Math.min(.05,Math.max(0,+dt||0)));}catch(e){pe966Erro('tick',e);}return r;};}catch(e){pe966Erro('gearTick',e);}
+  /* o golpe invisível da v400 sai: o ataque novo, à vista, toma o lugar dele */
+  try{const c0=comp400Tick;comp400Tick=function(dt){if(PE966.on){for(const s of ['bicho','pet']){const R=GEAR[s]&&GEAR[s].userData&&GEAR[s].userData.comp400;if(R&&R.cd<1)R.cd=1;}}return c0.apply(this,arguments);};}catch(e){pe966Erro('comp400Tick',e);}
+  try{const s0=setActive;setActive=function(){try{for(const k in PE966.slots){const S=PE966.slots[k];S.aplic=null;S.acao=null;pe966SoltaAlvo(S);}PE966.tiros.length=0;PE966.bolas.length=0;if(PE966.selv.luta)pe966Larga('cena');}catch(e){pe966Erro('setActive',e);}return s0.apply(this,arguments);};}catch(e){pe966Erro('setActive',e);}
+  if(PE966.selvOn){
+    try{const f0=cavFeixe;cavFeixe=function(dir,alvo){const r=f0.apply(this,arguments);try{if(PE966.on)pe966FeixeSelv(dir,alvo);}catch(e){pe966Erro('feixe',e);}return r;};}catch(e){pe966Erro('cavFeixe',e);}
+    try{const b0=cavBolaFogo;cavBolaFogo=function(dir,alvo){const n0=CAV.tiros.length;const r=b0.apply(this,arguments);try{if(PE966.on&&pe966SelvVivos().length){for(let i=CAV.tiros.length-1;i>=n0&&i>=0;i--){const o=CAV.tiros[i];if(o&&o.tipo==='fogo'){PE966.bolas.push(o);break;}}}}catch(e){pe966Erro('bola',e);}return r;};}catch(e){pe966Erro('cavBolaFogo',e);}
+    try{const a0=atacar151;atacar151=function(tipo){try{if(PE966.on&&pe966LeitorAtaca(tipo))return;}catch(e){pe966Erro('atacar',e);}return a0.apply(this,arguments);};}catch(e){pe966Erro('atacar151',e);}
+    try{const p0=podUsar;podUsar=function(id){const r=p0.apply(this,arguments);try{if(r&&PE966.on)pe966PoderSelv(id);}catch(e){pe966Erro('poder',e);}return r;};}catch(e){pe966Erro('podUsar',e);}
+  }
+}
+window.__pets966={
+  estado:()=>({on:PE966.on,selvagens:PE966.selvOn,slots:Object.values(PE966.slots).map(S=>({vaga:S.nome,id:S.id,tipo:S.tipo,dano:S.K.dano,recarga:S.K.cd,cd:+S.cd.toFixed(2),acao:S.acao?S.acao.modo:null,contraInimigos:S.cav})),
+    tiros:PE966.tiros.length,luta:PE966.selv.luta?{grupo:PE966.selv.luta.grupo.id,ativa:PE966.selv.luta.ativa,vidas:PE966.selv.luta.grupo.bichos.map(w=>w.hp)}:null,save:pe966Le()}),
+  stats:PE966.stats,erros:PE966.erros,tabela:pe966Tabela,tipos:PE966_TIPOS,tipo:id=>{const k=pe966TipoDe(id,COMP400_BY[id]?COMP400_BY[id].slot:'bicho');return Object.assign({tipo:k},PE966_TIPOS[k]);},
+  desliga:pe966Desliga,liga:pe966Liga,
+  selvagens:{salas:PE966_SALAS,campo:PE966_CAMPO,
+    grupos:()=>{const out=[];for(const k in PE966.selv.salas){const S=PE966.selv.salas[k];out.push({sala:k,estado:S.estado,info:S.info,grupos:(S.grupos||[]).map(G=>({id:G.id,tipo:G.tipo,voa:G.voa,ponto:[+G.ax.toFixed(2),+G.az.toFixed(2)],nota:G.nota,vencido:G.vencido,bichos:G.bichos.map(w=>({x:+w.x.toFixed(2),z:+w.z.toFixed(2),y:+w.y.toFixed(2),hp:w.hp,vivo:w.vivo,visivel:w.g.visible}))}))});}return out;},
+    luta:()=>PE966.selv.luta?{grupo:PE966.selv.luta.grupo.id,ativa:PE966.selv.luta.ativa,foco:PE966.selv.luta.foco?PE966.selv.luta.foco.i:null,vidas:PE966.selv.luta.grupo.bichos.map(w=>w.hp)}:null,
+    zera:()=>{if(!WEBMASTER)return 'só com Webmaster';const s=pe966Le();s.vencidas={};pe966Grava();for(const k in PE966.selv.salas)for(const G of PE966.selv.salas[k].grupos||[])if(G.vencido)pe966Revive(G);return 'ok';},
+    aqui:i=>{if(!WEBMASTER)return 'só com Webmaster';const key=pe966SalaAtual();const S=key&&PE966.selv.salas[key];const G=S&&S.grupos[i||0];if(!G)return 'sem dupla';const W=ROOM.world;for(let a=0;a<12;a++){const x=G.ax+Math.cos(a*.52)*4,z=G.az+Math.sin(a*.52)*4;if(pe966LivreW(W,x,z,.4)){CH.x=x;CH.z=z;CH.dir=Math.atan2(G.ax-x,G.az-z);try{syncP();}catch(e){}return [+x.toFixed(2),+z.toFixed(2)];}}return 'sem lugar';}}};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
