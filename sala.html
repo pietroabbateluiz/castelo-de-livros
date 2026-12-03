@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v983</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v984</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -159752,6 +159752,225 @@ window.__moradores983={get estado(){const S=MR983G;if(!S.on)return 'desligado'+(
   liga:()=>{MR983G.ativo=true;MR983G.stats.idas++;for(const r of MR983G.regs)mr983Poe(r,r.mr983.novo);return MR983G.regs.map(r=>r.id+':'+r.chave);},
   passo:()=>{try{np982Quadro();}catch(e){mr983Erro('passo',e);}return MR983G.regs.map(r=>r.id+':'+r.chave+':'+(r.velho?r.nivel:'velho'));},
   fotos:(id,dist,alt,giro)=>window.__npcs982&&window.__npcs982.fotos(id,dist,alt,giro)};
+
+/* ===================== v984 · O ARCO DO BENTO VIRA UM ARCO LONGO DE VERDADE: BRAÇOS CURVOS COM PONTAS RECURVADAS, EMPUNHADURA DE COURO E CORDA TESA (bloco `AR984`) =====================
+   Pedido do Luiz (03/12, 16:02), depois das fotos do Bento novo (v978/`BE979`): «pode deixar como está, mas o arco atual está muito ruim, nem parece
+   um arco».
+   COMO ERA: o arco do Bento esculpido (peça 'arco' do `BE979`) era um tubo de 1,45 m quase reto: a madeira curvava só 5 cm (da corda à
+     empunhadura), o tubo tinha 1,7 cm de raio, a corda 2,2 mm e ficava colada na madeira, e o plano do arco estava virado de lado — de frente e
+     de três quartos ele aparecia como uma vara fina. A mão esquerda segurava o braço de cima, 30 cm acima da empunhadura.
+   AGORA: um ARCO LONGO de teixo que se reconhece de longe — dois braços de madeira em curva (secção em D: dorso claro de alburno, barriga
+     cor de mel do cerne, veio comprido, nós escuros raros e um brilho leve pintado nas quinas), as pontas RECURVADAS para fora com ponteiras de
+     chifre (sulco, laço da corda), a EMPUNHADURA no meio enrolada em couro em espiral com dois anéis de cordão, e a CORDA reta e tesa de ponta a
+     ponta (clara, mais grossa nas versões de longe para não sumir), encostada na barriga da recurva, com o serviço escuro e o ponto de encaixe
+     perto da mão. Da corda ao centro da empunhadura: 19 cm. Inteiro (de ponteira a ponteira) 1,78 m na escala do jogo — o tamanho dele —,
+     segurado PELA EMPUNHADURA na mão esquerda, com a ponteira de baixo assente no chão ao lado do pé (4 mm, sem atravessar o pé nem o chão) e
+     a de cima abaixo do gorro; o plano do arco virado para a frente (a corda para fora e um pouco para trás), para a curva e a corda aparecerem
+     de frente e de três quartos.
+     Para a mão ficar na empunhadura de um arco desse tamanho, o antebraço esquerdo desce um pouco (cotovelo −0,98 → −0,50 rad) e o pulso
+     dobra mais (−0,42 → −0,75 rad), com outro nome no cache do escultor; todo o resto da figura fica como está.
+   COMO: só embrulhos de três funções do `BE979` (mesmo escopo): `be979PecaG` (a peça 'arco' ganha as três versões novas, em passos curtos
+     para as fatias do `fat8Go`), `be979Esqueleto` (a pose do braço e o lugar do arco; o comprimento do braço de baixo é resolvido para a
+     ponteira tocar o chão) e `be979BracoB` (o pulso esquerdo). O arco continua dentro da malha única do Bento, com o mesmo material: vale em
+     todos os usos do modelo (pátio da Histórica, Contos, guarda da escada v439, portão das Ameias v444, aliado do duelo v963), nas três versões
+     (fina 7 440 triângulos no arco, grossa 2 436, de longe 800) e no Papel (o material vira «·papel» como o resto do Bento).
+   Chave: `?arco984=0` (tudo como era: nem os embrulhos entram). Gancho `window.__arco984`: `estado`, `stats`, `erros`, `info()` (medidas do
+   arco posto: mão, eixo, comprimentos, ponta no chão, topo), `desliga()` / `liga()` (refazem o modelo do Bento com o arco velho / o novo, em
+   fatias), `refaz()`, `forma()`, `pose`. */
+
+/* ---------------- 1) A FORMA DO ARCO — espaço do arco: origem no centro da empunhadura, y ao longo do arco (para cima), z da corda para o dorso
+   da madeira (a corda fica em z = −Dg), x de lado (a largura do braço). Braço de cima até y = Lt, braço de baixo até y = −Lb (nas ponteiras). ---------------- */
+const AR984_K={dorso:0xdcbd88,barriga:0xae6a3c,veio:0x5a2e14,couro:0x4b2c19,couroB:0x8a5e38,couroE:0x24150c,anel:0xd8b47a,
+  chifre:0xf0e6cc,chifreP:0xc29a62,junta:0x2e2016,corda:0xf4eedc,servico:0x5a3e28,ponto:0x9a2c1e};
+const AR984_P={H:0.062,Dg:0.19,Rk:0.09,tR:0.74,pB:1.8,
+  /* perfis do braço (meia largura a, meio dorso hk, meia barriga hb) na raiz e na ponta */
+  a0:0.0165,a1:0.0074,k0:0.014,k1:0.0055,b0:0.022,b1:0.0078,
+  /* versões: [pontos ao longo, lados do braço, couro ao longo, couro em volta, lados da ponteira, lados da corda, raio da corda, laço em volta] */
+  nv:{fino:[150,14,36,20,14,8,0.0030,12],grosso:[72,9,10,12,8,6,0.0040,8],longe:[30,6,4,8,6,4,0.0058,0]}};
+const AR984_DC={};
+const ar984Cl=(v,a,b)=>v<a?a:(v>b?b:v);
+const ar984S=(a,b,x)=>{const t=ar984Cl((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+const ar984Lin=h=>cp579Hex(h);
+const ar984Mx=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const ar984Mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+/* ruído determinístico em [0,1] (o mesmo do be979) */
+function ar984R(x,y,z){return be979R(x,y,z);}
+/* forma: Lt e Lb (comprimentos dos braços até a ponteira); resolve a flecha Dc de cada braço para a barriga tocar a corda em z = −Dg */
+function ar984Forma(Lt,Lb,op){const P=Object.assign({},AR984_P,op||{});const H=P.H;
+  const tq=(d,Ls)=>ar984Cl((d-H)/(Ls-H),0,1);
+  const prof=t=>{const k=Math.pow(t,0.85);return {a:P.a0+(P.a1-P.a0)*k,hk:P.k0+(P.k1-P.k0)*k,hb:P.b0+(P.b1-P.b0)*k};};
+  const rec=t=>{const q=(t-P.tR)/(1-P.tR);return q>0?P.Rk*Math.pow(q,2.5):0;};
+  const zLimb=(t,Dc)=>-Dc*Math.pow(t,P.pB)+rec(t);
+  /* a flecha Dc não depende do comprimento (a forma do braço é a mesma em t): resolvida uma vez por conjunto de parâmetros */
+  const chave=[P.Dg,P.Rk,P.tR,P.pB,P.b0,P.b1].join(',');let Dc=AR984_DC[chave];
+  if(Dc===undefined){let lo=0.02,hi=0.6;for(let it=0;it<34;it++){const d=(lo+hi)/2;let mn=1e9;for(let i=0;i<=80;i++){const t=i/80;const z=zLimb(t,d)-prof(t).hb;if(z<mn)mn=z;}if(mn>-P.Dg)lo=d;else hi=d;}Dc=AR984_DC[chave]=(lo+hi)/2;}
+  const Dt=Dc,Db=Dc;
+  const F={P,Lt,Lb,Dt,Db,H};
+  F.t=y=>tq(Math.abs(y),y>=0?Lt:Lb);
+  F.zc=y=>zLimb(F.t(y),y>=0?Dt:Db);
+  F.dz=y=>{const e=0.0006;return (F.zc(y+e)-F.zc(y-e))/(2*e);};
+  F.prof=y=>prof(F.t(y));
+  /* referencial no ponto y: C (centro), T (tangente), N (normal para o dorso) */
+  F.quadro=y=>{const z=F.zc(y),d=F.dz(y);const l=Math.hypot(1,d);const T=[0,1/l,d/l];return {C:[0,y,z],T,N:[0,-T[2],T[1]]};};
+  /* ponta (fim da madeira): s = +1 em cima, −1 embaixo; T = eixo da ponteira (para fora do arco), Nd = normal para o dorso */
+  F.ponta=s=>{const y=s>0?Lt:-Lb;const q=F.quadro(y-s*0.0004);const T=s>0?q.T:[-q.T[0],-q.T[1],-q.T[2]];return {C:[0,y,F.zc(y)],T,Nd:q.N};};
+  return F;}
+/* perfil da ponteira de chifre (l ao longo do eixo da ponteira, r raio) */
+const AR984_CHIFRE=[[-0.006,0.0084],[0.002,0.0090],[0.006,0.0086],[0.0105,0.0067],[0.0145,0.0068],[0.019,0.0086],[0.027,0.0088],[0.036,0.0078],[0.044,0.0062],[0.0495,0.0044],[0.0528,0.0024],[0.054,0.0]];
+const AR984_SULCO=0.0125;
+
+/* ---------------- 2) A MALHA DO ARCO (tubos com cor por vértice): braços de madeira em D com veio, empunhadura de couro enrolado com dois anéis,
+   ponteiras de chifre, corda tesa (encostada na barriga da recurva, reta no resto) com o serviço do meio e o laço em cada ponteira ---------------- */
+/* acumulador de malha: P posições, N normais, C cores, I índices */
+function ar984Acc(){return {P:[],N:[],C:[],I:[],nv:0};}
+function ar984V(A,p,n,c){A.P.push(p[0],p[1],p[2]);const l=Math.hypot(n[0],n[1],n[2])||1;A.N.push(n[0]/l,n[1]/l,n[2]/l);A.C.push(c[0],c[1],c[2]);return A.nv++;}
+/* grade nA × nR (o anel repete o primeiro vértice no fim); a ordem dos triângulos segue a normal dos vértices (frente para fora) */
+function ar984Grade(A,v0,nA,nR){let sw=0;const P=A.P,N=A.N;
+  for(let i=0;i<nA-1&&!sw;i++)for(let j=0;j<nR-1;j++){const a=v0+i*nR+j,b=a+1,c=a+nR;const ux=P[b*3]-P[a*3],uy=P[b*3+1]-P[a*3+1],uz=P[b*3+2]-P[a*3+2],vx=P[c*3]-P[a*3],vy=P[c*3+1]-P[a*3+1],vz=P[c*3+2]-P[a*3+2];
+    const fx=uy*vz-uz*vy,fy=uz*vx-ux*vz,fz=ux*vy-uy*vx;const d=fx*N[a*3]+fy*N[a*3+1]+fz*N[a*3+2];if(Math.abs(d)>1e-12){sw=d>0?1:-1;break;}}
+  for(let i=0;i<nA-1;i++)for(let j=0;j<nR-1;j++){const a=v0+i*nR+j,b=a+1,c=a+nR,d=c+1;if(sw>=0)A.I.push(a,b,c,b,d,c);else A.I.push(a,c,b,b,c,d);}}
+function ar984Geo(A){const T=THREE;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(A.P,3));g.setAttribute('normal',new T.Float32BufferAttribute(A.N,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(A.C,3));g.setIndex(A.I);g.computeBoundingBox();g.computeBoundingSphere();return g;}
+const ar984Add=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
+/* cor da madeira: dorso claro (alburno) e barriga mais quente (cerne), veio comprido ao longo do braço, nós escuros raros e um brilho leve
+   pintado nas quinas do dorso (aparece de frente e de três quartos) */
+function ar984CorMadeira(y,c,s,x,n){const K=AR984_K;let cor=ar984Mx(ar984Lin(K.barriga),ar984Lin(K.dorso),ar984S(-0.1,0.35,s));
+  const v=ar984R(x*150+n*150+3.1,y*3.2,1.7),v2=ar984R(x*420+n*420,y*9.5+5.3,8.2);let k=0.84+0.22*v+0.08*(v2-0.5);
+  const nO=ar984R(y*2.3+11.7,c*1.3+s*1.1,4.4);if(nO>0.86)k*=0.72+0.28*ar984S(0.95,0.86,nO);
+  if(Math.abs(s-0.06)<0.05)cor=ar984Mx(cor,ar984Lin(K.veio),0.25);
+  const hl=Math.exp(-Math.pow(Math.abs(c)-0.8,2)/0.02)*ar984S(0.0,0.5,s);k*=1+0.28*hl;return ar984Mul(cor,k);}
+/* braços: um tubo de ponta a ponta (a parte do meio fica dentro do couro) */
+function ar984Bracos(A,F,nA,nR){const L=F.Lt+F.Lb,v0=A.nv;
+  for(let i=0;i<=nA;i++){const u=i/nA;const y=-F.Lb+L*(0.5-0.5*Math.cos(Math.PI*u))*0.18+L*u*0.82;const q=F.quadro(y);const pr=F.prof(y);
+    for(let j=0;j<=nR;j++){const th=j/nR*Math.PI*2;const c=Math.cos(th),s=Math.sin(th);const p=s>=0?3:2.1,b=s>=0?pr.hk:pr.hb;
+      const xe=Math.sign(c)*Math.pow(Math.abs(c),2/p),ne=Math.sign(s)*Math.pow(Math.abs(s),2/p);const x=pr.a*xe,n=b*ne;
+      const gx=Math.sign(xe)*Math.pow(Math.abs(xe),p-1)/pr.a,gn=Math.sign(ne)*Math.pow(Math.abs(ne),p-1)/b;
+      const P=[x,q.C[1]+q.N[1]*n,q.C[2]+q.N[2]*n];const Nn=[gx,q.N[1]*gn,q.N[2]*gn];
+      ar984V(A,P,Nn,ar984CorMadeira(y,c,s,x,n));}}
+  ar984Grade(A,v0,nA+1,nR+1);}
+/* empunhadura: couro enrolado em espiral (no fino, com relevo), dois anéis de cordão nas pontas, afinando até a madeira */
+function ar984Couro(A,F,nA,nR,relevo){const K=AR984_K,H=F.H,v0=A.nv;const yE=H+0.006;const Co=ar984Lin(K.couro),CoB=ar984Lin(K.couroB),CoE=ar984Lin(K.couroE),An=ar984Lin(K.anel);
+  const ys=[];ys.push(-yE);for(let i=0;i<=nA;i++)ys.push(-H+0.008+(2*H-0.016)*i/nA);ys.push(yE);
+  const pre=[-H,-H+0.0085,H-0.0085,H];for(const y of pre)ys.push(y);ys.sort((a,b)=>a-b);
+  for(const y of ys){const q=F.quadro(y);const d=Math.abs(y);
+    for(let j=0;j<=nR;j++){const th=j/nR*Math.PI*2;const c=Math.cos(th),s=Math.sin(th);let rx=0.0215,rn=0.0236,cor;
+      if(d>H+0.001){const k=ar984S(yE,H,d);rx=0.0168+(0.0228-0.0168)*k;rn=0.0175+(0.025-0.0175)*k;cor=An;}
+      else if(d>H-0.0085){rx+=0.0014;rn+=0.0014;cor=ar984Mul(An,0.9+0.14*ar984R(th*3,y*900,2));}
+      else{const ph=y/0.0105+th/(Math.PI*2);const f=ph-Math.floor(ph);const bord=Math.pow(2*f-1,8);const rel=relevo?0.0011*(1-bord):0;rx+=rel;rn+=rel;
+        cor=ar984Mx(ar984Mx(Co,CoB,0.45*(1-bord)*ar984S(0.25,0.75,f)),CoE,0.75*bord);cor=ar984Mul(cor,0.9+0.18*ar984R(th*4,y*300,5));}
+      const x=rx*c,n=-0.004+rn*s;ar984V(A,[x,q.C[1]+q.N[1]*n,q.C[2]+q.N[2]*n],[c/rx,q.N[1]*s/rn,q.N[2]*s/rn],cor);}}
+  ar984Grade(A,v0,ys.length,nR+1);}
+/* ponteira de chifre no fim de cada braço (torno ao longo do eixo da ponteira) */
+function ar984Chifre(A,F,s,nR,poucos){const K=AR984_K,Pt=F.ponta(s);const T=Pt.T,X=[1,0,0],Nd=Pt.Nd;const v0=A.nv;
+  const prof=poucos?AR984_CHIFRE.filter((e,i)=>i%2===0||i===AR984_CHIFRE.length-1):AR984_CHIFRE;const Ch=ar984Lin(K.chifre),ChP=ar984Lin(K.chifreP),Ju=ar984Lin(K.junta);
+  for(let i=0;i<prof.length;i++){const [l,r]=prof[i];const lp=prof[Math.max(0,i-1)],ln=prof[Math.min(prof.length-1,i+1)];const dr=(ln[1]-lp[1])/Math.max(1e-5,ln[0]-lp[0]);
+    const C=ar984Add(Pt.C,T,l);let cor=l<0.0045?ar984Mx(Ju,Ch,ar984S(0.0025,0.0045,l)*0.6):ar984Mx(Ch,ChP,ar984S(0.02,0.054,l));
+    for(let j=0;j<=nR;j++){const th=j/nR*Math.PI*2;const c=Math.cos(th),sn=Math.sin(th);const rad=[X[0]*c+Nd[0]*sn,X[1]*c+Nd[1]*sn,X[2]*c+Nd[2]*sn];
+      const veio=1+0.08*Math.sin(th*3+l*90)*(l>0.006?1:0);ar984V(A,ar984Add(C,rad,r),ar984Add(rad,T,-dr),ar984Mul(cor,veio));}}
+  ar984Grade(A,v0,prof.length,nR+1);}
+/* caminho da corda: casco de baixo (lado da corda, z menor) dos pontos da barriga, de ponteira a ponteira, mais o laço em cada sulco */
+function ar984CaminhoCorda(F,nS,rs){const pts=[];const L=F.Lt+F.Lb;
+  for(let i=0;i<=nS;i++){const u=i/nS;const w=0.5-0.5*Math.cos(Math.PI*u);const y=-F.Lb+L*(0.75*u+0.25*w);const q=F.quadro(y);const hb=F.prof(y).hb;pts.push([q.C[1]-q.N[1]*hb,q.C[2]-q.N[2]*hb]);}
+  for(const s of [-1,1]){const Pt=F.ponta(s);const rS=AR984_CHIFRE[4][1];const p=ar984Add(ar984Add(Pt.C,Pt.T,AR984_SULCO),Pt.Nd,-rS);if(s<0)pts.unshift([p[1],p[2]]);else pts.push([p[1],p[2]]);}
+  pts.sort((a,b)=>a[0]-b[0]);
+  const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const H=[];
+  for(const p of pts){while(H.length>=2&&cr(H[H.length-2],H[H.length-1],p)<=0)H.pop();H.push(p);}
+  /* afasta o eixo da corda da barriga pelo raio da corda (normal de baixo do casco) */
+  const out=[];for(let i=0;i<H.length;i++){const a=H[Math.max(0,i-1)],b=H[Math.min(H.length-1,i+1)];let dy=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dy,dz)||1;dy/=l;dz/=l;out.push([H[i][0]+dz*rs,H[i][1]-dy*rs]);}
+  return out;}
+/* corda: tubo fino e claro pelo caminho; o trecho reto ganha o serviço escuro perto da mão e o ponto de encaixe vermelho */
+function ar984Corda(A,F,nS,nR,rs){const K=AR984_K;let C=ar984CaminhoCorda(F,nS,rs);
+  const cortes=[-0.055,-0.05,0.026,0.031,0.04,0.045,0.112,0.117];const Q=[C[0]];
+  for(let i=1;i<C.length;i++){const a=C[i-1],b=C[i];for(const y of cortes)if(y>a[0]+1e-4&&y<b[0]-1e-4){const t=(y-a[0])/(b[0]-a[0]);Q.push([y,a[1]+(b[1]-a[1])*t]);}Q.push(b);}
+  C=Q;const Co=ar984Lin(K.corda),Se=ar984Lin(K.servico),Pn=ar984Lin(K.ponto);const v0=A.nv;
+  for(let i=0;i<C.length;i++){const a=C[Math.max(0,i-1)],b=C[Math.min(C.length-1,i+1)];let dy=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dy,dz)||1;dy/=l;dz/=l;
+    const y=C[i][0];const serv=y>-0.0525&&y<0.1145,pt=y>0.0285&&y<0.0425;const r=rs*(pt?1.55:(serv?1.3:1));const cor=pt?Pn:(serv?Se:ar984Mul(Co,0.95+0.08*ar984R(y*60,1,2)));
+    const Bn=[0,-dz,dy];for(let j=0;j<=nR;j++){const th=j/nR*Math.PI*2+Math.PI/nR;const c=Math.cos(th),s=Math.sin(th);const rad=[c,Bn[1]*s,Bn[2]*s];
+      ar984V(A,[rad[0]*r,C[i][0]+rad[1]*r,C[i][1]+rad[2]*r],rad,cor);}}
+  ar984Grade(A,v0,C.length,nR+1);return C;}
+/* laço da corda em volta do sulco de cada ponteira */
+function ar984Laco(A,F,s,nT,nR,rs){const Pt=F.ponta(s);const T=Pt.T,X=[1,0,0],Nd=Pt.Nd;const R0=AR984_CHIFRE[4][1]+rs*0.6;const C0=ar984Add(Pt.C,T,AR984_SULCO);const Co=ar984Lin(AR984_K.corda);const v0=A.nv;
+  for(let i=0;i<=nT;i++){const a=i/nT*Math.PI*2;const e=[X[0]*Math.cos(a)+Nd[0]*Math.sin(a),X[1]*Math.cos(a)+Nd[1]*Math.sin(a),X[2]*Math.cos(a)+Nd[2]*Math.sin(a)];const cen=ar984Add(C0,e,R0);
+    for(let j=0;j<=nR;j++){const b=j/nR*Math.PI*2;const rad=[e[0]*Math.cos(b)+T[0]*Math.sin(b),e[1]*Math.cos(b)+T[1]*Math.sin(b),e[2]*Math.cos(b)+T[2]*Math.sin(b)];ar984V(A,ar984Add(cen,rad,rs),rad,ar984Mul(Co,0.92));}}
+  ar984Grade(A,v0,nT+1,nR+1);}
+/* uma versão do arco inteiro (nome: fino | grosso | longe), em passos curtos para as fatias do fat8Go */
+function* ar984ArcoGeoG(F,nome){const q=AR984_P.nv[nome]||AR984_P.nv.grosso;const [nA,nR,cA,cR,hR,sR,rs,lR]=q;const A=ar984Acc();
+  ar984Bracos(A,F,nA,nR);yield 'ar984 braços '+nome;ar984Couro(A,F,cA,cR,nome==='fino');for(const s of [-1,1])ar984Chifre(A,F,s,hR,nome==='longe');yield 'ar984 couro '+nome;
+  ar984Corda(A,F,nome==='fino'?260:(nome==='grosso'?110:44),sR,rs);if(lR)for(const s of [-1,1])ar984Laco(A,F,s,lR,Math.max(4,lR>>1),rs);yield 'ar984 corda '+nome;
+  const g=ar984Geo(A);g.name='v984 arco · '+nome;g.userData.ar984=nome;return g;}
+function ar984ArcoGeo(F,nome){const it=ar984ArcoGeoG(F,nome);let r;do{r=it.next();}while(!r.done);return r.value;}
+/* ponto mais baixo do arco (ponteira de baixo e o fim do braço) para a matriz M (espaço do arco → mundo) */
+function ar984MaisBaixo(F,M){const Pt=F.ponta(-1);const e=M.elements;let mn=1e9;
+  for(const [l,r] of AR984_CHIFRE){const p=ar984Add(Pt.C,Pt.T,l);const y=e[1]*p[0]+e[5]*p[1]+e[9]*p[2]+e[13];const ny=Math.hypot(e[1],e[5],e[9]);const v=y-r*ny*Math.sqrt(Math.max(0,1-Math.pow((e[1]*Pt.T[0]+e[5]*Pt.T[1]+e[9]*Pt.T[2])/ny,2)));if(v<mn)mn=v;}
+  return mn;}
+
+/* ---------------- 3) A POSE DO ARCO: segurado PELA EMPUNHADURA na mão esquerda, ponteira de baixo assente no chão, plano virado para a frente ----------------
+   Para a mão ficar na empunhadura de um arco do tamanho dele (e não 30 cm acima, como era), o antebraço esquerdo desce um pouco
+   (cotovelo −0,98 → −0,50 rad) e o pulso dobra mais (−0,42 → −0,75 rad): o eixo do punho fechado continua quase em pé. O resto da figura
+   não muda. O braço de baixo é resolvido para a ponteira tocar o chão; o de cima, para a ponta ficar abaixo do gorro. */
+const AR984_POSE={cotovelo:-0.5,pulso:-0.75,mao:0.0,fi:0.38,inclZ:0.10,topo:1.79,chao:0.004,LtMin:0.6,LtMax:0.95,LbMin:0.6,LbMax:1.1};
+/* furo do punho fechado no espaço do antebraço (a mesma conta do be979Esqueleto, com o pulso novo) */
+function ar984Furo(R,w){const W=R.punhoE,k=2.15;const hole=[W[0]-0.011*k,W[1]-0.055*k,W[2]+0.002*k];const c=Math.cos(w),sn=Math.sin(w);const py=hole[1]-W[1],pz=hole[2]-W[2];
+  return {p:[hole[0],W[1]+py*c-pz*sn,W[2]+py*sn+pz*c],ax:[0,-sn,c]};}
+/* ponto mais alto (ponteira de cima) para a matriz M */
+function ar984MaisAlto(F,M){const Pt=F.ponta(1);const e=M.elements;let mx=-1e9;const ny=Math.hypot(e[1],e[5],e[9]);const ty=(e[1]*Pt.T[0]+e[5]*Pt.T[1]+e[9]*Pt.T[2])/ny;
+  for(const [l,r] of AR984_CHIFRE){const p=ar984Add(Pt.C,Pt.T,l);const y=e[1]*p[0]+e[5]*p[1]+e[9]*p[2]+e[13]+r*ny*Math.sqrt(Math.max(0,1-ty*ty));if(y>mx)mx=y;}return mx;}
+/* monta o referencial do arco no mundo e resolve os comprimentos; põe J.arco (filho do antebraço) nesse lugar */
+function ar984PoeArco(S,J){const T=THREE,Q=AR984_POSE;J.raiz.updateMatrixWorld(true);
+  const fu=ar984Furo(S.R,Q.pulso);const Mf=J.cotoveloE.matrixWorld;
+  const Hw=new T.Vector3(fu.p[0],fu.p[1],fu.p[2]).applyMatrix4(Mf);const Aw=new T.Vector3(fu.ax[0],fu.ax[1],fu.ax[2]).transformDirection(Mf).normalize();
+  if(Q.inclZ)Aw.applyAxisAngle(new T.Vector3(0,0,1),-Q.inclZ).normalize();
+  const Sd=new T.Vector3(Math.cos(Q.fi),0,-Math.sin(Q.fi));Sd.addScaledVector(Aw,-Sd.dot(Aw)).normalize();
+  const Zb=Sd.clone().negate(),Xb=new T.Vector3().crossVectors(Aw,Zb).normalize();
+  const G=Hw.clone().addScaledVector(Aw,-Q.mao);const Mw=new T.Matrix4().makeBasis(Xb,Aw,Zb).setPosition(G);
+  /* braço de baixo: a ponteira assenta no chão; braço de cima: a ponta fica abaixo do topo (os dois são independentes) */
+  let lo=Q.LbMin,hi=Q.LbMax;for(let it=0;it<30;it++){const m=(lo+hi)/2;const v=ar984MaisBaixo(ar984Forma(0.8,m),Mw);if(v>Q.chao)lo=m;else hi=m;}const Lb=(lo+hi)/2;
+  lo=Q.LtMin;hi=Math.min(Q.LtMax,Lb);let Lt=hi;if(ar984MaisAlto(ar984Forma(hi,Lb),Mw)>Q.topo){for(let it=0;it<30;it++){const m=(lo+hi)/2;if(ar984MaisAlto(ar984Forma(m,Lb),Mw)>Q.topo)hi=m;else lo=m;}Lt=lo;}
+  const F=ar984Forma(Lt,Lb);
+  const loc=new T.Matrix4().copy(Mf).invert().multiply(Mw);const p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3();loc.decompose(p,q,s);
+  J.arco.position.copy(p);J.arco.quaternion.copy(q);J.arco.scale.set(1,1,1);J.raiz.updateMatrixWorld(true);
+  const Mw2=J.arco.matrixWorld;const r3=v=>+v.toFixed(3);
+  const ext=[F.ponta(-1),F.ponta(1)].map(Pt=>new T.Vector3().fromArray(ar984Add(Pt.C,Pt.T,AR984_CHIFRE[AR984_CHIFRE.length-1][0])).applyMatrix4(Mw2));
+  AR984.medidas={mao:Hw.toArray().map(r3),eixo:Aw.toArray().map(r3),inclinacao:r3(Math.acos(Math.min(1,Aw.y))*180/Math.PI),Lt:r3(Lt),Lb:r3(Lb),
+    cordaPontas:r3(Lt+Lb),inteiro:r3(ext[0].distanceTo(ext[1])),alturaEmPe:r3(ext[1].y-ext[0].y),pontaChao:r3(ar984MaisBaixo(F,Mw2)),topo:r3(ar984MaisAlto(F,Mw2)),
+    pontaBaixo:ext[0].toArray().map(r3),pontaCima:ext[1].toArray().map(r3),flecha:r3(F.Dt),corda:AR984_P.Dg};
+  return F;}
+
+/* ---------------- 4) NO JOGO: embrulhos do be979 (a peça 'arco', o esqueleto e o pulso esquerdo), gancho e refazer o modelo ---------------- */
+const AR984_Q=(()=>{try{return location.search+location.hash;}catch(e){return '';}})();
+const AR984={on:!/[?&#]arco984=0/i.test(AR984_Q),ativo:true,instalado:false,forma:null,medidas:null,erros:[],
+  stats:{modelos:0,tri:null,triVelho:null,maiorPassoMs:0,refeitos:0,falhas:0}};
+function ar984Erro(onde,e){try{if(AR984.erros.length<30)AR984.erros.push(onde+': '+String(e&&e.message||e));if(typeof console!=='undefined'&&console.warn)console.warn('v984 arco',onde,e);}catch(x){}}
+function ar984Bento(){try{return BE979G;}catch(e){return null;}}
+if(AR984.on){try{
+  if(typeof be979PecaG!=='function'||typeof be979Esqueleto!=='function'||typeof be979BracoB!=='function'||typeof be979R!=='function'||typeof cp579Hex!=='function')throw Error('bloco be979 ausente');
+  const pg0=be979PecaG,es0=be979Esqueleto,bb0=be979BracoB;
+  /* pulso esquerdo (mão fechada que segura o arco) */
+  be979BracoB=function(K,o){if(AR984.ativo&&o&&o.s>0&&o.punho)o=Object.assign({},o,{pulso:AR984_POSE.pulso});return bb0.call(this,K,o);};
+  /* esqueleto: antebraço esquerdo um pouco mais baixo; depois o arco posto pela empunhadura */
+  be979Esqueleto=function(S,pose){if(!AR984.ativo)return es0.apply(this,arguments);AR984.forma=null;
+    const base=pose||{};const p2=Object.assign({},base);const r0=(base.cotoveloE&&base.cotoveloE.r)||[0,0,0];p2.cotoveloE=Object.assign({},base.cotoveloE||{},{r:[AR984_POSE.cotovelo,r0[1],r0[2]]});
+    const J=es0.call(this,S,p2);try{AR984.forma=ar984PoeArco(S,J);}catch(e){AR984.stats.falhas++;ar984Erro('pose',e);AR984.forma=null;}return J;};
+  /* a peça 'arco': as três versões novas (o resto das peças segue igual) */
+  be979PecaG=function*(nome,P,res){if(AR984.ativo&&nome==='be979 arco'&&AR984.forma){try{const out={partes:[]};
+      for(const nv of ['fino','grosso','longe']){let t=performance.now();const it=ar984ArcoGeoG(AR984.forma,nv);let r;
+        for(;;){r=it.next();const d=performance.now()-t;if(d>AR984.stats.maiorPassoMs)AR984.stats.maiorPassoMs=Math.round(d*10)/10;if(r.done)break;yield r.value;t=performance.now();}out[nv]=r.value;}
+      AR984.stats.tri={fino:out.fino.index.count/3,grosso:out.grosso.index.count/3,longe:out.longe.index.count/3};AR984.stats.modelos++;return out;}
+    catch(e){AR984.stats.falhas++;ar984Erro('malha',e);}}
+    /* o braço esquerdo muda de pose: outro nome no cache do escultor (o velho não é reaproveitado; o prefixo «be979 » segue sendo limpo pelo be979) */
+    if(AR984.ativo&&nome==='be979 bracoE')return yield* pg0.call(this,nome+' ar984',P,res);
+    const r=yield* pg0.apply(this,arguments);if(nome==='be979 arco'&&r)try{AR984.stats.triVelho={fino:r.fino.index.count/3,grosso:r.grosso.index.count/3,longe:r.longe.index.count/3};}catch(e){}return r;};
+  AR984.instalado=true;}catch(e){ar984Erro('instalar',e);}}
+/* refaz o modelo do Bento com o arco novo (at = true) ou o velho (false): solta as malhas, monta de novo em fatias e troca outra vez */
+function ar984Refaz(at){const G=ar984Bento();if(!AR984.on||!AR984.instalado)return 'chave desligada';if(!G)return 'sem be979';if(G.job)return 'ocupado';
+  AR984.ativo=!!at;try{const M=G.M;for(const r of G.regs)be979Destroca(r);G.M=null;G.falhou=false;
+    if(M)for(const k of ['fino','grosso','longe'])try{if(M[k])M[k].dispose();}catch(e){}try{if(G.mat)G.mat.dispose();}catch(e){}
+    AR984.stats.refeitos++;if(G.regs.length)be979Monta();return G.estado;}catch(e){ar984Erro('refaz',e);return 'erro';}}
+window.__arco984={get estado(){const G=ar984Bento();return !AR984.on?'desligado (chave)':(!AR984.instalado?'não instalado':(AR984.ativo?'arco novo':'arco velho')+' · bento '+(G?G.estado:'?'));},
+  stats:AR984.stats,erros:AR984.erros,pose:AR984_POSE,
+  info:()=>({on:AR984.on,instalado:AR984.instalado,ativo:AR984.ativo,medidas:AR984.medidas,tri:AR984.stats.tri,triVelho:AR984.stats.triVelho,maiorPassoMs:AR984.stats.maiorPassoMs,
+    bento:(()=>{const G=ar984Bento();return G?{estado:G.estado,regs:G.regs.length,trocadas:G.regs.filter(r=>r.velho).length,tri:G.stats.tri,medidas:G.stats.medidas}:null;})()}),
+  desliga:()=>ar984Refaz(false),liga:()=>ar984Refaz(true),refaz:()=>ar984Refaz(AR984.ativo),forma:()=>AR984.forma};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
