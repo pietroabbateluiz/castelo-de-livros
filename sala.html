@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v978</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v979</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -157672,6 +157672,238 @@ window.__bento979={get estado(){return BE979G.estado;},stats:BE979G.stats,erros:
   liga:()=>{BE979G.ativo=true;if(BE979G.M){for(const r of BE979G.regs)be979Troca(r);}else if(BE979G.regs.length)be979Monta();return BE979G.stats.trocas;},
   nivel:n=>{BE979G.forca=n||null;for(const r of BE979G.regs)if(r.velho&&n&&BE979G.M[n]){r.nivel=n;r.m.geometry=BE979G.M[n];}return BE979G.regs.map(r=>r.nivel);},
   monta:()=>{be979Monta();return BE979G.estado;},M:()=>BE979G.M};
+
+/* ===================== v978 · PORTAS: O LEITOR NUNCA FICA PRESO NO CORREDOR/CORTINA (bloco `PT978`) =====================
+   Pedido do Luiz (02/12): «Antes de entrar em cada porta tem um corredor e depois uma cortina. Mas quando o jogo está pesado eu fico
+   preso ali dentro, então nem um nem outro funciona.» Sugeri 6 mudanças e ele respondeu «inclua todos».
+   COMO ERA (v222 vestíbulos + v223 cortinas + v525):
+   · a cortina só abre com o destino «pronto» (`v222Pronto`/`v222HallPronto`), e a preparação (`v222PrepTick`) não começa com o jogo lento
+     (`dt>0.07`); no Leve a limpeza de memória da v659 apaga o «pronto» das outras salas e a lista `V222.prep.pronto` continua a dizer
+     que estão prontas (nunca mais são preparadas); no Papel a resolução dinâmica muda a chave de preparo e tudo deixa de estar pronto;
+   · com a cortina fechada a travessia cai no caminho antigo (`enterRoom`/`goHall`), pedido UMA vez, no quadro em que o leitor cruza a
+     linha (30 cm antes da cortina). Se esse pedido não vira viagem (recusado, falhou, cancelado, `V222.cool` ainda a contar) nada o
+     repete: `V222.last` já ficou depois da linha;
+   · `v222ClampFaixa` deixa andar até o fim da extensão de mentira (atrás do portal): o leitor atravessa a cortina fechada e fica num
+     corredor sem saída, sem porta e sem carregamento.
+   COMO FICA (só embrulhos: `v222Cruzar`, `v222ClampFaixa`, `v222PrepTick`, `v222Trocar`, `tick`):
+   1. ENTRADA POR ESTADO: enquanto o leitor estiver depois da linha (tendo vindo do lado de entrada) e a viagem não tiver acontecido, o
+      bloco volta a pedir a cada quadro (respeitando `V222.cool`): travessia contínua se o destino está pronto, senão o caminho antigo.
+      Quem dispara continua a ser o `v222Cruzar` da base (o bloco só arma ou segura a borda em `V222.last`).
+   2. PEDIDO GUARDADO: o caminho antigo que não pode sair agora (outra viagem em preparo, `PERF130.busy`, janela aberta, intervalo entre
+      tentativas) fica guardado e sai assim que liberar; é cancelado se o leitor sair do corredor pelo lado de entrada.
+   3. A CORTINA FECHADA SEGURA O LEITOR 20 cm antes do plano dela (ele não entra na extensão de mentira). No modo normal o bloco espera até
+      4 s pela travessia contínua, com o aviso «Preparando a sala…», e o leitor segue sozinho quando a cortina abre.
+   4. PREPARO POR INTENÇÃO: dentro de um corredor, ou a menos de 3 m do arco andando para ele, a preparação DAQUELE destino começa mesmo
+      com o jogo lento e passa à frente das outras (não usa `V222.prep.pronto`: confere o «pronto» de verdade). Da sala para o Hall, o
+      Hall do andar é preparado pelo `travel434Prepare` (a base não preparava o Hall de dentro da sala).
+   5. REDE DE SEGURANÇA: 4 s na cortina sem a contínua → caminho antigo; 8 s parado no corredor virado para a cortina fechada → o leitor
+      vai até ela e entra pelo caminho antigo; 3 viagens falhadas, 2 recusas ou 20 s sem viagem nenhuma → o leitor é posto em frente à
+      porta (do lado de onde veio) com «Não deu para abrir esta porta — tente de novo».
+   6. MODO SIMPLES AUTOMÁTICO: com o jogo lento (média móvel do quadro acima de 1/18 s por 3 s) ou depois de 2 travessias contínuas
+      falhadas seguidas, a porta usa o caminho antigo logo que o leitor encosta na cortina; volta ao normal com a média abaixo de 1/24 s
+      por 6 s (e, se ligou por falhas, 30 s depois ou na primeira travessia contínua que der certo).
+   Corredores e cortinas ficam como são. Chaves: `?portas978=0` (tudo como era), `?simples978=0` (sem o modo simples automático),
+   `?hall978=0` (sem o preparo do Hall de dentro da sala). Gancho `window.__portas978` (`estado()`, `stats`, `erros`, `log`,
+   `forcaLento(v)`: true = lento, false = normal, null = automático). */
+const PT978_Q=location.search+location.hash;
+const PT978={on:!/[?&#]portas978=0/i.test(PT978_Q)&&typeof V222!=='undefined'&&!!V222.on&&typeof v222Cruzar==='function'&&typeof v222ClampFaixa==='function',
+  autoSimples:!/[?&#]simples978=0/i.test(PT978_Q),hallPrep:!/[?&#]hall978=0/i.test(PT978_Q),
+  LINHA:0.3,SEGURA:0.2,T_ESPERA:4,T_PARADO:8,TETO:20,RETENTA:1.5,PERTO:3,MAX_VIAGENS:3,MAX_RECUSAS:2,
+  LENTO:1/18,BOM:1/24,T_LIGA:3,T_DESLIGA:6,T_FALHAS:30,
+  erros:[],log:[],dt:0.016,dtReal:0.016,
+  stats:{chegadas:0,continuas:0,antigos:0,retentativas:0,esperasCool:0,pedidosGuardados:0,pedidosSoltos:0,pedidosCancelados:0,recusados:0,viagensFalhadas:0,
+    esperas:0,esperasProntas:0,redeEspera:0,redeParado:0,devolvidos:0,seguradas:0,avisos:0,sozinho:0,
+    preparosSala:0,preparosHall:0,preparosLento:0,preparosOk:0,preparosAdiados:0,preparosFalhos:0,
+    simplesLigou:0,simplesDesligou:0,simplesMotivos:{}},
+  S:{T:null},alvo:null,hallFalhas:{},
+  M:{ult:0,ema:0.016,acimaDesde:0,abaixoDesde:0,on:false,motivo:'',desde:0,forca:null,falhasSeguidas:0}};
+function pt978Erro(k,e){if(PT978.erros.length<30)PT978.erros.push(k+': '+(e&&e.message||e));try{console.warn('v978',k,e);}catch(x){}}
+function pt978T(pt,en,es){try{return text428(pt,en,es);}catch(e){return pt;}}
+function pt978Nome(T){try{return T?(T.lado==='hall'?('hall'+T.n+'→'+T.genre):(T.genre+'→hall'+T.n)):'';}catch(e){return '';}}
+function pt978Log(ev,extra){try{PT978.log.push({t:Math.round(performance.now()),ev:ev,porta:pt978Nome(PT978.S.T),extra:extra===undefined?'':extra});if(PT978.log.length>60)PT978.log.shift();}catch(e){}}
+function pt978Fechada(T){try{return !!(V222.cort223&&V222.cort223(T));}catch(e){return false;}}
+function pt978Pronto(T){try{return T.lado==='hall'?!!v222Pronto(T.key):(!!T.pb&&!!v222HallPronto(T.n));}catch(e){pt978Erro('pronto',e);return false;}}
+/* a mesma regra do `fadeTo` da base: recusa com a abertura (`PERF130.busy`) ou com uma viagem que ainda não chegou à fase de fundo */
+function pt978Bloqueado(){try{if(PERF130.busy)return true;const J=QUIET434.job;if(!J)return false;const P6=window.__port670;
+    return !(J.fundo&&!fadeOnAt&&P6&&typeof P6.cancelar==='function');}catch(e){pt978Erro('bloqueado',e);return false;}}
+function pt978Viajando(){try{const J=QUIET434.job;return !!(J&&!J.fundo);}catch(e){return false;}}
+function pt978Tela(){try{return typeof uiBlocked==='function'&&!!uiBlocked();}catch(e){return false;}}
+function pt978Caido(){try{return typeof CAV!=='undefined'&&!!CAV&&!!CAV.morto;}catch(e){return false;}}
+function pt978Lugar(){try{return CUR+'|'+(CUR==='hall'?HALLN:CUR_GENRE);}catch(e){return '';}}
+/* ---------- o aviso «Preparando a sala…» ---------- */
+function pt978AvisoTexto(T){return T.lado==='hall'?pt978T('Preparando a sala…','Preparing the room…','Preparando la sala…'):pt978T('Preparando o Hall…','Preparing the Hall…','Preparando el vestíbulo…');}
+function pt978Aviso(T){const S=PT978.S,A=performance.now();if(S.avisoAte&&A<S.avisoAte-250)return;
+  try{const m=pt978AvisoTexto(T);S.avisoMsg=m;showToast(m,{ms:1700,silent:true});
+    if(String(toast.textContent||'')!==m&&typeof toastShow==='function'){ /* ficou na fila atrás de um aviso grande: entra por 1,7 s e o grande volta logo depois (à frente da fila) */
+      toastQ=toastQ.filter(q=>q[0]!==m);const prev=String(toast.textContent||'');if(toastBig&&prev&&toast.classList.contains('show'))toastQ.unshift([prev,Math.max(2500,toastUntil-A),true]);toastShow(m,1700,false);}
+    S.avisoAte=A+1700;S.avisoTxt=String(toast.textContent||'');PT978.stats.avisos++;}catch(e){pt978Erro('aviso',e);}}
+function pt978AvisoSome(){const S=PT978.S;if(!S.avisoMsg)return;
+  try{const m=S.avisoMsg;toastQ=toastQ.filter(q=>q[0]!==m);if(toast.classList.contains('show')&&S.avisoTxt&&String(toast.textContent||'')===S.avisoTxt)toastEnd();}catch(e){pt978Erro('aviso some',e);}
+  S.avisoMsg='';S.avisoTxt='';S.avisoAte=0;}
+/* ---------- o estado do corredor onde o leitor está ---------- */
+function pt978Entra(T,f,Lx){const S={T:T,lugar:pt978Lugar(),armado:f<Lx,contouFalha:false,naLinha:false,fase:'livre',acumLinha:0,acumParado:0,acumSemViagem:0,
+    pediu:false,pend:false,tPedido:0,viagens:0,recusas:0,emViagem:false,nossaViagem:false,semEspera:false,falhou:false,
+    indo:false,indoAcum:0,indoN:0,alvoObj:null,adiados:0,avisoMsg:'',avisoTxt:'',avisoAte:0,disparos:0};PT978.S=S;return S;}
+function pt978Larga(motivo){const S=PT978.S;if(!S.T)return;
+  try{pt978AvisoSome();if(S.alvoObj&&CH.target===S.alvoObj&&motivo!=='trocou'){CH.target=null;CH.onArrive=null;}
+    if(S.pend&&motivo==='entrada'){PT978.stats.pedidosCancelados++;pt978Log('pedido cancelado','saiu pelo lado de entrada');}}catch(e){pt978Erro('larga',e);}
+  PT978.S={T:null};}
+function pt978Recuou(){const S=PT978.S;S.naLinha=false;S.fase='livre';S.acumLinha=0;S.indo=false;S.semEspera=false;S.contouFalha=false;pt978AvisoSome();
+  try{if(S.alvoObj&&CH.target===S.alvoObj){CH.target=null;CH.onArrive=null;}}catch(e){}S.alvoObj=null;}
+/* põe o leitor em frente à porta, do lado de onde veio (a rede de segurança: nunca fica preso) */
+function pt978Devolve(T,motivo){let x=0,z=0;
+  try{if(T.lado==='hall'&&T.g&&typeof doorFront==='function'){const p=doorFront(T.g,1.6);x=p[0];z=p[1];}
+    else if(T.lado!=='hall'&&typeof ROOM!=='undefined'&&ROOM&&ROOM.doorFront){x=ROOM.doorFront[0];z=ROOM.doorFront[1];}
+    else{const p=v222Mundo(T,0,-1.6);x=p[0];z=p[1];}
+    if(!(isFinite(x)&&isFinite(z))){const p=v222Mundo(T,0,-1.6);x=p[0];z=p[1];}
+    CH.x=x;CH.z=z;CH.px=x;CH.pz=z;CH.vx=0;CH.vz=0;CH.target=null;CH.onArrive=null;CH.stuckT=0;P.x=x;P.z=z;vx=0;vz=0;camInit=false;
+    V222.last=null;V222.cool=Math.max(V222.cool||0,0.5);
+    PT978.stats.devolvidos++;pt978Log('devolvido',motivo);pt978AvisoSome();
+    showToast(pt978T('Não deu para abrir esta porta — tente de novo','This door would not open — please try again','No se pudo abrir esta puerta — inténtalo de nuevo'),{ms:4500});
+  }catch(e){pt978Erro('devolve',e);}
+  PT978.S={T:null};}
+/* o leitor segue sozinho pelo corredor (até a cortina fechada, ou através da aberta) */
+function pt978Segue(T,f,alvoF){const S=PT978.S,dt=PT978.dt;
+  try{if(MODE!=='fp'){let manual=false;try{manual=!!(keys['w']||keys['s']||keys['a']||keys['d']||keys['arrowup']||keys['arrowdown']||keys['arrowleft']||keys['arrowright']||Math.abs(PAD.mx)>0.01||Math.abs(PAD.mz)>0.01);}catch(e){}
+      if(manual){S.alvoObj=null;return;}
+      if(!CH.target&&!CH.sitting){const p=v222Mundo(T,0,v222Len(T)+1.2);goVia([[p[0],p[1]]],null,false);S.alvoObj=CH.target;}}
+    else{const va=vx*T.sx+vz*T.cx;if(va<-0.3){S.indo=false;return;}
+      const d=Math.min(CH.speed*dt,alvoF-f);if(d>0.0005){P.x+=T.sx*d;P.z+=T.cx*d;}}
+  }catch(e){pt978Erro('segue',e);}}
+/* ---------- a decisão de cada quadro (dentro do `v222Cruzar`, depois do passo do leitor) ---------- */
+/* devolve 0 (a base decide como sempre), 1 (dispara agora) ou 2 (segura: a base não dispara neste quadro) */
+function pt978Decide(px,pz){const o=v222Onde(px,pz);let S=PT978.S;
+  if(!o){if(S.T)pt978Larga('entrada');return 0;}
+  const T=o.T,f=o.f,u=o.u,L=T.La||V222.L,fech=pt978Fechada(T),Lx=fech?L-PT978.LINHA:L,dr=PT978.dtReal;
+  if(S.T!==T||S.lugar!==pt978Lugar()){if(S.T)pt978Larga('outro');S=pt978Entra(T,f,Lx);}
+  if(document.hidden||pt978Caido())return 0;
+  if(f<-0.4&&(S.pend||S.naLinha)){if(S.pend){PT978.stats.pedidosCancelados++;pt978Log('pedido cancelado','voltou para a entrada');}S.pend=false;pt978Recuou();}
+  if(S.naLinha&&pt978Viajando()){S.emViagem=true;S.fase='viagem';S.indo=false;pt978AvisoSome();return 2;} /* a viagem antiga a caminho: espera por ela, mesmo que a cortina abra e a linha mude */
+  const dentroU=Math.abs(u)<=T.secao.w/2+0.2;
+  if(f<Lx||!dentroU){ /* antes da linha (o mesmo limite da base: prev<Lx&&f>=Lx) */
+    if(f<Lx)S.armado=true;
+    if(S.naLinha){if(f<L-PT978.LINHA-0.35||!dentroU){pt978Recuou();}
+      else if(!fech&&!S.indo){S.indo=true;S.indoAcum=0;PT978.stats.sozinho++;pt978AvisoSome();if(S.fase==='espera'){PT978.stats.esperasProntas++;pt978Log('cortina abriu','');}S.fase='indo';}}
+    else if(S.armado&&fech&&!S.indo&&dentroU&&f>=Math.min(0.4,L-1.1)&&!pt978Tela()){ /* parado no corredor, virado para a cortina fechada */
+      let vel=9,face=0,alvo=false;try{if(MODE==='fp'){vel=Math.hypot(vx,vz);face=-Math.sin(P.yaw)*T.sx-Math.cos(P.yaw)*T.cx;}else{vel=Math.hypot(CH.vx,CH.vz);face=Math.sin(CH.dir)*T.sx+Math.cos(CH.dir)*T.cx;alvo=!!CH.target;}}catch(e){}
+      if(vel<0.12&&face>0.55&&!alvo){S.acumParado+=dr;if(S.acumParado>=PT978.T_PARADO&&S.indoN<2){S.acumParado=0;S.indo=true;S.indoAcum=0;S.indoN++;S.semEspera=true;S.fase='indo';PT978.stats.redeParado++;pt978Log('rede: parado','');}}
+      else S.acumParado=0;}
+    else S.acumParado=0;
+    if(S.indo){S.indoAcum+=dr;if(S.indoAcum>4||pt978Tela()){S.indo=false;if(S.fase==='indo')S.fase='livre';if(S.alvoObj&&CH.target===S.alvoObj){CH.target=null;CH.onArrive=null;}S.alvoObj=null;}
+      else pt978Segue(T,f,fech?L-PT978.SEGURA:L+0.06);}
+    return 0;}
+  if(!S.armado)return 0; /* chegou pelo outro lado (ou nasceu aqui): não é uma entrada */
+  /* ---- depois da linha, vindo do lado de entrada ---- */
+  if(!S.naLinha){S.naLinha=true;S.acumLinha=0;S.acumSemViagem=0;PT978.stats.chegadas++;pt978Log('na linha',fech?'cortina fechada':'cortina aberta');}
+  S.indo=false;
+  const tela=pt978Tela(),viaj=pt978Viajando();
+  if(!tela)S.acumLinha+=dr;
+  if(viaj){if(!S.emViagem){S.emViagem=true;}S.fase='viagem';pt978AvisoSome();return 2;}
+  if(S.emViagem){S.emViagem=false;if(S.nossaViagem){S.nossaViagem=false;PT978.stats.viagensFalhadas++;pt978Log('viagem sem chegada',S.viagens);}} /* a viagem acabou e o leitor continua aqui */
+  if(V222.cool>0){if(S.fase!=='cool'&&S.fase!=='espera'){PT978.stats.esperasCool++;}return 2;}
+  const pronto=pt978Pronto(T);
+  if(pronto){if(S.fase==='espera'){PT978.stats.esperasProntas++;pt978Log('pronto durante a espera','');}pt978AvisoSome();
+    if(!fech||f>=L){S.fase='continua';return 1;} /* a base troca a cena agora */
+    S.fase='abrindo';return 2;} /* a cortina abre neste quadro (v223Tick) e o leitor segue sozinho */
+  /* o destino não está pronto: esperar a contínua (modo normal) ou o caminho antigo */
+  if(fech&&!PT978.M.on&&!S.pediu&&!S.semEspera&&S.acumLinha<PT978.T_ESPERA&&pt978PodePreparar(T)&&S.adiados<3){
+    if(S.fase!=='espera'){S.fase='espera';PT978.stats.esperas++;pt978Log('espera a contínua','');}
+    PT978.alvo={T:T,t:performance.now()};if(!tela)pt978Aviso(T);return 2;}
+  if(S.fase==='espera'){PT978.stats.redeEspera++;pt978Log('rede: espera esgotada',S.acumLinha.toFixed(1)+' s');}
+  if(!S.contouFalha&&fech&&!PT978.M.on){S.contouFalha=true;pt978SimplesFalha();} /* a contínua não deu nesta porta: conta uma vez */
+  pt978AvisoSome();
+  if(!tela)S.acumSemViagem+=dr;
+  if(S.viagens>=PT978.MAX_VIAGENS||S.recusas>=PT978.MAX_RECUSAS||S.acumSemViagem>PT978.TETO){S.falhou=true;return 3;}
+  const A=performance.now();
+  if(tela||pt978Bloqueado()||(S.tPedido&&A-S.tPedido<PT978.RETENTA*1000)){if(!S.pend){S.pend=true;PT978.stats.pedidosGuardados++;pt978Log('pedido guardado',tela?'janela aberta':(pt978Bloqueado()?'bloqueado':'intervalo'));}S.fase='guardado';return 2;}
+  S.fase='antigo';return 1;}
+function pt978PodePreparar(T){try{if(T.lado==='hall'){const R=ROOMS[T.key];if((V222.prep.falhou[T.key]||0)>=1)return false;if(R&&R.ready&&(!R.vest222||!R.portalAt))return false;return true;}
+    return !!T.pb&&PT978.hallPrep&&(PT978.hallFalhas[T.n]||0)<2&&!!HALLS[T.n];}catch(e){return false;}}
+const pt978Cruzar0=v222Cruzar;
+if(PT978.on)v222Cruzar=function(px,pz){
+  let d=0,T=null,Lx=0,ant=null;
+  try{d=pt978Decide(px,pz);const S=PT978.S;T=S.T;
+    if(d===3&&T){pt978Devolve(T,'viagens '+S.viagens+' · recusas '+S.recusas+' · '+S.acumSemViagem.toFixed(1)+' s');const q=MODE==='fp'?P:CH;return pt978Cruzar0.call(this,q.x,q.z);}
+    if(d&&T){const L=T.La||V222.L;Lx=pt978Fechada(T)?L-PT978.LINHA:L;const o=v222Onde(MODE==='fp'?P.x:CH.x,MODE==='fp'?P.z:CH.z);const f=o&&o.T===T?o.f:Lx;
+      if(d===1){V222.last={T:T,f:Lx-0.001};ant={serial:QUIET434.serial,fb:V222.estat.fallback,tr:V222.estat.trocas};}
+      else V222.last={T:T,f:Math.max(f,Lx)};}
+  }catch(e){pt978Erro('decide',e);d=0;}
+  const q=MODE==='fp'?P:CH;const r=pt978Cruzar0.call(this,d?q.x:px,d?q.z:pz);
+  if(ant)try{const S=PT978.S;
+    if(V222.estat.fallback!==ant.fb&&S.T===T){ /* a base pediu o caminho antigo */
+      if(S.pediu)PT978.stats.retentativas++;S.pediu=true;S.tPedido=performance.now();S.disparos++;
+      if(S.pend){S.pend=false;PT978.stats.pedidosSoltos++;}
+      if(QUIET434.serial!==ant.serial){S.viagens++;S.nossaViagem=true;S.emViagem=true;PT978.stats.antigos++;pt978Log('caminho antigo',S.viagens);}
+      else{S.recusas++;PT978.stats.recusados++;pt978Log('pedido recusado',S.recusas);}}
+  }catch(e){pt978Erro('depois',e);}
+  return r;};
+/* a travessia contínua aconteceu: conta, limpa o estado e devolve o modo simples ligado por falhas */
+const pt978Trocar0=v222Trocar;
+if(PT978.on)v222Trocar=function(modo,T){const r=pt978Trocar0.apply(this,arguments);
+  try{PT978.stats.continuas++;const M=PT978.M;M.falhasSeguidas=0;pt978Log('contínua',modo);pt978Larga('trocou');
+    if(M.on&&M.motivo==='falhas'&&M.forca===null)pt978Simples(false,'contínua deu certo');}catch(e){pt978Erro('trocou',e);}
+  return r;};
+/* ---------- 3. a cortina fechada segura o leitor um pouco antes do plano dela ---------- */
+const pt978Faixa0=v222ClampFaixa;
+if(PT978.on)v222ClampFaixa=function(T,x,z,m){const p=pt978Faixa0.apply(this,arguments);
+  try{const S=PT978.S;const viagem=S.T===T&&!!S.naLinha&&(S.fase==='viagem'||S.fase==='guardado'||S.fase==='antigo'); /* com a viagem antiga a caminho, nem a cortina aberta deixa passar o portal */
+    if(!pt978Fechada(T)&&!viagem)return p;const lim=(T.La||V222.L)-PT978.SEGURA;const l=v222Loc(T,p[0],p[1]);if(l.f<=lim)return p;
+    const fp=MODE==='fp';const c=v222Loc(T,fp?P.x:CH.x,fp?P.z:CH.z);if(c.f>lim+0.06)return p; /* quem já passou não é puxado de volta: a entrada por estado resolve */
+    PT978.stats.seguradas++;return v222Mundo(T,l.u,lim);}catch(e){pt978Erro('faixa',e);return p;}};
+/* ---------- 4. preparo por intenção ---------- */
+function pt978Intencao(){const Ts=v222TuneisAtivos();if(!Ts||!Ts.length)return;const fp=MODE==='fp';const px=fp?P.x:CH.x,pz=fp?P.z:CH.z,vX=fp?vx:CH.vx,vZ=fp?vz:CH.vz;let best=null;
+  for(const T of Ts){const l=v222Loc(T,px,pz),hw=T.secao.w/2,L=T.La||V222.L;let ok=false;
+    if(l.f>=-0.3&&l.f<=L+0.6&&Math.abs(l.u)<hw+0.4)ok=true;
+    else if(l.f>-PT978.PERTO&&l.f<0&&Math.abs(l.u)<hw+1.6){ok=(vX*T.sx+vZ*T.cx)>0.35;
+      if(!ok&&!fp&&CH.target){const t=v222Loc(T,CH.target.x,CH.target.z);ok=t.f>-2.2&&Math.abs(t.u)<hw+0.8;}}
+    if(ok&&(!best||l.f>best.f))best={T:T,f:l.f};}
+  if(best)PT978.alvo={T:best.T,t:performance.now()};}
+function pt978Fim(key,t0,eHall){const PREP=V222.prep,S=PT978.stats;return [function(r){
+    if(r==='ok'){S.preparosOk++;PREP.log.push(key+' ok '+Math.round(performance.now()-t0)+'ms (v978)');}
+    else if(r==='adiar'){S.preparosAdiados++;PREP.adiado=performance.now();if(PT978.S.T)PT978.S.adiados=(PT978.S.adiados||0)+1;}
+    else{S.preparosFalhos++;if(eHall)PT978.hallFalhas[eHall]=(PT978.hallFalhas[eHall]||0)+1;else PREP.falhou[key]=(PREP.falhou[key]||0)+1;PREP.log.push(key+' '+r+' (v978)');}
+  },function(e){S.preparosFalhos++;try{console.error('v978: preparação de',key,e);}catch(x){}if(eHall)PT978.hallFalhas[eHall]=(PT978.hallFalhas[eHall]||0)+1;else PREP.falhou[key]=(PREP.falhou[key]||0)+1;PREP.adiado=performance.now();pt978Erro('preparo '+key,e);
+  },function(){if(PREP.atual===key)PREP.atual=null;}];}
+async function pt978HallJob(n,k){const H=HALLS[n];if(!H||!H.scene)return 'falhou';const rev=PERF130.revision;
+  try{await travel434Prepare(H.scene,rev,true);}catch(e){if(e===PREP_CANCEL131)return 'adiar';throw e;}
+  if(prepRenderKey133()!==k||PERF130.revision!==rev)return 'adiar';
+  if(SCENE_READY133.get(H.scene)!==k)SCENE_READY133.set(H.scene,k);return 'ok';}
+function pt978Prepara(dt){const al=PT978.alvo,A=performance.now();if(!al||A-al.t>1500)return;
+  if(!V222.on||!LOADED||PERF130.busy||fadeOnAt||document.hidden)return;const PREP=V222.prep;if(PREP.atual)return;
+  if(QUIET434.job&&!QUIET434.job.fundo)return;if(A-PREP.adiado<600)return;
+  const T=al.T,k=prepRenderKey133();
+  if(T.lado==='hall'){const key=T.key;if(pt978Pronto(T))return;if((PREP.falhou[key]||0)>=3)return;if(CUR==='room'&&ROOMS[key]===ROOM)return;
+    const R=ROOMS[key];if(R&&R.ready&&(!R.vest222||!R.portalAt))return;
+    PREP.atual=key;const t0=A,F=pt978Fim(key,t0,0);PT978.stats.preparosSala++;if(dt>0.07)PT978.stats.preparosLento++;pt978Log('preparo por intenção',key+(dt>0.07?' (lento)':''));
+    v222PrepJob(key,k).then(function(r){if(r==='ok'){PREP.pronto[key]=k;V222.estat.prep[key]=Math.round(performance.now()-t0);}F[0](r);}).catch(F[1]).finally(F[2]);}
+  else{if(!PT978.hallPrep||!T.pb||QUIET434.job)return;const n=T.n,H=HALLS[n];if(!H||!H.scene)return;if(SCENE_READY133.get(H.scene)===k)return;if((PT978.hallFalhas[n]||0)>=2)return;
+    const key='hall978:'+n;PREP.atual=key;const F=pt978Fim(key,A,n);PT978.stats.preparosHall++;if(dt>0.07)PT978.stats.preparosLento++;pt978Log('preparo do Hall por intenção',n+(dt>0.07?' (lento)':''));
+    pt978HallJob(n,k).then(F[0]).catch(F[1]).finally(F[2]);}}
+const pt978Prep0=v222PrepTick;
+if(PT978.on)v222PrepTick=function(dt){try{pt978Intencao();pt978Prepara(dt);}catch(e){pt978Erro('preparo',e);}return pt978Prep0.apply(this,arguments);};
+/* ---------- 6. modo simples automático ---------- */
+function pt978Simples(on,motivo){const M=PT978.M;if(M.on===on)return;M.on=on;M.motivo=on?motivo:'';M.desde=performance.now();M.acimaDesde=0;M.abaixoDesde=0;
+  if(on){PT978.stats.simplesLigou++;PT978.stats.simplesMotivos[motivo]=(PT978.stats.simplesMotivos[motivo]||0)+1;}else PT978.stats.simplesDesligou++;
+  pt978Log(on?'modo simples ligado':'modo simples desligado',motivo+' · '+Math.round(M.ema*1000)+' ms');}
+function pt978SimplesFalha(){const M=PT978.M;M.falhasSeguidas++;if(M.falhasSeguidas>=2&&!M.on&&PT978.autoSimples&&M.forca===null)pt978Simples(true,'falhas');}
+function pt978Mede(){const M=PT978.M,A=performance.now();const d=(A-M.ult)/1000;M.ult=A;
+  if(!(d>0)||d>1.5||document.hidden){PT978.dtReal=0.016;return;}
+  PT978.dtReal=Math.min(1,d);M.ema+=(d-M.ema)*Math.min(1,d/2);
+  if(M.forca!==null){if(M.on!==M.forca)pt978Simples(M.forca,'forçado');return;}
+  if(!PT978.autoSimples){if(M.on)pt978Simples(false,'chave');return;}
+  if(!M.on){if(M.ema>PT978.LENTO){if(!M.acimaDesde)M.acimaDesde=A;else if(A-M.acimaDesde>PT978.T_LIGA*1000)pt978Simples(true,'lento');}else M.acimaDesde=0;}
+  else{if(M.ema<PT978.BOM){if(!M.abaixoDesde)M.abaixoDesde=A;else if(A-M.abaixoDesde>PT978.T_DESLIGA*1000&&(M.motivo!=='falhas'||A-M.desde>PT978.T_FALHAS*1000))pt978Simples(false,'recuperou');}else M.abaixoDesde=0;}}
+const pt978Tick0=tick;
+if(PT978.on)tick=function(dt){try{PT978.dt=dt;pt978Mede();}catch(e){pt978Erro('mede',e);}return pt978Tick0.apply(this,arguments);};
+/* ---------- gancho ---------- */
+window.__portas978={on:PT978.on,cfg:PT978,stats:PT978.stats,erros:PT978.erros,log:PT978.log,
+  estado:function(){const S=PT978.S,M=PT978.M;let f=null,fech=null,pronto=null;try{if(S.T){const o=v222Onde(MODE==='fp'?P.x:CH.x,MODE==='fp'?P.z:CH.z);f=o&&o.T===S.T?+o.f.toFixed(2):null;fech=pt978Fechada(S.T);pronto=pt978Pronto(S.T);}}catch(e){}
+    return {on:PT978.on,porta:pt978Nome(S.T),fase:S.T?S.fase:'',armado:!!S.armado,naLinha:!!S.naLinha,f:f,cortinaFechada:fech,pronto:pronto,pedidoGuardado:!!S.pend,viagens:S.viagens||0,recusas:S.recusas||0,
+      naLinhaS:+(S.acumLinha||0).toFixed(1),semViagemS:+(S.acumSemViagem||0).toFixed(1),indo:!!S.indo,
+      simples:M.on,simplesMotivo:M.motivo,forcado:M.forca,quadroMs:Math.round(M.ema*1000),falhasSeguidas:M.falhasSeguidas,
+      preparo:V222.prep.atual,alvo:PT978.alvo&&performance.now()-PT978.alvo.t<1500?pt978Nome(PT978.alvo.T):'',autoSimples:PT978.autoSimples,hallPrep:PT978.hallPrep};},
+  forcaLento:function(v){const M=PT978.M;M.forca=(v===true||v===false)?v:null;if(M.forca!==null&&M.on!==M.forca)pt978Simples(M.forca,'forçado');if(M.forca===null){M.acimaDesde=0;M.abaixoDesde=0;}return M.forca;}};
+try{if(typeof NOVIDADES198!=='undefined'&&typeof co523T==='function')NOVIDADES198.v978=co523T('🚪 Portas: com o jogo pesado a cortina segura você, avisa «Preparando a sala…» e a porta abre sempre (nunca mais preso no corredor)','🚪 Doors: when the game is slow the curtain holds you, shows “Preparing the room…” and the door always opens (no more getting stuck in the corridor)','🚪 Puertas: con el juego lento la cortina te detiene, avisa «Preparando la sala…» y la puerta siempre se abre');}catch(e){}
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
