@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v991</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v992</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -163495,6 +163495,446 @@ window.__dialogos991={estado:dl991Estado,get stats(){return DL991.stats;},erros:
     prob:p=>{DL991.probR=+p;return DL991.probR;}},
   desliga:()=>{DL991.on=false;try{dl991SeqFim();}catch(e){}return 'desligado';},liga:()=>{DL991.on=true;return 'ligado';},
   info:()=>({versao:991,chaves:['?dialogos991=0','?seq991=0','?reage991=0','?bobo991=0'],uso:Object.assign({},DL991.uso),stats:DL991.stats})};
+
+/* ===================== v992 · OS NPCS ANDAM DE UM JEITO NATURAL: PASSADA PRESA AO CHÃO, PARTIDA E PARADA SUAVES, CURVAS EM ARCO, A CABEÇA VIRA ANTES DO CORPO (bloco `MV992`) =====================
+   Pedido do Luiz (04/12, 19:12): «melhore o modo de se mover dos NPCs, deixe mais natural possível.»
+   LEVANTAMENTO (quem se desloca e quem o move; fora: companheiros, bichos, inimigos de combate, o Bento parado e quem está sentado):
+   · HISTÓRICA (sala `cat`): os dez moradores que andam — Cavaleiro templário, Guilherme, Gladiador romano, Patrício romano, Leitora da
+     corte, Cronista da corte, Peregrina, Copista, Monge beneditino, Frei Anselmo — são `detailedHuman` (esqueleto Mixamo, clipes Idle/Walk/
+     Run, figuras esculpidas da v981). Quem os move é a RT985 (v987): rotas por A* alisadas por visada (linhas retas com quinas), passo 'vai'
+     (gira a 2,6 rad/s constantes, velocidade por aproximação exponencial), 'doca' (encaixe a 0,38 m/s, de lado nos últimos 0,25 m), 'varre'
+     (0,14 m/s), 'vira', 'conversa'; a pose é `rig.update(dt,v)` com o clipe Walk na escala v/1,35.
+   · FANTASIA, vila: os andarilhos da v245 (Talo, goblin; Folhinha, Lume e Broto, o mesmo goblin a 1/3) — goblin articulado da Oficina da
+     Floresta, `f245AndaTick`: vai e volta numa curva, pernas em seno de cadência fixa (5,2 rad/s) e braços parados.
+   · FANTASIA, outeiros: Teodoro, Anselmo, Pio e Bolota (GN973, v973) — já com pé plantado e IK de duas juntas; giro de velocidade fixa.
+   · HUMOR (sala `fazenda`): a equilibrista da corda bamba (v585/PE934), peça rígida que vai e volta (`a3Anim`).
+   · A ESCOLTA do Seu Bento fazendeiro (ESCORT428, peça rígida da galeria que segue o leitor até a horta).
+   (Tarvik, os moradores do 6.º andar, os gnomos da Oficina, a gente da Distopia e os mestres ficam parados; robôs e aliados são de combate.)
+   COMO ERA (medido na bancada com o código e o esqueleto do jogo, ver `ag870/movimento992/resultados/`):
+   · Histórica: o clipe Walk anda 1,53 m/s × a profundidade do corpo (1,45–1,70 m/s pelo dedo), mas o jogo supunha 1,35 → o pé de apoio
+     escorregava 21–36 % da velocidade (4,7–5,7 cm por apoio); no encaixe (`doca`) a animação ia a 60 % do deslocamento (80 cm por apoio) e
+     ao varrer (0,14 m/s) o peso do Walk caía a 44 % e o corpo deslizava (44 cm por apoio). Passada do clipe (0,79 m) a qualquer velocidade:
+     a 0,6 m/s davam 0,8 passos por segundo, em câmera lenta. Quinas de até 2 570°/m; giro em degrau (0 → 150°/s num quadro); um quadro
+     parado em cada vértice da rota; parada a partir de 0,19 m/s; 67 quadros andando de lado ou de costas (até 102°) nos encaixes; todos
+     entre 0,55 e 0,70 m/s; ao conversar o corpo inteiro girava a 2 rad/s sem a cabeça na frente; olhar parado em seno.
+   · Andarilhos: pé de apoio 1,4× (Talo) e 3–3,5× (duendes de 1/3, pernas de 17 cm a 0,62–0,78 m/s) a velocidade do corpo; arranque e
+     parada secos; nas pontas paravam e saíam andando de costas enquanto viravam (giro exponencial); braços parados.
+   · Equilibrista: meia-volta instantânea (180° num quadro) nas pontas da corda. Escolta: rumo instantâneo e passo a 20 Hz.
+   AGORA:
+   · PASSADA (chave `?passada992=0`): a fase do Walk anda pela DISTÂNCIA percorrida (não pelo relógio): passo natural para a velocidade
+     (comprimento ∝ √v, com a altura de cada um), a amplitude das pernas, do quadril, do tronco e dos braços acompanha; pé de apoio
+     PRESO ao chão por IK de duas juntas (coxa/canela; o pé mantém o ângulo do clipe), solto com esmaecimento no fim do apoio; no giro
+     parado, passinhos. Ao varrer e no encaixe, passos curtos de verdade.
+   · TRAJETO (chave `?trajeto992=0`): rotas com as quinas trocadas por arcos (raio até 0,9 m, conferidos contra o mapa de folga da RT985;
+     sem folga, raio menor ou a quina fica), seguidas por um ponto à frente; velocidade com aceleração e solavanco limitados, freia até
+     parar EM CIMA do ponto; giro com aceleração angular (sem degrau) em todos os passos da RT985; anda para onde olha (de lado só nos
+     encaixes curtos, devagar, com passos curtos). As mesmas conferências de cada passo (mapa, moedas, leitor, outros moradores, Bento).
+   · JEITO (chave `?jeito992=0`): velocidade, passo, balanço dos braços, giro e postura de cada um (o monge e o Frei mais devagar, curvados e
+     com braços quietos; o Gladiador e Guilherme mais soltos; o Patrício de peito erguido).
+   · OLHAR (chave `?olhar992=0`): a cabeça vai antes do corpo (no giro, na curva, quando o leitor chega — o corpo espera ~0,3 s e vira
+     suave — e na conversa); olhadelas com pausa (olha quem passa, o leitor, um lado e outro) no lugar do seno; nunca com quem senta.
+   · ANDARILHOS (chave `?andarilhos992=0`): velocidade pelo tamanho (Talo 0,56 m/s; duendes 0,28–0,33 m/s), apoio com o pé parado no
+     chão (quadril linear no apoio, corpo descendo nos extremos), joelho que sobe no balanço, braços em balanço, quadril que gira; acelera e
+     freia; nas pontas para, olha em volta (só a cabeça), vira com passinhos e sai.
+   · EQUILIBRISTA (chave `?equilibrista992=0`): vira devagar nas pontas (~1,4 s), o balanço do passo segue a velocidade.
+   · ESCOLTA (chave `?escolta992=0`): só o desenho: rumo suave com aceleração angular, posição suavizada entre os passos de 20 Hz, balanço
+     pela distância. A lógica (k.x/k.z, caminho, chegada) é a mesma.
+   · GNOMOS E DUENDES DOS OUTEIROS (GN973): ficam como estão — já têm pé plantado, IK, aceleração e pausas próprias; o giro deles é de
+     velocidade fixa (2,2/3,4 rad/s), mas suavizá-lo por fora desencontraria os pés plantados do corpo (fica anotado no relatório).
+   Só embrulhos: `rt985Executa`, `rt985Vira`, `rt985Olha`, `rt985AsAlisa`, `rt985Tick`, `rig.update` de cada morador da RT985 (por
+   instância, por fora da LV988), `f245AndaTick`, `escort428Tick`, `polishTick` (só para pôr a animação da equilibrista por último) e uma
+   animação a mais na sala `fazenda`. Nada de malha, material, luz ou textura.
+   Não mexe: rotinas da RT985 (agenda, lugares, sentar/levantar, rezar, conversa em dupla), desvios e folgas da NP982/HB976/RT985, poses
+   sentadas da LV988 (e da BC990), falas (DL986/DL991), missões e escoltas.
+   `?movimento992=0`: tudo como era. Gancho `window.__movimento992`: `estado`, `stats`, `erros`, `info()`, `desliga()`, `liga()`,
+   `pausa(on)`, `passo(dt)`, `medidas()`, `fotos(nome)`. */
+const MV992_Q=(function(){try{return location.search+location.hash;}catch(e){return '';}})();
+const MV992={on:!/[?&#]movimento992=0/i.test(MV992_Q),ligado:true,pausado:false,erros:[],
+  passada:!/[?&#]passada992=0/i.test(MV992_Q),trajeto:!/[?&#]trajeto992=0/i.test(MV992_Q),jeito:!/[?&#]jeito992=0/i.test(MV992_Q),olhar:!/[?&#]olhar992=0/i.test(MV992_Q),
+  andarilhos:!/[?&#]andarilhos992=0/i.test(MV992_Q),equilibrista:!/[?&#]equilibrista992=0/i.test(MV992_Q),escolta:!/[?&#]escolta992=0/i.test(MV992_Q),
+  stats:{agentes:0,embrulhados:0,quadros:0,msTot:0,msMax:0,poses:0,msPose:0,msPoseMax:0,pinos:0,pinosSoltos:0,rotasArred:0,arcos:0,quinasFicam:0,
+    giros:0,olhadelas:0,andarilhos:0,msAnd:0,equil:0,escolta:0,bloqueios:0,deslizeMax:0,msPasso:0,msArredonda:0}};
+function mv992Erro(onde,e){try{if(MV992.erros.length<40)MV992.erros.push(onde+': '+String(e&&e.message||e));if(typeof console!=='undefined'&&console.warn)console.warn('v992',onde,e);}catch(x){}}
+function mv992Ang(a){return Math.atan2(Math.sin(a),Math.cos(a));}
+function mv992Cl(v,a,b){return v<a?a:(v>b?b:v);}
+function mv992Sm(a,b,x){const t=mv992Cl((x-a)/(b-a),0,1);return t*t*(3-2*t);}
+/* mola criticamente amortecida (posição x, velocidade v, alvo, frequência w): devolve o novo x e guarda v em o[k+'v'] */
+function mv992Mola(o,k,alvo,w,dt){const x=o[k],v=o[k+'v']||0,e=Math.exp(-w*dt),d=x-alvo,c=(v+w*d)*dt;o[k]=alvo+(d+c)*e;o[k+'v']=(v-w*c)*e;return o[k];}
+/* números do jeito de andar (medidos na bancada, ver o RELATORIO) */
+const MV992_C={
+  V0:1.594,       /* m/s que o clipe Walk «anda» a 1× pelo dedo do pé de apoio (miolo da janela, corpo de escala 1); × escala z do corpo;
+                     com a amplitude k: V0·k·(1 − 0,01255·(1−k) + 0,3639·(1−k)²) (medido na bancada, t4e_v0k.js) */
+  DUR:1.03333,    /* duração do Walk */
+  PASSO:0.70,     /* passo natural (m) a 1,3 m/s para 1,72 m; cresce com √v */
+  VREF:1.30,
+  JANELA:[[0.345,0.825],[0.845,0.325]], /* fase do Walk com o dedo no chão: esquerdo, direito */
+  ESM:0.05,       /* esmaecimento do pino nas pontas da janela (fase) */
+  PINO_MAX:0.22,  /* m: mais que isto é teleporte/troca: solta */
+  ACEL:0.85,FREIO:0.80,SOLAV:5.0,ALFA:8.5,RAIO:0.9};
+/* o jeito de cada morador (vel m/s, passo ×, braço ×, inclinação do tronco rad, giro máx rad/s) */
+const MV992_JEITO={templario:{vel:0.66,passo:1.00,braco:1.00,inclina:0.00,giro:2.4},guilherme:{vel:0.70,passo:1.06,braco:1.15,inclina:-0.01,giro:2.8},
+  gladiador:{vel:0.72,passo:1.05,braco:1.15,inclina:0.00,giro:2.7},patricio:{vel:0.55,passo:0.95,braco:0.70,inclina:-0.035,giro:2.0},
+  leitora:{vel:0.58,passo:0.95,braco:0.85,inclina:0.01,giro:2.3},cronista:{vel:0.61,passo:0.97,braco:0.90,inclina:0.02,giro:2.4},
+  peregrina:{vel:0.66,passo:1.02,braco:1.05,inclina:0.00,giro:2.6},copista:{vel:0.62,passo:0.98,braco:0.92,inclina:0.03,giro:2.4},
+  monge:{vel:0.50,passo:0.88,braco:0.55,inclina:0.07,giro:1.9},frei:{vel:0.46,passo:0.84,braco:0.50,inclina:0.09,giro:1.7}};
+const MV992_JEITO0={vel:0.62,passo:1,braco:1,inclina:0,giro:2.4};
+
+/* ---------------- 1) HISTÓRICA: estado por morador, giro suave, rotas em arco, seguir a rota, encaixe ---------------- */
+const MV992_T={q1:new THREE.Quaternion(),q2:new THREE.Quaternion(),q3:new THREE.Quaternion(),q4:new THREE.Quaternion(),q5:new THREE.Quaternion(),
+  v1:new THREE.Vector3(),v2:new THREE.Vector3(),v3:new THREE.Vector3(),v4:new THREE.Vector3(),v5:new THREE.Vector3(),v6:new THREE.Vector3(),v7:new THREE.Vector3(),v8:new THREE.Vector3(),v9:new THREE.Vector3(),
+  up:new THREE.Vector3(0,1,0),r:new THREE.Vector3(),f:new THREE.Vector3(0,0,1),alvo:new THREE.Vector3()};
+function mv992Hash(s){let h=2166136261;s=String(s);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0)/4294967296;}
+let MV992_SEM=992;
+function mv992Rnd(){MV992_SEM=(Math.imul(MV992_SEM,1664525)+1013904223)>>>0;return MV992_SEM/4294967296;}
+function mv992Ag(a){let m=a.mv992;if(m)return m;const J=(MV992.jeito&&MV992_JEITO[a.id])||MV992_JEITO0;
+  m=a.mv992={J,wv:0,acc:0,vd:0,lado:0,restaGiro:0,giroT:-9,yawAhead:0,px:a.x,pz:a.z,vr:0,w:0,wv2:0,sp:0,k:1,kv:0,
+    hy:0,hyv:0,hp:0,hpv:0,hyT:0,hpT:0,sacT:mv992Hash(a.id)*2,sacY:0,sacP:0,olhaB:null,olhaT:0,olhados:null,
+    pin:[{on:false,x:0,z:0,ox:0,oz:0,f:0},{on:false,x:0,z:0,ox:0,oz:0,f:0}],tg:null,dtg:0.016,sz:1,sh:1,escala:false,falhou:false,vmax0:a.vmax,sit:0,moveu:0};
+  if(MV992.jeito&&!a.banco)a.vmax=J.vel*(0.97+0.06*mv992Hash(a.id+'v'));
+  return m;}
+/* giro com aceleração angular: nunca em degrau, freia para não passar do alvo; devolve o que falta (|rad|) */
+function mv992Gira(a,alvo,dt,wmax){const m=mv992Ag(a);const d=mv992Ang(alvo-a.ry),ad=Math.abs(d),A=MV992_C.ALFA;
+  if(ad<0.004&&Math.abs(m.wv)<0.3){a.ry=mv992Ang(alvo);m.wv=0;m.restaGiro=0;return 0;}
+  let wd=Math.sign(d)*Math.min(wmax,Math.sqrt(2*A*0.7*ad)+0.02);
+  const lim=A*Math.max(dt,1e-4),dw=wd-m.wv;m.wv+=dw>lim?lim:(dw<-lim?-lim:dw);
+  let st=m.wv*dt;if((d>=0&&st>d)||(d<0&&st<d)){st=d;m.wv*=0.5;}
+  a.ry=mv992Ang(a.ry+st);m.restaGiro=mv992Ang(alvo-a.ry);m.giroT=(typeof RT985!=='undefined'?RT985.t:0);MV992.stats.giros++;return Math.abs(m.restaGiro);}
+function mv992HOk(a){return MV992.on&&MV992.ligado&&!MV992.pausado&&a&&!a.banco;}
+/* fim de passo (o mesmo que o rt985Executa faz depois do switch) */
+function mv992Fim(a,p){if(p.feito){if(p.saiCasa)RT985.stats.entrouCasa++;a.passo=null;}}
+/* comprimentos acumulados da rota (uma vez por rota) */
+function mv992Cum(p){const R=p.rota;if(p.mvRota===R&&p.mvCum)return p.mvCum;const c=new Float64Array(R.length);for(let i=1;i<R.length;i++)c[i]=c[i-1]+Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]);p.mvCum=c;p.mvRota=R;return c;}
+/* o passo 'vai' com a rota pronta: segue um ponto à frente na rota (arredondada), anda para onde olha, acelera/freia com solavanco
+   limitado e para em cima do ponto final; as conferências e o que fazer quando barra são os da RT985 */
+function mv992Vai(a,dt,L){const p=a.passo,P=a.pose,c=RT985.cfg,M=RT985.mapa,m=mv992Ag(a),C=MV992_C;p.t+=dt;a.tag=p.tag||null;
+  if(p.comVassoura){P.varre=1;P.fase+=dt*Math.PI*2*.55;}
+  const R=p.rota,last=R.length-1;if(p.ri>=R.length||last<1){p.feito=true;return mv992Fim(a,p);}
+  const cum=mv992Cum(p);let i=Math.max(1,p.ri),u=0,sx=0,sz=0,sl=0;
+  for(;;){const A=R[i-1],B=R[i];sx=B[0]-A[0];sz=B[1]-A[1];sl=Math.hypot(sx,sz);u=sl>1e-6?((a.x-A[0])*sx+(a.z-A[1])*sz)/(sl*sl):1;
+    if(i<last&&(u>=1||Math.hypot(B[0]-a.x,B[1]-a.z)<0.10)){i++;continue;}break;}
+  p.ri=i;u=mv992Cl(u,0,1);const sP=cum[i-1]+u*sl;
+  const fx=R[last][0],fz=R[last][1],dFim=Math.hypot(fx-a.x,fz-a.z);
+  if(i===last&&dFim<0.006){p.ri=R.length;p.feito=true;m.acc=0;return mv992Fim(a,p);}
+  const Lk=mv992Cl(0.28+0.45*a.v,0.28,0.60);const sC=Math.min(sP+Lk,cum[last]);let j=i;while(j<last&&cum[j]<sC)j++;
+  const sj=cum[j]-cum[j-1],uj=sj>1e-6?(sC-cum[j-1])/sj:1;let tx=R[j-1][0]+(R[j][0]-R[j-1][0])*uj,tz=R[j-1][1]+(R[j][1]-R[j-1][1])*uj;
+  const resta=i===last?Math.max(dFim,cum[last]-sP):cum[last]-sP;const perto=resta<Lk+0.05;if(perto){tx=fx;tz=fz;}
+  const qx=tx-a.x,qz=tz-a.z,ql=Math.hypot(qx,qz);const yawDes=ql>1e-4?Math.atan2(qx,qz):a.ry;
+  const err=Math.abs(mv992Ang(yawDes-a.ry));m.yawAhead=mv992Ang(yawDes-a.ry);
+  const vmax=p.comVassoura?c.vVarre*2:a.vmax;const fE=err<0.22?1:(err>1.25?0:Math.cos((err-0.22)/1.03*Math.PI/2));
+  /* velocidade: controle com aceleração e solavanco limitados para a curva/partida; e o perfil de freada (desaceleração constante) até o ponto */
+  const vt=vmax*fE,v0=a.v;const aD=mv992Cl((vt-a.v)/0.22,-C.FREIO*1.6,C.ACEL),jl=C.SOLAV*dt;m.acc+=mv992Cl(aD-m.acc,-jl,jl);
+  let vn=a.v+m.acc*dt;if(vn<0){vn=0;if(m.acc<0)m.acc=0;}if(vn>vmax){vn=vmax;if(m.acc>0)m.acc=0;}if(vt>vn+0.02&&vn<0.02&&m.acc<0.05)m.acc=Math.max(m.acc,0.05);
+  const vF=Math.sqrt(2*C.FREIO*0.68*Math.max(0,resta-0.003));if(vF<vn){vn=vF;m.acc=(vn-v0)/Math.max(dt,1e-4);}a.v=vn;
+  mv992Gira(a,yawDes,dt,(m.J.giro||2.4)*(err>1.25?0.85:1));
+  /* anda para onde olha; perto do fim, direto ao ponto */
+  const hx=Math.sin(a.ry),hz=Math.cos(a.ry);const bl=perto?mv992Cl(1-dFim/0.45,0.35,1):0.18;
+  let mx=hx*(1-bl)+(ql>1e-4?qx/ql:hx)*bl,mz=hz*(1-bl)+(ql>1e-4?qz/ql:hz)*bl;const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
+  let st=a.v*dt;if(perto)st=Math.min(st,dFim);if(st<=1e-6){m.lado=0;return;}
+  const nx=a.x+mx*st,nz=a.z+mz*st;
+  const bloq=rt985PassoOk(a,nx,nz,L,p.escapa&&p.r0&&Math.hypot(a.x-p.r0[0],a.z-p.r0[1])<1.3?.035:.002);
+  if(!bloq){a.x=nx;a.z=nz;p.espera=0;m.lado=Math.abs(mv992Ang(Math.atan2(mx,mz)-a.ry));return;}
+  /* barrado: o mesmo da RT985 (espera, quem dá passagem, replaneja, desiste) */
+  MV992.stats.bloqueios++;m.acc=0;a.v*=Math.max(0,1-dt*8);if(!p.espera)RT985.stats.esperas++;p.espera=(p.espera||0)+dt;
+  if(p.espera>1.4&&!p.desviou&&bloq==='gente'&&a.bloq&&a.bloq.passo&&a.bloq.passo.k==='vai'&&RT985.ag.indexOf(a)>RT985.ag.indexOf(a.bloq)){
+    const f=rt985Frente(a,new THREE.Vector3()),r=rt985Direita(a,new THREE.Vector3());let lado=null;for(const sg of [1,-1]){const q=[a.x+r.x*sg*.95-f.x*.3,a.z+r.z*sg*.95-f.z*.3];if(rt985Livre(M,q[0],q[1],c.need)&&rt985Visada(M,a.x,a.z,q[0],q[1],c.needPasso)){lado=q;break;}}
+    if(lado){p.desviou=true;p.rota=null;p.pedido=null;a.passos.unshift(Object.assign({},p,{t:0,rota:null,pedido:null,espera:0,desviou:false,mvRota:null,mvCum:null}));a.passo={k:'doca',p:lado,ry:null,t:0,desvio:true};a.passos.unshift({k:'espera',dur:1.6,t:0});RT985.stats.desvios++;return;}}
+  if(p.espera>2.2&&(bloq==='gente'||bloq==='bento'||bloq==='mapa'||bloq==='moeda')&&(p.replanos||0)<3){p.replanos=(p.replanos||0)+1;p.rota=null;p.pedido=null;p.obs=true;p.espera=0;RT985.stats.replanos++;return;}
+  if(p.espera>5.5){rt985Encerra(a,'bloqueado ('+bloq+')');a.esperaProx=1.5;}}
+/* o encaixe ('doca'): gira antes (suave), arranca e freia; os últimos 0,25 m de lado, devagar e com passos curtos */
+function mv992Doca(a,dt,L){const p=a.passo,P=a.pose,m=mv992Ag(a);p.t+=dt;a.tag=p.tag||null;const vel=p.desvio?.45:.38;
+  const dx=p.p[0]-a.x,dz=p.p[1]-a.z,d=Math.hypot(dx,dz);if(p.comVassoura){P.varre=1;}
+  if(d>.02){if(d>.25&&!p.deLado){if(mv992Gira(a,Math.atan2(dx,dz),dt,Math.min(3.0,(m.J.giro||2.4)*1.15))>.5){m.vd=Math.max(0,m.vd-1.6*dt);a.v=m.vd;if(m.vd<=0)return;}}else p.deLado=true;
+    const vmd=p.deLado?Math.min(vel,0.22):vel;m.vd+=mv992Cl(vmd-m.vd,-1.6*dt,0.9*dt);if(m.vd<0)m.vd=0;const vF=Math.sqrt(2*0.55*Math.max(0,d-0.0195));if(vF<m.vd)m.vd=vF;
+    if(m.vd<0.012)m.vd=Math.min(0.012,d/Math.max(dt,1e-3));const st=Math.min(d,m.vd*dt);if(st<=0)return;const nx=a.x+dx/d*st,nz=a.z+dz/d*st;
+    for(const b of RT985.ag){if(b===a||!b.ativo)continue;const e1=Math.hypot(b.x-nx,b.z-nz);if(e1<.62&&e1<Math.hypot(b.x-a.x,b.z-a.z)){a.v=0;m.vd=0;p.espera=(p.espera||0)+dt;if(p.espera>6){rt985Encerra(a,'encaixe bloqueado');a.esperaProx=1;}return;}}
+    a.x=nx;a.z=nz;a.v=m.vd;m.lado=Math.abs(mv992Ang(Math.atan2(dx,dz)-a.ry));return;}
+  a.v=0;m.vd=0;m.lado=0;if(p.ry==null){p.feito=true;return mv992Fim(a,p);}if(rt985Vira(a,p.ry,dt,2.4)<.04){a.ry=p.ry;p.feito=true;return mv992Fim(a,p);}}
+/* rotas: as quinas viram arcos (raio até 0,9 m, menor se faltar folga; sem folga a quina fica) */
+function mv992Arredonda(M,rota,need,obs){if(!rota||rota.length<3)return rota;const out=[rota[0]];const nv=need-0.05;let arcos=0,ficam=0;
+  for(let i=1;i<rota.length-1;i++){const P0=rota[i-1],P1=rota[i],P2=rota[i+1];let ax=P1[0]-P0[0],az=P1[1]-P0[1],bx=P2[0]-P1[0],bz=P2[1]-P1[1];const l1=Math.hypot(ax,az),l2=Math.hypot(bx,bz);
+    if(l1<1e-4||l2<1e-4){out.push(P1);continue;}ax/=l1;az/=l1;bx/=l2;bz/=l2;const cs=mv992Cl(ax*bx+az*bz,-1,1),fi=Math.acos(cs);if(fi<0.10){out.push(P1);continue;}
+    const th=Math.tan(fi/2);let r=Math.min(MV992_C.RAIO,0.48*Math.min(l1,l2)/th);let ok=false;
+    let nx=bx-ax*cs,nz=bz-az*cs;const nl=Math.hypot(nx,nz);if(nl<1e-6){out.push(P1);continue;}nx/=nl;nz/=nl;
+    for(let tent=0;tent<4&&r>0.08;tent++,r*=0.55){const tl=r*th,T1x=P1[0]-ax*tl,T1z=P1[1]-az*tl,cx=T1x+nx*r,cz=T1z+nz*r;
+      const a1=Math.atan2(T1x-cx,T1z-cz),T2x=P1[0]+bx*tl,T2z=P1[1]+bz*tl,a2=Math.atan2(T2x-cx,T2z-cz);const sw=mv992Ang(a2-a1);const n=Math.max(2,Math.ceil(Math.abs(sw)*r/0.12));
+      const pts=[[T1x,T1z]];let bom=true;for(let k=1;k<n;k++){const an=a1+sw*k/n,x=cx+Math.sin(an)*r,z=cz+Math.cos(an)*r;if(!rt985Livre(M,x,z,nv,obs)){bom=false;break;}pts.push([x,z]);}
+      if(!bom)continue;pts.push([T2x,T2z]);for(const q of pts)out.push(q);ok=true;arcos++;break;}
+    if(!ok){out.push(P1);ficam++;}}
+  out.push(rota[rota.length-1]);MV992.stats.arcos+=arcos;MV992.stats.quinasFicam+=ficam;MV992.stats.rotasArred++;return out;}
+
+/* ---------------- 2) HISTÓRICA: a pose — passada pela distância, amplitude pela velocidade, pé preso no chão, postura e cabeça ----------------
+   Embrulho por instância do `rig.update` de cada morador que anda (por fora da LV988; quem senta, ajoelha ou reza passa direto). */
+const MV992_PERNA=[['LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase'],['RightUpLeg','RightLeg','RightFoot','RightToeBase']];
+const MV992_AMPL=['LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase','RightUpLeg','RightLeg','RightFoot','RightToeBase','Spine','Spine1','Spine2'];
+const MV992_BRACO=['LeftArm','LeftForeArm','RightArm','RightForeArm'];
+const MV992_PES=['LeftFoot','RightFoot','LeftToeBase','RightToeBase'];
+function mv992Osso(rig,n){return rig.boneMap['mixamorig'+n];}
+/* gira um osso em torno de um eixo do mundo (sem criar objetos) */
+function mv992GiraMundo(b,eixo,an){if(!b||Math.abs(an)<1e-5)return;const T=MV992_T;T.q1.setFromAxisAngle(eixo,an);b.getWorldQuaternion(T.q2);b.parent.getWorldQuaternion(T.q3);
+  b.quaternion.copy(T.q3.invert().multiply(T.q1.multiply(T.q2)));b.updateMatrixWorld(true);}
+/* gira um osso para levar a direção «de» (mundo) à direção «para» */
+function mv992GiraDe(b,de,para){if(de.lengthSq()<1e-12||para.lengthSq()<1e-12)return;const T=MV992_T;T.q1.setFromUnitVectors(T.v8.copy(de).normalize(),T.v9.copy(para).normalize());
+  b.getWorldQuaternion(T.q2);b.parent.getWorldQuaternion(T.q3);b.quaternion.copy(T.q3.invert().multiply(T.q1.multiply(T.q2)));b.updateMatrixWorld(true);}
+/* IK de duas juntas na perna: leva o tornozelo ao alvo (mundo) mantendo o plano do joelho e o ângulo do pé no mundo */
+function mv992IkPerna(rig,nomes,alvo){const T=MV992_T;const c=mv992Osso(rig,nomes[0]),j=mv992Osso(rig,nomes[1]),p=mv992Osso(rig,nomes[2]);if(!c||!j||!p)return;
+  const A=T.v1.setFromMatrixPosition(c.matrixWorld),K=T.v2.setFromMatrixPosition(j.matrixWorld),F=T.v3.setFromMatrixPosition(p.matrixWorld);p.getWorldQuaternion(T.q4);
+  const L1=A.distanceTo(K),L2=K.distanceTo(F);if(L1<1e-4||L2<1e-4)return;let D=A.distanceTo(alvo);D=mv992Cl(D,Math.abs(L1-L2)+.005,L1+L2-.003);
+  const u=T.v5.copy(alvo).sub(A).normalize();const n=T.v6.copy(K).sub(A);n.addScaledVector(u,-n.dot(u));if(n.lengthSq()<1e-9){n.copy(MV992_T.f);}n.normalize();
+  const ca=mv992Cl((L1*L1+D*D-L2*L2)/(2*L1*D),-1,1),an=Math.acos(ca);const Kt=T.v7.copy(A).addScaledVector(u,Math.cos(an)*L1).addScaledVector(n,Math.sin(an)*L1);
+  T.v4.copy(K).sub(A);Kt.sub(A);mv992GiraDe(c,T.v4,Kt);
+  const K2=T.v2.setFromMatrixPosition(j.matrixWorld),F2=T.v3.setFromMatrixPosition(p.matrixWorld);T.v4.copy(F2).sub(K2);T.v6.copy(alvo).sub(K2);mv992GiraDe(j,T.v4,T.v6);
+  p.parent.getWorldQuaternion(T.q3);p.quaternion.copy(T.q3.invert().multiply(T.q4));p.updateMatrixWorld(true);}
+/* pés no chão de novo (a mesma conta do detailedHuman) depois de mexer nas pernas */
+function mv992Chao(rig){const arm=rig.armature,T=MV992_T;arm.position.y=0;arm.updateMatrixWorld(true);let low=Infinity;
+  for(const n of MV992_PES){const b=mv992Osso(rig,n);if(!b)continue;arm.worldToLocal(T.v1.setFromMatrixPosition(b.matrixWorld));const y=T.v1.y-(n.indexOf('Toe')>=0?.037:.10);if(y<low)low=y;}
+  if(low<Infinity)arm.position.y=-low;arm.updateMatrixWorld(true);}
+/* fase 0..1 do Walk e a posição dentro da janela de apoio de cada pé */
+function mv992NaJanela(ph,J){const a=J[0],b=J[1],len=((b-a)+1)%1;const u=((ph-a)+1)%1;return u<len?u/len:-1;}
+/* quanto o dedo de apoio anda para trás (m/s, Walk a 1×, corpo de escala 1) com a amplitude k */
+function mv992V0k(k){const x=1-k;return MV992_C.V0*k*(1-0.01255*x+0.3639*x*x);}
+/* o que acontece antes do update do jogo: velocidade de verdade, peso do Walk, escala de tempo pela distância */
+function mv992PoseAntes(a,rig,dt,sit){const m=mv992Ag(a),C=MV992_C;m.sit+=((+sit||0)-m.sit)*(1-Math.exp(-dt*8));
+  if(!m.escala){try{rig.g.updateWorldMatrix(true,false);rig.g.getWorldScale(MV992_T.v1);m.sz=Math.abs(MV992_T.v1.z)||1;m.sh=Math.abs(MV992_T.v1.y)||1;}catch(e){}m.escala=true;}
+  let d=Math.hypot(a.x-m.px,a.z-m.pz);m.px=a.x;m.pz=a.z;if(!(d<0.6))d=0;m.moveu=d;
+  const tg=(typeof RT985!=='undefined'&&RT985.t)||0;let dtg=m.tg!=null?tg-m.tg:dt;m.tg=tg;if(!(dtg>1e-4&&dtg<0.25))dtg=Math.max(dt,1e-4);m.dtg=dtg;
+  const vi=d/dtg;m.vr+=(vi-m.vr)*Math.min(1,dtg*10);
+  const giro=Math.abs(m.wv);const parado=m.vr<0.08&&d<0.002;
+  const wMove=mv992Sm(0.0,0.05,m.vr),wGiro=parado&&giro>0.45?0.42*mv992Sm(0.45,1.5,giro):0;
+  const wT=Math.max(wMove,wGiro);m.w+=(wT-m.w)*Math.min(1,dtg*9);
+  /* passo natural para a velocidade: ∝ √v e a altura; k = passo/(passo do clipe) */
+  const vv=Math.max(m.vr,vi*0.5);
+  let passo=C.PASSO*m.sh*(MV992.jeito?m.J.passo:1)*Math.sqrt(Math.max(0,vv)/(C.VREF*Math.sqrt(m.sh)));
+  const alvo=passo/(C.DUR*0.5*m.sz);let kT=alvo/C.V0;for(let it=0;it<3;it++){const x=1-mv992Cl(kT,0,1);kT=alvo/(C.V0*(1-0.01255*x+0.3639*x*x));}kT=mv992Cl(kT,0.10,1.0);if(m.lado>0.6&&m.vr>0.02)kT=Math.min(kT,0.22);if(wGiro>wMove)kT=0.28;
+  m.k+=(kT-m.k)*Math.min(1,m.dtg*6);
+  let ts;if(wGiro>wMove&&d<1e-4)ts=0.9;else ts=d/(Math.max(dt,1e-4)*m.sz*mv992V0k(Math.max(0.08,m.k)));
+  rig.actions.Walk.__mv992ts=mv992Cl(ts,0,3);m.sp=0.34*m.w;m.giroPasso=wGiro>wMove;}
+/* depois do update: amplitude, chão, pinos, postura e cabeça */
+/* longe da câmera (> 30 m) só a passada pela distância (barata); pinos, postura e cabeça ficam para quem se vê */
+function mv992Longe(a){try{const c=camera.position;const dx=a.x-c.x,dz=a.z-c.z;return dx*dx+dz*dz>900;}catch(e){return false;}}
+function mv992PoseDepois(a,rig,dt){const m=mv992Ag(a),C=MV992_C,T=MV992_T;
+  const W=rig.actions.Walk,rel=rig.relaxed||{};const w=m.w;let mexeu=false;const longe=mv992Longe(a);if(!longe)rig.g.updateMatrixWorld(true);
+  /* a amplitude vai sempre junto com a escala de tempo (perto ou longe), senão a perna inteira andaria 1/k mais depressa e o pé patinaria */
+  if(MV992.passada&&w>0.01&&m.sit<0.003){const k=1-(1-m.k)*Math.min(1,w*1.1);
+    if(k<0.999){for(const n of MV992_AMPL){const b=mv992Osso(rig,n),q=rel['mixamorig'+n];if(b&&q)b.quaternion.slerp(q,1-k);}
+      const h=rig.bones[0];if(h&&rig.bindHip){h.position.x=rig.bindHip.x+(h.position.x-rig.bindHip.x)*k;h.position.y=rig.bindHip.y+(h.position.y-rig.bindHip.y)*k;h.position.z=rig.bindHip.z+(h.position.z-rig.bindHip.z)*k;}
+      mv992Chao(rig);mexeu=true;}
+    if(longe){m.pin[0].on=m.pin[1].on=false;m.pin[0].f=m.pin[1].f=0;if(mexeu)mv992Cabeca0(rig);return;}
+    /* pinos: o dedo do pé de apoio fica onde pousou */
+    const D=W.getClip().duration||C.DUR;const ph=((W.time%D)/D+1)%1;const pode=w>0.3&&!m.giroPasso&&m.vr>0.015;const maxP=m.lado>0.6?0.15:C.PINO_MAX;
+    for(let s=0;s<2;s++){const pin=m.pin[s],u=mv992NaJanela(ph,C.JANELA[s]);const toe=mv992Osso(rig,MV992_PERNA[s][3]),ank=mv992Osso(rig,MV992_PERNA[s][2]);if(!toe||!ank){pin.on=false;continue;}
+      if(!pode||u<0){if(pin.on){pin.on=false;pin.f=1;}if(pin.f>0&&pode&&(Math.abs(pin.ox)+Math.abs(pin.oz))>0.002){pin.f=Math.max(0,pin.f-(m.dtg||dt)/0.12);
+          const al=T.v1.setFromMatrixPosition(ank.matrixWorld);T.alvo.set(al.x+pin.ox*pin.f,al.y,al.z+pin.oz*pin.f);mv992IkPerna(rig,MV992_PERNA[s],T.alvo);mexeu=true;}else pin.f=0;continue;}
+      const tp=T.v1.setFromMatrixPosition(toe.matrixWorld);if(!pin.on){pin.on=true;pin.x=tp.x;pin.z=tp.z;pin.ox=pin.oz=0;pin.f=0;MV992.stats.pinos++;continue;}
+      const dx=pin.x-tp.x,dz=pin.z-tp.z,dd=Math.hypot(dx,dz);if(dd>maxP){pin.on=false;pin.f=0;MV992.stats.pinosSoltos++;continue;}
+      const e=MV992_C.ESM/(((C.JANELA[s][1]-C.JANELA[s][0])+1)%1);const kk=Math.min(1,u/e,(1-u)/e);if(kk*dd<0.0015)continue;
+      pin.ox=dx*kk;pin.oz=dz*kk;const al=T.v1.setFromMatrixPosition(ank.matrixWorld);T.alvo.set(al.x+dx*kk,al.y,al.z+dz*kk);mv992IkPerna(rig,MV992_PERNA[s],T.alvo);mexeu=true;if(dd*(1-kk)>MV992.stats.deslizeMax&&kk<1)MV992.stats.deslizeMax=+(dd*(1-kk)).toFixed(4);}}
+  if(longe){if(mexeu)mv992Cabeca0(rig);return;}
+  /* postura: tronco (velho curvado, patrício erguido) e braços pelo jeito e pela velocidade */
+  if(MV992.jeito){const r=T.r.set(-Math.cos(a.ry),0,Math.sin(a.ry));const inc=m.J.inclina||0;
+    if(Math.abs(inc)>1e-3){mv992GiraMundo(mv992Osso(rig,'Spine'),r,-inc*0.6);mv992GiraMundo(mv992Osso(rig,'Spine1'),r,-inc*0.4);mv992GiraMundo(mv992Osso(rig,'Head'),r,inc*0.55);mexeu=true;}
+    if(w>0.01){const kb=1-(1-mv992Cl(m.k*1.25*(m.J.braco||1),0,1.2))*Math.min(1,w);if(Math.abs(kb-1)>0.01){for(const n of MV992_BRACO){const b=mv992Osso(rig,n),q=rel['mixamorig'+n];if(b&&q){T.q5.copy(q).slerp(b.quaternion,kb);b.quaternion.copy(T.q5);}}mexeu=true;}}}
+  /* cabeça (guinada e arfagem, 40 % pescoço / 60 % cabeça) */
+  if(MV992.olhar&&(Math.abs(m.hy)>0.002||Math.abs(m.hp)>0.002)){const r=T.r.set(-Math.cos(a.ry),0,Math.sin(a.ry));const pe=mv992Osso(rig,'Neck'),ca=mv992Osso(rig,'Head');
+    if(pe){mv992GiraMundo(pe,T.up,m.hy*.4);mv992GiraMundo(pe,r,-m.hp*.4);}if(ca){mv992GiraMundo(ca,T.up,m.hy*.6);mv992GiraMundo(ca,r,-m.hp*.6);}mexeu=true;}
+  if(mexeu)mv992Cabeca0(rig);}
+/* depois de mexer nos ossos: matrizes e os grupos «cabeça»/«corpo» do rig (como o detailedHuman faz) */
+function mv992Cabeca0(rig){const T=MV992_T;rig.armature.updateMatrixWorld(true);try{const hp=rig.g.worldToLocal(T.v1.setFromMatrixPosition(rig.boneMap.mixamorigHead.matrixWorld));rig.head.position.copy(hp);rig.body.position.set(0,rig.hipHeight+rig.armature.position.y,0);}catch(e){}}
+/* quem pode usar a pose nova agora */
+function mv992Loco(a){const P=a.pose;if(!a||a.banco||!P||P.sit>0.001||P.kneel>0.001||P.reza>0.001)return false;const k=a.passo&&a.passo.k;if(k&&/^(senta|levanta|reza|leBanco|le|cochila|rezaSent)$/.test(k))return false;return true;}
+function mv992Envolve(a){const rig=a.rig;if(!rig||!rig.ready||!rig.mesh||!rig.actions||!rig.actions.Walk||typeof rig.update!=='function')return false;rig.__mv992a=a;if(rig.__mv992u)return true;
+  const W=rig.actions.Walk,f0=W.setEffectiveTimeScale;W.__mv992ts=null;W.setEffectiveTimeScale=function(x){return f0.call(this,this.__mv992ts!=null?this.__mv992ts:x);};
+  const u0=rig.update;rig.__mv992u=u0;
+  rig.update=function(dt,speed,sit,seatY,time){const a=rig.__mv992a;
+    if(!a||!mv992HOk(a)||!(MV992.passada||MV992.jeito||MV992.olhar)||!mv992Loco(a)||a.mv992&&a.mv992.falhou){if(a&&a.mv992){a.mv992.px=a.x;a.mv992.pz=a.z;a.mv992.w=0;a.mv992.pin[0].on=false;a.mv992.pin[1].on=false;}const r0=u0.apply(this,arguments);if(MV992_MED.on)mv992MedeAg(a,dt);return r0;}
+    const t0=performance.now();let ok=false;try{if(MV992.passada)mv992PoseAntes(a,rig,Math.min(.05,Math.max(0,+dt||0)),sit);else{a.mv992.px=a.x;a.mv992.pz=a.z;}ok=true;}catch(e){mv992Erro('pose antes '+a.id,e);}
+    let r;try{r=u0.call(this,dt,ok&&MV992.passada?a.mv992.sp:speed,sit,seatY,time);}finally{W.__mv992ts=null;}
+    if(ok)try{mv992PoseDepois(a,rig,dt);}catch(e){mv992Erro('pose depois '+a.id,e);a.mv992.falhou=true;}
+    const ms=performance.now()-t0,S=MV992.stats;S.poses++;S.msPose+=ms;if(ms>S.msPoseMax)S.msPoseMax=+ms.toFixed(3);if(MV992_MED.on)mv992MedeAg(a,dt);return r;};
+  MV992.stats.embrulhados++;return true;}
+
+/* ---------------- 3) HISTÓRICA: o olhar (a cabeça antes do corpo, olhadelas com pausa) e os embrulhos da RT985 ---------------- */
+function mv992Pessoas(a,L,raio,cone){let best=null,bd=raio;for(const b of RT985.ag){if(b===a||!b.ativo)continue;const d=Math.hypot(b.x-a.x,b.z-a.z);if(d>=bd)continue;
+    const y=mv992Ang(Math.atan2(b.x-a.x,b.z-a.z)-a.ry);if(Math.abs(y)>cone)continue;bd=d;best={y,d,b};}
+  const dl=Math.hypot(L.x-a.x,L.z-a.z);if(dl<raio){const y=mv992Ang(Math.atan2(L.x-a.x,L.z-a.z)-a.ry);if(Math.abs(y)<=cone&&(!best||dl<best.d*1.3))best={y,d:dl,b:null};}return best;}
+/* olhadela: escolhe para onde olhar a seguir (alguém perto, um lado, o chão à frente) e fica lá um pouco */
+function mv992Sacada(a,m,L,amp){const r=mv992Rnd();let y=0,p=0;
+  if(r<0.45){const q=mv992Pessoas(a,L,7,1.25);if(q){y=q.y;p=0.02;}else{y=(mv992Rnd()*2-1)*amp;p=-0.02+mv992Rnd()*0.08;}}
+  else if(r<0.75){y=(mv992Rnd()*2-1)*amp;p=-0.03+mv992Rnd()*0.07;}else{y=(mv992Rnd()*2-1)*0.12;p=0.02+mv992Rnd()*0.06;}
+  m.sacY=mv992Cl(y,-1.1,1.1);m.sacP=p;m.sacT=1.3+mv992Rnd()*2.9;MV992.stats.olhadelas++;}
+function mv992Olhar(a,dt,L){const m=mv992Ag(a),P=a.pose;if(!MV992.olhar||a.banco||P.sit>0.3||P.kneel>0.3){m.hyT=0;m.hpT=0;mv992Mola(m,'hy',0,9,dt);mv992Mola(m,'hp',0,7,dt);return;}
+  m.sacT-=dt;const k=a.passo&&a.passo.k;
+  if(a.olhar&&a.olhar.on||a.falando){const y=mv992Ang(Math.atan2(L.x-a.x,L.z-a.z)-a.ry);m.hyT=mv992Cl(y,-1.15,1.15);m.hpT=0.03;}
+  else if(k==='espera'&&a.passo.redor||k==='olhaRedor'){if(m.sacT<=0)mv992Sacada(a,m,L,0.75);P.gu=m.sacY;m.hyT=0;m.hpT=0;}
+  else if(k==='varre'||P.varre>0.5){/* varrendo: olha o chão à frente da vassoura, de vez em quando para os lados */if(m.sacT<=0){m.sacY=(mv992Rnd()*2-1)*0.35;m.sacT=1.5+mv992Rnd()*2.5;}m.hyT=m.sacY*0.5;m.hpT=0.30;}
+  else if(k==='conversa'&&a.passo.par&&a.passo.par.ativo){/* em dupla: olha o outro, com pequenas olhadelas */const b=a.passo.par;if(m.sacT<=0){m.sacY=(mv992Rnd()*2-1)*0.18;m.sacT=1.2+mv992Rnd()*2.4;}
+    m.hyT=mv992Cl(mv992Ang(Math.atan2(b.x-a.x,b.z-a.z)-a.ry),-0.6,0.6)*0.8+m.sacY;m.hpT=0.02;}
+  else if(m.vr>0.12){/* andando: a cabeça vai para a curva e às vezes para quem passa perto */
+    if(m.olhaT>0){m.olhaT-=dt;const b=m.olhaB;if(b&&b.ativo){m.hyT=mv992Cl(mv992Ang(Math.atan2(b.x-a.x,b.z-a.z)-a.ry),-0.9,0.9);m.hpT=0.02;}else m.olhaT=0;}
+    else{const q=mv992Pessoas(a,L,2.6,1.3);if(q&&q.b&&q.b!==m.olhados){m.olhaB=q.b;m.olhados=q.b;m.olhaT=0.9;MV992.stats.olhadelas++;}
+      m.hyT=mv992Cl(m.yawAhead*0.75,-0.55,0.55);m.hpT=0.07;}}
+  else if(Math.abs(m.restaGiro)>0.12&&RT985.t-m.giroT<0.25){m.hyT=mv992Cl(m.restaGiro*0.75,-0.8,0.8);m.hpT=0.02;}
+  else{if(m.sacT<=0)mv992Sacada(a,m,L,0.5);m.hyT=m.sacY*0.75;m.hpT=m.sacP;if(m.olhados&&m.vr<0.05&&mv992Rnd()<dt*0.2)m.olhados=null;}
+  mv992Mola(m,'hy',m.hyT,9,dt);mv992Mola(m,'hp',m.hpT,7,dt);}
+function mv992TickH(dt){if(!MV992.on||!MV992.ligado||typeof RT985==='undefined'||!RT985.feito)return;const t0=performance.now();dt=Math.min(.1,Math.max(0,+dt||0));
+  let L={x:1e9,z:1e9};try{L=rt985Leitor();}catch(e){}let n=0;
+  for(const a of RT985.ag){if(a.banco||!a.ativo)continue;n++;try{mv992Ag(a);if(!a.rig.__mv992u||a.rig.__mv992a!==a)mv992Envolve(a);if(!MV992.pausado&&!RT985.gelo||a.falando)mv992Olhar(a,dt,L);}catch(e){mv992Erro('tick '+a.id,e);}}
+  const S=MV992.stats;S.agentes=n;S.quadros++;const ms=performance.now()-t0;S.msTot+=ms;if(ms>S.msMax)S.msMax=+ms.toFixed(3);}
+/* os embrulhos (só se a RT985 está no jogo) */
+if(MV992.on&&typeof RT985!=='undefined'&&RT985.on){
+  try{const ex0=rt985Executa;rt985Executa=function(a,dt,L){if(!mv992HOk(a)||!MV992.trajeto||!a.passo||(a.mv992&&a.mv992.falhou))return ex0.apply(this,arguments);
+      const p=a.passo;const t0=performance.now();try{if(p.k==='vai'&&p.rota&&RT985.mapa){mv992Vai(a,dt,L);MV992.stats.msPasso+=performance.now()-t0;return;}if(p.k==='doca'){mv992Doca(a,dt,L);MV992.stats.msPasso+=performance.now()-t0;return;}}catch(e){mv992Erro('passo '+a.id+' '+p.k,e);mv992Ag(a).falhou=true;return;}
+      return ex0.apply(this,arguments);};}catch(e){mv992Erro('gancho executa',e);}
+  try{const vi0=rt985Vira;rt985Vira=function(a,alvo,dt,vel){if(!mv992HOk(a)||!MV992.trajeto||(a.mv992&&a.mv992.falhou))return vi0.apply(this,arguments);
+      try{const m=mv992Ag(a);/* a cabeça primeiro: o corpo espera ~0,3 s quando o leitor chega */
+        if(MV992.olhar&&a.olhar&&a.olhar.on&&a.olhar.t<0.28){m.restaGiro=mv992Ang(alvo-a.ry);m.giroT=RT985.t;return Math.abs(m.restaGiro);}
+        /* só diz «chegou» (< 0,04, quando a RT985 encaixa o rumo) com o giro já parado: sem degrau no fim */
+        const r=mv992Gira(a,alvo,dt,Math.min(vel||2.4,(MV992.jeito?m.J.giro:2.4)||2.4));return r<0.004?r:Math.max(r,0.041);}catch(e){mv992Erro('vira',e);return vi0.apply(this,arguments);}};}catch(e){mv992Erro('gancho vira',e);}
+  try{const al0=rt985AsAlisa;rt985AsAlisa=function(J,fim){const r=al0.apply(this,arguments);try{if(r&&J&&J.rota&&!J.mv992&&MV992.ligado&&MV992.trajeto){const t0=performance.now();J.mv992=true;J.rota=mv992Arredonda(J.M,J.rota,J.need,J.obs);MV992.stats.msArredonda+=performance.now()-t0;}}catch(e){mv992Erro('arredonda',e);}return r;};}catch(e){mv992Erro('gancho alisa',e);}
+  /* o leitor chega no meio de uma caminhada: freia em ~0,6 s (sem parar seco) enquanto a cabeça vira */
+  try{const ol0=rt985Olha;rt985Olha=function(a,dt,L){if(!mv992HOk(a)||!MV992.trajeto||!a.mv992||a.mv992.falhou||RT985.gelo||!(a.v>0.03)||!a.passo||!/^(vai|doca)$/.test(a.passo.k))return ol0.apply(this,arguments);
+      const v=a.v;const r=ol0.apply(this,arguments);try{const m=a.mv992;a.v=Math.max(0,v-MV992_C.FREIO*1.25*dt);m.acc=0;const st=a.v*dt;if(st>1e-5){const hx=Math.sin(a.ry),hz=Math.cos(a.ry),nx=a.x+hx*st,nz=a.z+hz*st;
+          if(!rt985PassoOk(a,nx,nz,L,.002)){a.x=nx;a.z=nz;}else a.v=0;}}catch(e){mv992Erro('olha freia',e);}return r;};}catch(e){mv992Erro('gancho olha',e);}
+  try{const tk0=rt985Tick;rt985Tick=function(dt){const r=tk0.apply(this,arguments);try{mv992TickH(dt);}catch(e){mv992Erro('tick h',e);}return r;};}catch(e){mv992Erro('gancho tick',e);}
+}
+
+/* ---------------- 4) FANTASIA, VILA: os andarilhos da v245 (Talo, Folhinha, Lume, Broto) ----------------
+   O goblin da Oficina da Floresta tem quadril (perna), joelho e braço/cotovelo articulados; o `tick(t,dt,false)` dele continua a cuidar da
+   respiração, da cabeça e das pálpebras. Aqui: velocidade pelo tamanho, passo com o pé parado no chão (quadril linear no apoio, corpo que
+   desce nos extremos), joelho no balanço, braços, quadril; acelera/freia; nas pontas para, olha em volta, vira com passinhos e volta. */
+const MV992_AND={beta:0.60,A:0.34,kneeMax:0.95,brac:0.32,vRef:0.56,LRef:0.663};
+function mv992AndPerna(a){/* comprimento da perna (quadril → sola) no mundo, medido uma vez na peça */
+  try{const n=a.n,l=n.legs[0];n.root.updateMatrixWorld(true);const hip=MV992_T.v1.setFromMatrixPosition(l.leg.matrixWorld);const bb=new THREE.Box3().setFromObject(l.leg);const L=hip.y-bb.min.y;
+    const s=MV992_T.v2;n.root.getWorldScale(s);return {L:L>0.02?L:0.2,esc:Math.abs(s.y)||1};}catch(e){return {L:0.2,esc:1};}}
+function mv992AndEstado(a,i){let m=a.mv992;if(m)return m;const pl=mv992AndPerna(a);const L=pl.L;
+  const vel=MV992_AND.vRef*Math.sqrt(L/MV992_AND.LRef)*(1+0.12*(mv992Hash('and'+i)-0.5));
+  let yaw=a.n.root.rotation.y;try{a.curva.getTangentAt(mv992Cl(a.s,0,1),MV992_T.v3);if(a.dir<0)MV992_T.v3.negate();yaw=Math.atan2(MV992_T.v3.x,MV992_T.v3.z);}catch(e){}
+  m=a.mv992={L,esc:pl.esc,vel,v:0,acc:0,est:a.pausa>0?'pausa':'anda',t:0,dur:a.pausa||0,fase:mv992Hash('f'+i),yaw,wv:0,cab:0,cabv:0,cabT:0,sacT:0,amp:0,dir:a.dir,
+    corpo0:null,i};return m;}
+/* a pose das pernas/braços para a fase φ (0..1) e a amplitude amp (0..1) */
+function mv992AndPose(a,m,amp,cx,cy,cz){const n=a.n,B=MV992_AND;const A=B.A*amp,be=B.beta;let yb=0;
+  for(const l of n.legs){const ph=(m.fase+(l.s>0?0.5:0))%1;let th,kn=0;
+    if(ph<be){th=A*(1-2*ph/be);const c=Math.cos(th);yb=Math.max(yb,(1-c));}
+    else{const u=(ph-be)/(1-be);th=-A+2*A*(0.5-0.5*Math.cos(Math.PI*u));kn=B.kneeMax*amp*Math.sin(Math.PI*u)*(0.35+0.65*Math.min(1,amp*1.6));}
+    /* a perna compensa a inclinação, o rolar e o giro do corpo (o pé de apoio não arrasta) */
+    l.leg.rotation.x=-th-cx;l.leg.rotation.y=-cy;l.leg.rotation.z=-cz;l.knee.rotation.x=kn;}
+  /* braço oposto à perna */
+  for(const b of n.arms){const ph=(m.fase+(b.s>0?0:0.5))%1;const sw=(ph<be?(1-2*ph/be):(-1+2*(0.5-0.5*Math.cos(Math.PI*(ph-be)/(1-be)))));
+    b.arm.rotation.x=-0.10-sw*B.brac*amp;b.elbow.rotation.x=-0.37-0.22*amp*Math.max(0,sw);}
+  return yb;}
+function mv992AndaTick(dt){const t=F245.t;const cam=(typeof camera!=='undefined'&&camera)?camera.position:null;const t0=performance.now();let i=0;
+  for(const a of F245.andarilhos){const m=mv992AndEstado(a,i++),n=a.n,B=MV992_AND;
+    if(cam){const p=n.root.position;const longe=(p.x-cam.x)*(p.x-cam.x)+(p.z-cam.z)*(p.z-cam.z)>24*24;if(n.root.visible===longe)n.root.visible=!longe;}
+    /* a curva com a tabela de comprimento fina (a de 200 divisões dava saltos de até 35 % na velocidade) */
+    if(m.curva!==a.curva){m.curva=a.curva;try{if((a.curva.arcLengthDivisions||200)<1500){a.curva.arcLengthDivisions=1600;a.curva.updateArcLengths();}}catch(e){}}
+    const L=a.L||a.curva.getLength();let alvoYaw=null,vT=0,giroMax=2.2*Math.sqrt(MV992_AND.LRef/Math.max(0.1,m.L))*0.75;giroMax=Math.min(3.2,giroMax);m.t+=dt;
+    if(m.est==='anda'){const resta=(m.dir>0?(1-a.s):a.s)*L;vT=Math.min(m.vel,Math.sqrt(2*0.55*Math.max(0,resta-0.01)));
+      /* desalinhado com o caminho: vira primeiro (anda só quando o corpo aponta para onde vai) */
+      a.curva.getTangentAt(a.s,MV992_T.v3);if(m.dir<0)MV992_T.v3.negate();const e0=Math.abs(mv992Ang(Math.atan2(MV992_T.v3.x,MV992_T.v3.z)-m.yaw));vT*=e0<0.25?1:(e0>0.9?0:Math.cos((e0-0.25)/0.65*Math.PI/2));
+      if(resta<0.012&&m.v<0.06){m.est='pausa';m.t=0;m.dur=1.2+((m.vel*97+i)%2.2);m.v=0;m.acc=0;}}
+    else if(m.est==='pausa'){vT=0;if(m.t>m.dur){m.est='vira';m.t=0;m.dir=-m.dir;}}
+    else if(m.est==='vira'){vT=0;}
+    /* velocidade com aceleração e solavanco limitados */
+    const aD=mv992Cl((vT-m.v)/0.35,-0.9,0.6),jl=4.0*dt;m.acc+=mv992Cl(aD-m.acc,-jl,jl);const v0=m.v;m.v=Math.max(0,Math.min(m.vel,m.v+m.acc*dt));if(m.v===0&&m.acc<0)m.acc=0;
+    if(m.est==='anda'&&vT>0.05&&m.v<0.015)m.v=0.015;
+    /* freada até o fim da trilha: desaceleração constante, para em cima do ponto */
+    if(m.est==='anda'){const resta=(m.dir>0?(1-a.s):a.s)*L,vF=Math.sqrt(2*0.42*Math.max(0,resta-0.002));if(vF<m.v){m.v=vF;m.acc=(m.v-v0)/Math.max(dt,1e-4);}}
+    a.s=mv992Cl(a.s+m.dir*m.v*dt/L,0,1);a.dir=m.dir;
+    a.curva.getPointAt(a.s,F245_P);a.curva.getTangentAt(a.s,F245_T);if(m.dir<0)F245_T.negate();
+    n.root.position.set(F245_P.x,a.terr(F245_P.x,F245_P.z),F245_P.z);
+    alvoYaw=Math.atan2(F245_T.x,F245_T.z);
+    /* giro com aceleração angular; na meia-volta, parado e com passinhos */
+    const d=mv992Ang(alvoYaw-m.yaw);const ad=Math.abs(d),Aa=6;let wd=ad<1e-4?0:Math.sign(d)*Math.min(giroMax,Math.sqrt(2*Aa*0.8*ad),6*ad+0.03);
+    const lim=Aa*dt;m.wv+=mv992Cl(wd-m.wv,-lim,lim);let st=m.wv*dt;if((d>=0&&st>d)||(d<0&&st<d)){st=d;m.wv*=0.5;}m.yaw=mv992Ang(m.yaw+st);
+    if(m.est==='vira'&&ad<0.05&&Math.abs(m.wv)<0.3){m.est='anda';m.t=0;}
+    n.root.rotation.y=m.yaw;
+    /* a vida do goblin (respiração, cabeça, pálpebras) sem o passo velho */
+    n.tick(t,dt,false);
+    if(!m.corpo0)m.corpo0={y:n.body.position.y,rx:n.body.rotation.x,ry:n.body.rotation.y,rz:n.body.rotation.z};
+    /* fase pela distância: no apoio o pé anda para trás à velocidade do corpo (passo = 2 L sen A / β) */
+    const giro=Math.abs(m.wv);const ampMove=mv992Sm(0,0.12*m.vel/0.56,m.v),ampGiro=m.v<0.03&&giro>0.4?0.35*mv992Sm(0.4,1.4,giro):0;let amp=Math.max(ampMove,ampGiro);
+    m.amp+=(amp-m.amp)*Math.min(1,dt*8);amp=m.amp;
+    if(amp>0.003){const A=B.A*Math.max(0.05,amp);const passoApoio=2*m.L*Math.sin(A);const cad=ampGiro>ampMove?1.4*Math.sqrt(MV992_AND.LRef/m.L)*0.6:(m.v*B.beta/Math.max(0.005,passoApoio));m.fase=(m.fase+cad*dt)%1;}
+    /* corpo: desce nos extremos do apoio (o pé não sai do chão), gira o quadril, inclina um pouco para a frente e para o pé de apoio */
+    const tw=Math.sin(m.fase*Math.PI*2),cy=0.045*amp*tw,cz=0.022*amp*Math.cos(m.fase*Math.PI*2),cx=0.035*amp;
+    const yb=mv992AndPose(a,m,amp,cx,cy,cz);const Lloc=m.L/Math.max(1e-3,m.esc);
+    n.body.position.y+=-Lloc*yb;n.body.rotation.y=m.corpo0.ry+cy;n.body.rotation.z=m.corpo0.rz+cz;n.body.rotation.x=m.corpo0.rx+cx;
+    /* cabeça: compensa o giro do quadril; nas pausas olha em volta (só a cabeça) */
+    m.sacT-=dt;if(m.est==='pausa'){if(m.sacT<=0){m.cabT=(mv992Rnd()*2-1)*0.75;m.sacT=0.7+mv992Rnd()*1.2;}}else if(m.est==='vira'){m.cabT=mv992Cl(d*0.6,-0.6,0.6);}else{m.cabT=mv992Cl(mv992Ang(alvoYaw-m.yaw)*0.5,-0.4,0.4);}
+    mv992Mola(m,'cab',m.cabT,8,dt);n.head.rotation.y+=m.cab-cy;}
+  const S=MV992.stats;S.andarilhos=F245.andarilhos.length;const ms=performance.now()-t0;S.msAnd=+(S.msAnd*0.98+ms*0.02).toFixed(4);}
+
+/* ---------------- 5) HUMOR: a equilibrista vira devagar nas pontas da corda ----------------
+   A animação da v585 põe x = sen(0,32 t)·7,6 e o rumo em degrau (±90°); esta roda DEPOIS dela no mesmo quadro: o rumo sai da posição
+   (cos = sinal da velocidade · √(1 − (x/A)²), contínuo na ponta) e o balanço do passo segue a velocidade. */
+const MV992_EQ={g:null,cena:null,lx:null,sinal:1,fase:0,A:7.6,quadros:0};
+function mv992EqAcha(R){const re=/^585 equilibrista · /;const sc=R.scene;if(MV992_EQ.cena===sc&&MV992_EQ.g&&MV992_EQ.g.parent)return MV992_EQ.g;
+  MV992_EQ.cena=sc;MV992_EQ.g=sc.children.find(o=>o.isGroup&&o.children.some(c=>c.isMesh&&re.test(c.name||'')))||null;MV992_EQ.lx=null;return MV992_EQ.g;}
+function mv992EqAnim(dt,t){if(!MV992.on||!MV992.ligado||!MV992.equilibrista||MV992.pausado)return;const R=ROOMS.fazenda;if(!R||!R.scene)return;
+  try{if(typeof pe934CongelaA3==='function'&&A3583.anim.fazenda.indexOf(pe934CongelaA3)>=0)return;}catch(e){}const g=mv992EqAcha(R);if(!g)return;
+  const E=MV992_EQ,x=g.position.x;if(Math.abs(x)>E.A)E.A=Math.abs(x);if(E.lx===null)E.lx=x;const vx=(x-E.lx)/Math.max(dt,1e-4);E.lx=x;if(Math.abs(vx)>2e-3)E.sinal=vx>0?1:-1;
+  const c=E.sinal*Math.sqrt(Math.max(0,1-(x/E.A)*(x/E.A)));const u=mv992Cl(c/0.22,-1,1),au=Math.abs(u);g.rotation.y=(Math.PI/2)*Math.sign(u)*au*au*(3-2*au);
+  const y0=g.position.y-Math.abs(Math.sin(t*2.6))*0.02;E.fase+=Math.abs(vx)*dt/0.30*Math.PI;g.position.y=y0+Math.abs(Math.sin(E.fase))*0.02*Math.min(1,Math.abs(vx)/1.2);
+  E.quadros++;MV992.stats.equil=E.quadros;}
+/* garante que a nossa roda por último na lista da sala (depois da que move a equilibrista) */
+function mv992EqLista(){try{if(typeof A3583==='undefined'||!A3583.anim)return;const L=A3583.anim.fazenda;if(!Array.isArray(L))return;const i=L.indexOf(mv992EqAnim);if(i===L.length-1)return;if(i>=0)L.splice(i,1);L.push(mv992EqAnim);}catch(e){mv992Erro('eq lista',e);}}
+/* ---------------- 6) A ESCOLTA DO SEU BENTO: só o desenho (rumo suave, posição entre os passos de 20 Hz, balanço pela distância) ---------------- */
+const MV992_ES={on:false,p0x:0,p0z:0,p1x:0,p1z:0,tau:0,x:0,z:0,xv:0,zv:0,yaw:0,wv:0,yawLog:0,fase:0,y0:null,g:null};
+function mv992Escolta(dt){const S=MV992_ES;let E;try{E=ESCORT428;}catch(e){return;}const k=E&&E.actor;if(!k||!k.g||!k.g.visible||!MV992.ligado||!MV992.escolta||MV992.pausado){S.on=false;return;}
+  dt=Math.min(.1,Math.max(0,+dt||0));const g=k.g;const novo=E.clock===0;
+  if(!S.on||S.g!==g||Math.hypot(k.x-S.p1x,k.z-S.p1z)>3){S.on=true;S.g=g;S.p0x=S.p1x=S.x=k.x;S.p0z=S.p1z=S.z=k.z;S.xv=S.zv=0;S.yaw=S.yawLog=g.rotation.y;S.wv=0;S.tau=0;S.y0=k.mesh?k.mesh.position.y:0;}
+  if(novo){S.p0x=S.p1x;S.p0z=S.p1z;S.p1x=k.x;S.p1z=k.z;S.tau=0;S.yawLog=g.rotation.y;}else S.tau+=dt;
+  const u=Math.min(1,S.tau/0.05);const ix=S.p0x+(S.p1x-S.p0x)*u,iz=S.p0z+(S.p1z-S.p0z)*u;
+  mv992Mola(S,'x',ix,16,dt);mv992Mola(S,'z',iz,16,dt);const sp=Math.hypot(S.xv,S.zv);
+  const alvo=sp>0.35?Math.atan2(S.xv,S.zv):S.yawLog;const d=mv992Ang(alvo-S.yaw),ad=Math.abs(d),A=11;const wd=ad<1e-4?0:Math.sign(d)*Math.min(5,Math.sqrt(2*A*0.8*ad),8*ad+0.04);
+  S.wv+=mv992Cl(wd-S.wv,-A*dt,A*dt);let st=S.wv*dt;if((d>=0&&st>d)||(d<0&&st<d)){st=d;S.wv*=0.5;}S.yaw=mv992Ang(S.yaw+st);
+  g.position.x=S.x;g.position.z=S.z;g.rotation.y=S.yaw;
+  if(k.mesh){S.fase+=sp*dt/0.75*Math.PI;const kk=Math.min(1,sp/1.4);k.mesh.rotation.z=Math.sin(S.fase)*0.028*kk;if(S.y0!=null)k.mesh.position.y=S.y0+Math.abs(Math.sin(S.fase))*0.03*kk;}
+  MV992.stats.escolta++;}
+
+/* ---------------- 7) instalação dos outros embrulhos, medição dos pés e o gancho ---------------- */
+if(MV992.on){
+  try{if(typeof f245AndaTick==='function'&&typeof F245!=='undefined'){const fa0=f245AndaTick;f245AndaTick=function(dt){if(!MV992.ligado||!MV992.andarilhos||MV992.pausado){const r=fa0.apply(this,arguments);if(MV992_MED.on)mv992MedeAnd(dt);return r;}
+        try{const r=mv992AndaTick(dt);if(MV992_MED.on)mv992MedeAnd(dt);return r;}catch(e){mv992Erro('andarilhos',e);MV992.andarilhos=false;mv992AndSolta();return fa0.apply(this,arguments);}};}}catch(e){mv992Erro('gancho andarilhos',e);}
+  try{if(typeof escort428Tick==='function'){const es0=escort428Tick;escort428Tick=function(dt){const r=es0.apply(this,arguments);try{mv992Escolta(dt);}catch(e){mv992Erro('escolta',e);}return r;};}}catch(e){mv992Erro('gancho escolta',e);}
+  try{if(typeof polishTick==='function'){const pt0=polishTick;polishTick=function(){try{if(MV992.equilibrista&&typeof CUR!=='undefined'&&CUR==='room'&&typeof ROOMS!=='undefined'&&ROOMS.fazenda&&ROOM===ROOMS.fazenda)mv992EqLista();}catch(e){}return pt0.apply(this,arguments);};}}catch(e){mv992Erro('gancho polish',e);}
+}
+/* devolve os andarilhos à pose de pé de antes (braços, corpo, pernas) */
+function mv992AndSolta(){try{for(const a of (F245.andarilhos||[])){const m=a.mv992,n=a.n;if(!m)continue;for(const b of n.arms){b.arm.rotation.x=-0.10;b.elbow.rotation.x=-0.37;}for(const l of n.legs){l.leg.rotation.set(0,0,0);l.knee.rotation.x=0;}
+    if(m.corpo0){n.body.rotation.set(m.corpo0.rx,m.corpo0.ry,m.corpo0.rz);}a.pausa=0;a.dir=m.dir;a.mv992=null;}}catch(e){mv992Erro('andarilhos solta',e);}}
+/* medição dos pés no jogo: o dedo do pé de apoio (o mais baixo, perto do chão) — quanto anda no chão enquanto apoia */
+const MV992_MED={on:false,ag:{},and:{},t:0};
+function mv992MedeAg(a,dt){const M=MV992_MED;if(!M.on||!a||a.banco||!a.rig||!a.rig.boneMap||!a.rig.actions||!a.rig.actions.Walk)return;const T=MV992_T;
+  try{const rig=a.rig;rig.g.updateMatrixWorld(true);const W=rig.actions.Walk,D=W.getClip().duration||MV992_C.DUR,ph=((W.time%D)/D+1)%1;
+    const r=M.ag[a.id]||(M.ag[a.id]={dist:0,desl:0,apoios:0,px:a.x,pz:a.z,pe:[null,null],era:[false,false],vSoma:0,nAnda:0});
+    const anda=Math.hypot(a.x-r.px,a.z-r.pz);r.px=a.x;r.pz=a.z;if(anda>0.5){r.era=[false,false];return;}if(anda>1e-4){r.dist+=anda;r.nAnda++;}
+    for(let s=0;s<2;s++){const u=mv992NaJanela(ph,MV992_C.JANELA[s]);const ok=u>0.1&&u<0.9&&anda>1e-4;const b=rig.boneMap[s?'mixamorigRightToeBase':'mixamorigLeftToeBase'];if(!b)continue;
+      const p=T.v1.setFromMatrixPosition(b.matrixWorld);if(ok&&r.era[s]&&r.pe[s]){r.desl+=Math.hypot(p.x-r.pe[s][0],p.z-r.pe[s][1]);}else if(ok&&!r.era[s])r.apoios++;
+      r.pe[s]=[p.x,p.z];r.era[s]=ok;}}catch(e){mv992Erro('mede h',e);}}
+function mv992MedeAnd(dt){const M=MV992_MED;if(!M.on)return;M.t+=dt;
+  try{if(typeof F245!=='undefined'&&F245.andarilhos)for(const a of F245.andarilhos){const n=a.n;if(!n.root.visible)continue;n.root.updateMatrixWorld(true);
+      const r=M.and[n.root.name]||(M.and[n.root.name]={dist:0,desl:0,quadros:0,apoios:0,lado:-1,x:0,z:0,y:0,px:n.root.position.x,pz:n.root.position.z});
+      const p0=n.legs[0].knee.localToWorld(MV992_T.v1.set(0,-0.33,0.05)),p1=n.legs[1].knee.localToWorld(MV992_T.v2.set(0,-0.33,0.05));const s=p0.y<p1.y?0:1,p=s?p1:p0;
+      const anda=Math.hypot(n.root.position.x-r.px,n.root.position.z-r.pz);r.px=n.root.position.x;r.pz=n.root.position.z;if(anda>0.5){r.lado=-1;continue;}if(anda>1e-4)r.dist+=anda;
+      const thr=0.0075*Math.abs(n.root.scale.x)/1.09;if(Math.abs(p0.y-p1.y)<thr)continue;
+      if(anda>1e-4&&r.lado===s){r.desl+=Math.hypot(p.x-r.x,p.z-r.z);r.quadros++;}else if(r.lado!==s)r.apoios++;r.lado=s;r.x=p.x;r.z=p.z;r.y=p.y;}}catch(e){mv992Erro('mede f',e);}}
+function mv992MedeRes(){const M=MV992_MED,out={t:+M.t.toFixed(1),historica:{},andarilhos:{}};
+  for(const k in M.ag){const r=M.ag[k];out.historica[k]={andou:+r.dist.toFixed(2),deslizePe:+r.desl.toFixed(3),rel:r.dist>0.05?+(r.desl/r.dist).toFixed(3):null,cmPorApoio:r.apoios?+(100*r.desl/r.apoios).toFixed(1):null,apoios:r.apoios};}
+  for(const k in M.and){const r=M.and[k];out.andarilhos[k]={andou:+r.dist.toFixed(2),deslizePe:+r.desl.toFixed(3),rel:r.dist>0.05?+(r.desl/r.dist).toFixed(3):null,cmPorApoio:r.apoios?+(100*r.desl/r.apoios).toFixed(1):null,apoios:r.apoios};}
+  return out;}
+function mv992Info(){const S=MV992.stats;const ag=[];try{if(typeof RT985!=='undefined')for(const a of RT985.ag){const m=a.mv992;if(!m||a.banco)continue;
+      ag.push({id:a.id,x:+a.x.toFixed(2),z:+a.z.toFixed(2),ry:+a.ry.toFixed(2),passo:a.passo?a.passo.k:null,v:+(a.v||0).toFixed(2),vmax:+(a.vmax||0).toFixed(2),vr:+m.vr.toFixed(2),w:+m.w.toFixed(2),k:+m.k.toFixed(2),
+        pinos:m.pin.map(p=>p.on),cabeca:[+m.hy.toFixed(2),+m.hp.toFixed(2)],giro:+m.wv.toFixed(2),lado:+m.lado.toFixed(2),falhou:m.falhou,embrulhado:!!(a.rig&&a.rig.__mv992u)});}}catch(e){}
+  const and=[];try{for(const a of ((typeof F245!=='undefined'&&F245.andarilhos)||[])){const m=a.mv992;if(!m)continue;and.push({nome:a.n.root.name,est:m.est,v:+m.v.toFixed(2),vel:+m.vel.toFixed(2),L:+m.L.toFixed(3),fase:+m.fase.toFixed(2),s:+a.s.toFixed(3)});}}catch(e){}
+  return {on:MV992.on,ligado:MV992.ligado,partes:{passada:MV992.passada,trajeto:MV992.trajeto,jeito:MV992.jeito,olhar:MV992.olhar,andarilhos:MV992.andarilhos,equilibrista:MV992.equilibrista,escolta:MV992.escolta},
+    stats:Object.assign({},S,{msMedioTick:S.quadros?+(S.msTot/S.quadros).toFixed(4):0,msMedioPose:S.poses?+(S.msPose/S.poses).toFixed(4):0}),historica:ag,andarilhos:and,equilibrista:{achada:!!MV992_EQ.g,A:MV992_EQ.A},erros:MV992.erros.slice()};}
+function mv992Desliga(){MV992.ligado=false;try{if(typeof RT985!=='undefined')for(const a of RT985.ag){const m=a.mv992;if(!m)continue;if(m.vmax0!=null)a.vmax=m.vmax0;m.pin[0].on=m.pin[1].on=false;m.w=0;m.hy=m.hp=0;a.mv992=null;}}catch(e){mv992Erro('desliga h',e);}
+  mv992AndSolta();MV992_ES.on=false;return 'desligado';}
+function mv992Liga(){MV992.ligado=MV992.on;return MV992.ligado?'ligado':'bloco fora (chave)';}
+window.__movimento992={estado:MV992,stats:MV992.stats,erros:MV992.erros,info:mv992Info,desliga:mv992Desliga,liga:mv992Liga,
+  pausa:(on)=>{MV992.pausado=on!==false;return MV992.pausado;},passo:(dt)=>{try{mv992TickH(dt||1/60);}catch(e){}return MV992.stats.quadros;},
+  parte:(nome,on)=>{if(!(nome in MV992))return 'parte?';MV992[nome]=on!==false;return nome+'='+MV992[nome];},
+  medidas:(on)=>{if(on===true){MV992_MED.on=true;MV992_MED.ag={};MV992_MED.and={};MV992_MED.t=0;return 'medindo';}if(on===false)MV992_MED.on=false;return mv992MedeRes();},
+  fotos:(nome)=>{try{const a=RT985.porNome[nome];if(!a)return null;const f=rt985Frente(a,new THREE.Vector3());return {alvo:[a.x,0.9,a.z],cam:[a.x+f.x*3.2+f.z*2.2,1.5,a.z+f.z*3.2-f.x*2.2]};}catch(e){return null;}}};
 
 window.__build434={revision:434,family:"web",edition:"en"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
