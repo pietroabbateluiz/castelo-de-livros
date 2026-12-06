@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v995</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v996</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -168399,6 +168399,467 @@ window.__dialogos994={estado:dl994Estado,get stats(){return DL994.stats;},erros:
     trocas:()=>dl994TrocaCandidatas().map(c=>c.k),troca:()=>{const C=dl994TrocaCandidatas();return C.length?(dl994TrocaMostra(C[0]),DL994.ultimaTroca):null;}},
   desliga:()=>{DL994.on=false;return 'desligado';},liga:()=>{DL994.on=true;return 'ligado';},
   info:()=>({versao:994,chaves:['?dialogos994=0','?seq994=0','?memoria994=0','?trocas994=1','?bobo994=0'],uso:Object.assign({},DL994.uso),stats:DL994.stats})};
+
+/* ===================== v996 · OS NPCS QUE FICAM PARADOS GANHAM VIDA: RESPIRAM, TROCAM O PESO, OLHAM EM VOLTA E ACOMPANHAM O LEITOR COM A CABEÇA; AS CORUJAS GIRAM A CABEÇA, PISCAM E AJEITAM AS PENAS (bloco `PA996`) =====================
+   Pedido do Luiz (05/12): «Continue melhorando a fluidez dos movimentos.» e «coloque o máximo de agentes trabalhando». O MV993 cuida dos
+   moradores da Histórica; este bloco cuida de TODOS OS QUE FICAM PARADOS fora dela (os falantes das salas e dos Halls) e do Bento junto à
+   árvore da Histórica.
+   COMO ERA (v992):
+   · CORUJAS das salas (29, `npcOwl`): clone da Coruja Livreira; o tick da sala só fazia `head.rotation.y=sin(t*.7)*.14` — o mesmo seno, no
+     mesmo compasso, em todas — e nada mais: sem piscar, asas e corpo de pedra.
+   · MORADORES DO 6.º ANDAR (Inês, Dona Remédios, Mestre Horácio, Iara, Detetive Barreto, o Sonhador; `detailedHuman`): parado, o esqueleto
+     fica 94 % na pose «relaxada» fixa (só 6 % do clipe Idle) e a cabeça balança por um seno lento (±4°): estátua que gira a cabeça.
+   · AUTÔMATO Nº 7, ROBÔS da galeria (sentinela, robô preto, robô laranja, colosso andador, Titã, robô explorador), ARMADURA: imóveis (a cabeça
+     do Autômato só balança por seno).
+   · PERSONAGENS RÍGIDOS da galeria e dos Halls (bruxinha, lobisomem, encapuzada, Rosa, garoto do vapor, orc, Pipoca, fazendeiro, Davi,
+     golem, sereia, Tomé, Tarvik): a «respiração» da galeria (escala, 0,3 Hz) e o corpo que vira para o leitor a menos de 7 m (v462) por
+     aproximação exponencial — o giro sai com a velocidade cheia no primeiro quadro (tranco); entre um giro e outro, nada.
+   · GNOMOS DA OFICINA (Otto, Nilo, Petrus, Ambrósio): respiram, piscam e mexem a cabeça por senos, mas não olham para quem chega.
+   · ESQUELETO LEITOR: o crânio balança por seno, sempre no livro.
+   · BENTO (HB976): respira, vira o corpo para o leitor, olha para um lado e muda o peso a cada 7–16 s; o giro também arranca seco, e entre os
+     gestos o corpo fica parado por completo.
+   COMO FICA (só embrulho do `tick`, sem TROCA; nenhuma malha, material, luz ou textura nova):
+   · Padrão «devolve antes, aplica depois»: antes do tick do jogo cada peça mexida volta ao valor que o jogo quis; depois do tick o bloco lê
+     o que o jogo quis neste quadro (a base) e escreve base + camada. Os integradores do jogo (v462, HB976, o mixer dos esqueletos, o seno da
+     coruja) nunca veem a camada, e com o bloco desligado tudo fica exatamente como o jogo deixa.
+   · CORUJAS: cabeça de coruja — giros rápidos e precisos (mola crítica ω=14) com pausas de cabeça imóvel; para o leitor a menos de 6 m ela
+     acompanha aos saltos (corrige quando o erro passa de ~10°), olha por cima do ombro até 150°, inclina a cabeça curiosa; piscar com as duas
+     pálpebras (0,22 s, às vezes duplo, mais lento durante a conversa); a cada 12–30 s ajeita as penas: vira a cabeça para a asa, abaixa, dá
+     umas bicadinhas, a asa daquele lado se abre um pouco, e o corpo se afofa (+7 %) e assenta; respiração leve de pássaro.
+   · GENTE DO 6.º ANDAR (ossos): respiração com o peito e os ombros (inspira mais curta que a expira, um suspiro de vez em quando); troca do
+     peso — o quadril passa por cima de uma perna (1,8 cm, 1,5°), o tronco compensa, a outra perna dobra o joelho, os PÉS FICAM PRESOS ao chão
+     por IK de duas juntas; braços e mãos balançam de leve; olhadelas (cabeça para um lado e volta); com o leitor a menos de 4,5 m (ou na
+     conversa) a cabeça vai primeiro e o tronco vem depois só com o que passa do limite da cabeça (pescoço 40 %/cabeça 60 % até 51°, tronco
+     até 20°), e volta devagar quando ele vai embora. Chapéus, óculos, lenço e touca (presos ao `rig.head`) e avental/colar/cruz (presos ao
+     `rig.body`) acompanham a cabeça e o tronco.
+   · GNOMOS: a cabeça (e um pouco o corpo) vira para o leitor a menos de 4 m, levanta do livro, e volta ao trabalho.
+   · FADAS PARADAS (cogumelo, galho, estante): a cabeça esculpida (FD968) acompanha o leitor a menos de 3,5 m por cima do seno do jogo; as
+     asas continuam as do jogo. A guardiã, que voa, fica como está (quem se desloca sai sozinho).
+   · ESQUELETO LEITOR: o crânio levanta do livro e acompanha o leitor a menos de 7 m (gigante: devagar), e volta a ler.
+   · RÍGIDOS: o giro para o leitor (v462/HB976) passa por uma mola de 2.ª ordem (arranca e para sem tranco); balanço postural contínuo e
+     irregular (±0,3°, em torno dos pés) e, de vez em quando, o peso numa perna (inclinação de ~0,9°); quem não respirava (Davi, golem) ganha
+     a respiração (o golem, lenta e pesada). Peça rígida não ganha pose nova.
+   · ROBÔS, AUTÔMATO E ARMADURA: ajustes mecânicos — pequenos giros de servo (1,5–4°) com um leve passar e assentar, um assentar de
+     hidráulica de vez em quando; com o leitor perto, viram para ele aos degraus (o Autômato e o Titã pela cabeça/tronco, até 50°; os
+     rígidos inteiros, até 25°; a armadura, rangendo, até 12°). Sem respiração.
+   · BENTO: o mesmo HB976 por baixo, com o giro passando pela mola de 2.ª ordem e um balanço postural contínuo (±0,25°) por cima.
+   · Ritmos diferentes para cada um (semente por sala+nome: fases, frequências, intervalos), nada sincronizado; nada de tremor: tudo sai de
+     molas, curvas suaves e senos lentos. Independente da taxa de quadros (molas com subpassos de 1/120 s, tempos em segundos).
+   · Só perto da câmera: liga até 16 m e some entre 16 e 19 m (com esmaecimento, sem estalo); fora disso nenhum custo. Quem anda (a escolta,
+     um robô ou o arqueiro que seguem o leitor), quem está em combate ou escondido sai sozinho (esmaece).
+   · Peças mexidas saem das fusões do Leve (a comum e a rígida da v227), como no CR921.
+   · Depois de cada conversa o tick da sala volta e os senos de cabeça do jogo pulam de fase (gnomos, fadas, esqueleto, 6.º andar, Autômato):
+     na base dessas peças o bloco passa um filtro curto — o pulo vira uma volta de ~0,4 s (só no que o bloco escreve).
+   Ficam de fora (já têm vida própria ou são estátua): a boneca de porcelana e os vultos do Outono, Órion
+   (flutua e anda), o Louro (voa entre poleiros), o Ceifador (estátua de pedra), a Guardiã da biblioteca e os moradores da Histórica (MV993).
+   Chaves: `?parados996=0` (tudo como era: nada é embrulhado), `?corujas996=0`, `?gente996=0`, `?gnomos996=0`, `?rigidos996=0`,
+   `?robos996=0`, `?esqueleto996=0`, `?bento996=0`, `?fadas996=0`, `?olhar996=0` (sem a cabeça que acompanha o leitor).
+   Gancho `window.__parados996`: `estado()`, `stats`, `erros`, `desliga()`, `liga()`, `pausa(v)`, `fotos(sala)`, `passo(dt)`, `info()`,
+   `lista()`, `parte(nome,on)`. */
+
+const PA996_Q=(()=>{try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+function pa996Chave(k){return !new RegExp('[?&#]'+k+'=0','i').test(PA996_Q);}
+const PA996={on:pa996Chave('parados996'),ligado:true,pausado:false,
+  parte:{coruja:pa996Chave('corujas996'),gente:pa996Chave('gente996'),gnomo:pa996Chave('gnomos996'),rigido:pa996Chave('rigidos996'),
+    robo:pa996Chave('robos996'),esqueleto:pa996Chave('esqueleto996'),bento:pa996Chave('bento996'),fada:pa996Chave('fadas996'),olhar:pa996Chave('olhar996')},
+  regs:new Map(),ativos:new Set(),erros:[],t:0,sala:null,LONGE:16,FADE:3,
+  stats:{quadros:0,msTotal:0,msMax:0,msUlt:0,quadrosComAtivos:0,ativos:0,ativosMax:0,registrados:0,falhas:0,fusoesDesfeitas:0,porPerfil:{},semPerfil:{}}};
+function pa996Erro(onde,e){try{if(PA996.erros.length<40)PA996.erros.push(onde+': '+String(e&&e.message||e).slice(0,240));console.warn('v996 parados',onde,e);}catch(x){}}
+/* ---------------- utilidades ---------------- */
+const PA996_V1=new THREE.Vector3(),PA996_V2=new THREE.Vector3(),PA996_V3=new THREE.Vector3(),PA996_V4=new THREE.Vector3(),PA996_V5=new THREE.Vector3(),PA996_V6=new THREE.Vector3();
+const PA996_Q1=new THREE.Quaternion(),PA996_Q2=new THREE.Quaternion(),PA996_Q3=new THREE.Quaternion(),PA996_Q4=new THREE.Quaternion();
+const PA996_M1=new THREE.Matrix4();
+const PA996_TMP=new Float64Array(10);
+function pa996Cl(v,a,b){return v<a?a:(v>b?b:v);}
+function pa996Ang(a){a=(a+Math.PI)%(2*Math.PI);if(a<0)a+=2*Math.PI;return a-Math.PI;}
+function pa996S(u){return u<=0?0:(u>=1?1:u*u*(3-2*u));}
+function pa996Hash(s){let h=2166136261>>>0;s=String(s);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h||1;}
+function pa996Rnd(seed){let s=(seed>>>0)||1;return function(){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
+/* mola de 2.ª ordem (ζ=1 crítica por padrão), subpassos de no máximo 1/120 s: o mesmo movimento de 2 a 144 quadros/s */
+function pa996Mola(s,k,alvo,w,dt,z){let x=s[k],v=s[k+'v']||0;if(x===undefined)x=alvo;const n=Math.max(1,Math.ceil(dt*120)),h=dt/n,zz=z===undefined?1:z;
+  for(let i=0;i<n;i++){const a=w*w*(alvo-x)-2*zz*w*v;v+=a*h;x+=v*h;}s[k]=x;s[k+'v']=v;return x;}
+/* idem para ângulo (segue pelo caminho curto) */
+function pa996MolaAng(s,k,alvo,w,dt,z){let x=s[k];if(x===undefined)x=alvo;const d=pa996Ang(alvo-x);s[k]=x;pa996Mola(s,k,x+d,w,dt,z);return s[k];}
+/* ruído suave e irregular: soma de três senos de frequências incomensuráveis (por registro) */
+function pa996Ruido(R,i,t){const f=R.fr,b=(i&7)*3;return 0.55*Math.sin(t*f[b]+f[b+24])+0.3*Math.sin(t*f[b+1]+f[b+25])+0.15*Math.sin(t*f[b+2]+f[b+26]);}
+/* respiração: inspira em 40 % do ciclo, expira em 60 %, sem quinas (0..1) */
+function pa996Resp(ph){const u=ph-Math.floor(ph);return u<0.4?pa996S(u/0.4):1-pa996S((u-0.4)/0.6);}
+/* ---------------- peças mexidas: base que o jogo quer × o que o bloco escreveu ---------------- */
+function pa996Le(s,a){const o=s.o;if(s.q){a[0]=o.quaternion.x;a[1]=o.quaternion.y;a[2]=o.quaternion.z;a[3]=o.quaternion.w;}else{a[0]=o.rotation.x;a[1]=o.rotation.y;a[2]=o.rotation.z;a[3]=0;}
+  a[4]=o.position.x;a[5]=o.position.y;a[6]=o.position.z;a[7]=o.scale.x;a[8]=o.scale.y;a[9]=o.scale.z;}
+function pa996Slot(R,o,q){for(const s of R.slots)if(s.o===o)return s;const s={o,q:!!q,b:new Float64Array(10),w:new Float64Array(10),tem:false,ordem:null};pa996Le(s,s.b);R.slots.push(s);return s;}
+function pa996Igual(a,b,i0,i1){for(let i=i0;i<i1;i++)if(a[i]!==b[i]&&!(a[i]!==a[i]&&b[i]!==b[i]))return false;return true;}
+function pa996Finito(R){for(const s of R.slots){pa996Le(s,PA996_TMP);for(let i=0;i<10;i++)if(!isFinite(PA996_TMP[i]))throw Error('valor não finito em '+(s.o.name||s.o.type));}}
+/* antes do tick do jogo: o que o bloco escreveu volta à base (se ninguém mexeu depois); se alguém mexeu, isso vira a base */
+function pa996Volta(s){if(!s.tem)return;const o=s.o,c=PA996_TMP,b=s.b;pa996Le(s,c);
+  if(pa996Igual(c,s.w,0,4)){if(s.q)o.quaternion.set(b[0],b[1],b[2],b[3]);else o.rotation.set(b[0],b[1],b[2]);}else{b[0]=c[0];b[1]=c[1];b[2]=c[2];b[3]=c[3];}
+  if(pa996Igual(c,s.w,4,7))o.position.set(b[4],b[5],b[6]);else{b[4]=c[4];b[5]=c[5];b[6]=c[6];}
+  if(pa996Igual(c,s.w,7,10))o.scale.set(b[7],b[8],b[9]);else{b[7]=c[7];b[8]=c[8];b[9]=c[9];}
+  s.tem=false;}
+function pa996Base(s){pa996Le(s,s.b);}
+function pa996Marca(s){pa996Le(s,s.w);s.tem=true;}
+function pa996VoltaR(R){for(const s of R.slots)pa996Volta(s);}
+function pa996BaseR(R){for(const s of R.slots)pa996Base(s);}
+/* anti-salto: quando a conversa fecha, o tick da sala volta e o seno da cabeça do jogo pula de fase; a base dessas peças passa por um filtro
+   curto (giro: mola crítica ω=10/s; ossos: slerp κ=12/s — o seno lento atrasa < 0,5°, o pulo vira uma volta de ~0,4 s). Só no que o bloco escreve: o jogo continua vendo a base dele. */
+function pa996Filtra(s,dt){const b=s.b;if(!s.f){s.f=new Float64Array(10);s.f.set(b);return s.f;}const f=s.f,k=1-Math.exp(-12*dt);
+  if(s.q){PA996_Q1.set(f[0],f[1],f[2],f[3]);PA996_Q2.set(b[0],b[1],b[2],b[3]);PA996_Q1.slerp(PA996_Q2,k);f[0]=PA996_Q1.x;f[1]=PA996_Q1.y;f[2]=PA996_Q1.z;f[3]=PA996_Q1.w;}
+  else{if(!s.fv)s.fv=new Float64Array(3);const v=s.fv,w=10,n=Math.max(1,Math.ceil(dt*120)),h=dt/n;for(let i=0;i<3;i++){const alvo=f[i]+pa996Ang(b[i]-f[i]);let x=f[i],u=v[i];for(let j=0;j<n;j++){const ac=w*w*(alvo-x)-2*w*u;u+=ac*h;x+=u*h;}f[i]=x;v[i]=u;}}
+  for(let i=4;i<10;i++)f[i]+=(b[i]-f[i])*k;return f;}
+function pa996MarcaR(R){for(const s of R.slots)pa996Marca(s);}
+/* ordem de giro YXZ (guinada por fora): só se o X da base for 0 — aí a orientação não muda; volta ao soltar */
+function pa996Ordem(s){const o=s.o;if(s.ordem!==null)return o.rotation.order==='YXZ';if(o.rotation.order==='YXZ'){s.ordem='YXZ';return true;}if(o.rotation.x!==0)return false;s.ordem=o.rotation.order;o.rotation.order='YXZ';s.b[0]=o.rotation.x;s.b[1]=o.rotation.y;s.b[2]=o.rotation.z;return true;}
+function pa996Solta(R){try{pa996VoltaR(R);for(const s of R.slots)if(s.ordem&&s.ordem!=='YXZ'){const o=s.o;const x=o.rotation.x,y=o.rotation.y,z=o.rotation.z;o.rotation.order=s.ordem;o.rotation.set(x,y,z);s.ordem=null;}}catch(e){pa996Erro('solta '+R.id,e);}
+  R.slots.length=0;R.ativo=false;R.act=0;R.instalado=false;PA996.ativos.delete(R);}
+/* ---------------- fusões do Leve: desfaz os grupos que pegaram as peças e marca-as para não serem pegas de novo (como o cr921SoltaFusao) ---------------- */
+function pa996Cena(o){let s=o;while(s&&s.parent)s=s.parent;return s&&s.isScene?s:null;}
+function pa996SoltaFusao(objs){let n=0;try{objs=objs.filter(Boolean);if(!objs.length)return 0;const S=new Set(objs),cenas=new Set();for(const o of objs){const sc=pa996Cena(o);if(sc)cenas.add(sc);}
+    for(const sc of cenas){
+      if(typeof FUSAO!=='undefined'&&typeof fusaoDesfazer==='function'){const F=FUSAO.cenas.get(sc);if(F&&F.grupos){for(const gr of F.grupos.slice())if(gr.originais&&gr.originais.some(o=>S.has(o))){fusaoDesfazer(gr,F,sc);n++;}
+          if(F.fila)F.fila=F.fila.map(L=>L.filter(o=>!S.has(o))).filter(L=>L.length>=3);if(F.candidatos){F.candidatos=null;if(F.fase==='observa')F.fase='vigia';}}}
+      if(typeof F227!=='undefined'&&typeof f227Desfazer==='function'&&typeof f227Estado==='function'){const G=f227Estado(sc);if(G&&G.grupos){for(const gr of G.grupos.slice())if(gr.originais&&gr.originais.some(o=>S.has(o))){f227Desfazer(gr,G);n++;}}
+        if(G&&G.nao)for(const o of objs)G.nao.add(o);if(G&&G.fila)G.fila=G.fila.filter(it=>!it.L||!it.L.some(o=>S.has(o)));}}
+    for(const o of objs){if(o.__pa996fm===undefined)o.__pa996fm=o.__fusaoMoveu;o.__fusaoMoveu=9;}
+    PA996.stats.fusoesDesfeitas+=n;}catch(e){pa996Erro('fusão',e);}return n;}
+function pa996Malhas(lista){const out=[];for(const r of lista){if(!r)continue;r.traverse(o=>{if(o.isMesh)out.push(o);});}return out;}
+/* ---------------- quem é cada um ---------------- */
+const PA996_FORA={ceifador:1,boneca:1,vulto_espelho:1,vulto_biombo:1,orion:1,louro:1,gargula_tumulo:1};
+const PA996_FADAS={fada_petalas:1,fada_orvalho:1,fada_guardia:1,fadinha:1};
+const PA996_GNOMOS={otto:1,nilo_gnomo:1,petrus:1,ambrosio:1};
+const PA996_ROBOS={automato:1,robo_esqueleto:1,mech_robo:1,robo_policia:1,mech_andador:1,robo_preto:1,robo_laranja:1,robo_aliado:1,robo_guarda:1};
+const PA996_SEM_RESP={golem:'pedra',golem_portao:'pedra',entregador:'gente'};
+function pa996Quem(n){if(!n||!n.g)return null;const u=n.g.userData||{},room=String(n.room||''),nm=String(n.name||'');
+  if(room==='cat')return u.arqueiro258?'bento':null;
+  if(u.patios224||u.cat217Livre||n.escort428||u.escort428||n.vl963)return null;
+  try{if(room==='fazenda'&&typeof escort428IsNPC==='function'&&escort428IsNPC(n))return null;}catch(e){return null;}
+  let id=null;try{if(typeof dl991Quem==='function')id=dl991Quem(n);}catch(e){id=null;}
+  if(!id){if(/coruja|owl/i.test(nm))id='owl:'+room;else if(u.galeria232||u.halls236)id=String(u.galeria232||u.halls236);else if(u.aiCharacter)id='gente:'+nm;else id='npc:'+nm;}
+  return id;}
+function pa996AchaRig(n){try{const R=(typeof NR!=='undefined')&&NR[n.room];const L=R&&R.rigs224;if(L)for(const r of L)if(r&&r.g===n.g)return r;}catch(e){}return null;}
+function pa996AchaGnomo(n){try{const L=window.__FANT&&__FANT.lifeV58&&__FANT.lifeV58.gnomes;if(L)for(const q of L)if(q&&q.root===n.g)return q;}catch(e){}return null;}
+/* a parte que gira num robô articulado: o grupo da cabeça (Autômato) ou o tronco (Titã) */
+function pa996AchaCabecaRobo(g){let achou=null;try{g.traverse(o=>{if(achou||o===g)return;if(o.isGroup&&/mechTorso/i.test(o.name||'')){achou=o;return;}
+      if(o.isMesh&&/cabe[çc]a|head/i.test(o.name||'')&&o.parent&&o.parent!==g&&o.parent.isGroup&&!o.parent.userData.npc127){achou=o.parent;}});}catch(e){}return achou;}
+function pa996Perfil(n,id){const g=n.g,u=g.userData||{};
+  if(id==='bento')return 'bento';if(PA996_FORA[id])return null;
+  if(id.indexOf('owl:')===0)return 'coruja';
+  if(id==='esqueleto')return 'esqueleto';
+  if(PA996_GNOMOS[id])return 'gnomo';
+  if(PA996_FADAS[id])return 'fada';
+  if(u.aiCharacter&&pa996AchaRig(n))return 'gente';
+  if(PA996_ROBOS[id])return 'robo';
+  if(id==='armadura')return 'armadura';
+  return 'rigido';}
+function pa996ParteDe(perfil){return perfil==='fada'?'fada':perfil==='coruja'?'coruja':perfil==='gente'?'gente':perfil==='gnomo'?'gnomo':perfil==='esqueleto'?'esqueleto':perfil==='bento'?'bento':(perfil==='robo'||perfil==='armadura')?'robo':'rigido';}
+function pa996Novo(n){const id=pa996Quem(n);if(!id)return null;const perfil=pa996Perfil(n,id);if(!perfil){PA996.stats.semPerfil[id]=1;return null;}
+  const seed=pa996Hash(String(n.room)+'|'+id+'|'+String(n.name||''));const rnd=pa996Rnd(seed);const fr=new Float64Array(48);
+  for(let i=0;i<24;i++)fr[i]=(i%3===0?0.35:i%3===1?0.83:1.71)*(0.75+0.5*rnd());for(let i=24;i<48;i++)fr[i]=rnd()*6.283;
+  const R={n,id,perfil,parte:pa996ParteDe(perfil),seed,rnd,fr,t:rnd()*50,act:0,ativo:false,instalado:false,slots:[],falhou:false,parado:0,px:null,pz:null,mov:0,
+    st:{},timers:{},info:{}};
+  PA996.regs.set(n.g,R);PA996.stats.registrados++;PA996.stats.porPerfil[perfil]=(PA996.stats.porPerfil[perfil]||0)+1;return R;}
+
+/* ---------------- o quadro: quem está perto, ativação com esmaecimento, quem anda sai ---------------- */
+const PA996_LEITOR={x:0,y:0,z:0,ok:false};
+function pa996Leitor(){const L=PA996_LEITOR;L.ok=false;try{if(MODE==='fp'){L.x=P.x;L.z=P.z;L.y=camera.position.y;}else{let fy=0;try{fy=typeof floorAt==='function'?floorAt(CH.x,CH.z):0;}catch(e){}L.x=CH.x;L.z=CH.z;L.y=fy+1.5;}L.ok=isFinite(L.x)&&isFinite(L.z);}catch(e){}return L;}
+function pa996Falando(R){try{return !!(NPC127.open&&NPC127.current&&NPC127.current.g===R.n.g);}catch(e){return false;}}
+function pa996Disponivel(R){try{if(typeof npcAvailable==='function')return !!npcAvailable(R.n);}catch(e){return false;}return true;}
+/* antes do tick do jogo */
+function pa996Antes(){if(!PA996.ativos.size)return;for(const R of PA996.ativos){try{pa996VoltaR(R);}catch(e){pa996Erro('volta '+R.id,e);}}}
+/* depois do tick do jogo */
+function pa996Depois(dt){const t0=performance.now();const S=PA996.stats;S.quadros++;
+  try{dt=Math.min(0.1,Math.max(0,+dt||0));if(PA996.pausado)dt=0;PA996.t+=dt;
+    let key=null,lista=null;try{if(typeof CUR!=='undefined'&&(CUR==='room'||CUR==='hall')){key=coinKeyFor();lista=key?(NPC127.rooms[key]||null):null;}}catch(e){lista=null;}
+    const ok=PA996.on&&PA996.ligado;
+    /* troca de sala: poda os registros de NPC que o jogo já não lista (sala refeita) — nada de segurar objetos velhos */
+    if(key!==PA996.sala){PA996.sala=key;try{for(const [g,R] of Array.from(PA996.regs)){const n=R&&R.n;const L=n?NPC127.rooms[n.room]:null;if(!R){let ok2=false;for(const k in NPC127.rooms){const LL=NPC127.rooms[k];if(LL&&LL.some(q=>q&&q.g===g)){ok2=true;break;}}if(!ok2)PA996.regs.delete(g);continue;}
+          if(!R.ativo&&(!L||L.indexOf(n)<0))PA996.regs.delete(g);}}catch(e){pa996Erro('poda',e);}}
+    /* quem saiu da sala (troca de cena): solta na hora */
+    if(PA996.ativos.size){for(const R of Array.from(PA996.ativos)){if(!ok||!lista||lista.indexOf(R.n)<0||R.falhou)pa996Solta(R);}}
+    if(ok&&lista&&lista.length){const L=pa996Leitor();const cam=camera.position;let nAtivos=0;
+      for(const n of lista){if(!n||!n.g)continue;let R=PA996.regs.get(n.g);if(R===undefined){R=pa996Novo(n);if(!R){PA996.regs.set(n.g,null);continue;}}if(!R||R.falhou)continue;
+        if(R.n!==n)R.n=n;
+        const e=n.g.matrixWorld.elements,x=e[12],y=e[13],z=e[14];
+        /* quem anda (escolta, robô ou arqueiro que seguem o leitor) sai: 4 cm em 0,5 s */
+        if(R.px===null){R.px=x;R.pz=z;R.mt=0;}else{R.mt+=dt;if(R.mt>=0.5||dt===0){const d=Math.hypot(x-R.px,z-R.pz);if(R.mt>0){if(d>0.04*(R.mt/0.5)+1e-6)R.mov=1.5;}R.px=x;R.pz=z;R.mt=0;}}
+        if(R.mov>0)R.mov-=dt;
+        const dc=Math.hypot(cam.x-x,cam.y-y,cam.z-z);R.dc=dc;
+        let alvo=0;if(PA996.parte[R.parte]&&R.mov<=0&&pa996Disponivel(R))alvo=pa996Cl((PA996.LONGE+PA996.FADE-dc)/PA996.FADE,0,1);
+        if(alvo<=0&&!R.ativo)continue;
+        if(!R.ativo){R.ativo=true;R.act=0;PA996.ativos.add(R);}
+        R.act+=pa996Cl(alvo-R.act,-dt*1.25,dt*1.25);
+        if(R.act<=0&&alvo<=0){pa996Solta(R);continue;}
+        R.L=L;R.falando=pa996Falando(R);nAtivos++;
+        const tp=performance.now();
+        try{if(!R.instalado){if(pa996Instala(R)===false)continue;R.instalado=true;}pa996BaseR(R);R.t+=dt;pa996Passo(R,dt);pa996Finito(R);pa996MarcaR(R);}
+        catch(err){R.falhou=true;S.falhas++;pa996Erro(R.perfil+' '+R.id,err);try{pa996Solta(R);}catch(x2){}}
+        R.ms=(R.ms||0)*0.9+(performance.now()-tp)*0.1;}
+      S.ativos=nAtivos;if(nAtivos>S.ativosMax)S.ativosMax=nAtivos;if(nAtivos)S.quadrosComAtivos++;}
+    else S.ativos=0;
+  }catch(e){pa996Erro('quadro',e);}
+  const ms=performance.now()-t0;S.msUlt=ms;S.msTotal+=ms;if(ms>S.msMax)S.msMax=ms;}
+function pa996Instala(R){const p=R.perfil;
+  if(p==='coruja')return pa996CorujaInstala(R);if(p==='gente')return pa996GenteInstala(R);if(p==='gnomo')return pa996GnomoInstala(R);
+  if(p==='esqueleto')return pa996EsqueletoInstala(R);if(p==='fada')return pa996FadaInstala(R);if(p==='robo'||p==='armadura')return pa996RoboInstala(R);return pa996RigidoInstala(R);}
+function pa996Passo(R,dt){const p=R.perfil;
+  if(p==='coruja')pa996Coruja(R,dt);else if(p==='gente')pa996Gente(R,dt);else if(p==='gnomo')pa996Gnomo(R,dt);
+  else if(p==='esqueleto')pa996Esqueleto(R,dt);else if(p==='fada')pa996Fada(R,dt);else if(p==='robo'||p==='armadura')pa996Robo(R,dt);else pa996Rigido(R,dt);}
+/* direção do leitor no quadro de um objeto (frente = +z do objeto): guinada, arfagem (para cima +), distância horizontal */
+const PA996_MIRA={yaw:0,pitch:0,d:1e9};
+function pa996Mira(pai,px,py,pz,ry,L,hy){const M=PA996_MIRA;M.yaw=0;M.pitch=0;M.d=1e9;if(!L||!L.ok||!pai)return M;
+  const v=PA996_V1.set(L.x,L.y,L.z);pai.worldToLocal(v);const dx=v.x-px,dz=v.z-pz,dy=v.y-(py+hy);
+  const s=pai.matrixWorld.elements,esc=Math.hypot(s[0],s[1],s[2])||1;M.d=Math.hypot(dx,dz)*esc;M.yaw=pa996Ang(Math.atan2(dx,dz)-ry);M.pitch=Math.atan2(dy,Math.hypot(dx,dz)||1e-6);return M;}
+/* o gancho por quadro */
+if(PA996.on){try{const pa996Tk0=tick;tick=function(dt){try{pa996Antes();}catch(e){pa996Erro('antes',e);}const r=pa996Tk0.apply(this,arguments);try{pa996Depois(dt);}catch(e){pa996Erro('depois',e);}return r;};}catch(e){pa996Erro('gancho tick',e);}}
+
+/* ---------------- CORUJAS: cabeça de coruja, piscar, ajeitar as penas, respiração de pássaro ---------------- */
+function pa996CorujaPartes(g){const P={owl:null,head:null,eyes:[],wings:[],corpo:[],penas:[]};let base=null;try{base=HALLS[1].X.owl;}catch(e){base=null;}
+  if(base&&base.g){const nb=base.g.children.length;for(const c of g.children)if(c&&c.children&&c.children.length===nb&&c.children.length>4){P.owl=c;break;}}
+  if(P.owl){const ih=base.g.children.indexOf(base.head);P.head=ih>=0?P.owl.children[ih]:null;
+    if(P.head)for(const e of base.eyes||[]){const i=base.head.children.indexOf(e);if(i>=0&&P.head.children[i])P.eyes.push(P.head.children[i]);}
+    for(const w of base.wings||[]){const i=base.g.children.indexOf(w.w);if(i>=0&&P.owl.children[i])P.wings.push({o:P.owl.children[i],sx:w.sx});}}
+  else{for(const c of g.children){if(!c||!c.children)continue;for(const h of c.children){if(h.isGroup&&h.children.length>=6&&Math.abs(h.position.y-0.77)<0.08){P.owl=c;P.head=h;break;}}if(P.owl)break;}
+    if(P.head)for(const e of P.head.children){const gp=e.geometry&&e.geometry.parameters;if(e.isMesh&&gp&&(Math.abs(gp.radius-0.045)<0.002||Math.abs(gp.radius-0.022)<0.002))P.eyes.push(e);}
+    if(P.owl)for(const c of P.owl.children){const gp=c.geometry&&c.geometry.parameters;if(c.isMesh&&gp&&Math.abs(gp.radius-0.11)<0.003&&Math.abs(Math.abs(c.position.x)-0.14)<0.02)P.wings.push({o:c,sx:Math.sign(c.position.x)||1});}}
+  if(P.owl){const asas=new Set(P.wings.map(w=>w.o));for(const c of P.owl.children){if(!c.isMesh||asas.has(c))continue;const gp=c.geometry&&c.geometry.parameters;if(!gp||c.geometry.type!=='SphereGeometry')continue;
+      if(Math.abs(gp.radius-0.15)<0.004)P.corpo.push({o:c,k:1});else if(Math.abs(gp.radius-0.11)<0.004)P.corpo.push({o:c,k:0.8});else if(gp.radius<0.04&&c.position.y>0.34)P.penas.push(c);}
+    /* a coruja esculpida da v589 (NP589): corpo, barriga e penas numa malha só, de material «v589 penas da coruja» */
+    if(!P.corpo.length)for(const c of P.owl.children){if(!c.isMesh||asas.has(c))continue;const m=c.material;if(c.userData&&c.userData.np589&&m&&/penas da coruja/.test(m.name||''))P.corpo.push({o:c,k:1});}
+    /* o centro de cada peça (a escala do afofar e da respiração sai em torno dele, sem descolar do poleiro) */
+    for(const c of P.corpo){const g=c.o.geometry;if(!g.boundingBox)g.computeBoundingBox();const bb=g.boundingBox;c.cx=(bb.min.x+bb.max.x)/2;c.cy=(bb.min.y+bb.max.y)/2;c.cz=(bb.min.z+bb.max.z)/2;}}
+  P.np589=!!(P.owl&&P.owl.userData&&P.owl.userData.np589);return P;}
+function pa996CorujaInstala(R){let P=R.P;if(!P){P=R.P=pa996CorujaPartes(R.n.g);R.info.partes={cabeca:!!P.head,olhos:P.eyes.length,asas:P.wings.length,corpo:P.corpo.length,penas:P.penas.length,esculpida589:P.np589};}
+  if(!P.head){R.perfil='rigido';R.parte='rigido';R.P=null;pa996RigidoInstala(R);return;}
+  P.sH=pa996Slot(R,P.head);pa996Ordem(P.sH);P.sE=P.eyes.map(o=>pa996Slot(R,o));P.sW=P.wings.map(w=>({s:pa996Slot(R,w.o),sx:w.sx}));
+  P.sC=P.corpo.map(c=>({s:pa996Slot(R,c.o),k:c.k,cx:c.cx||0,cy:c.cy||0,cz:c.cz||0}));P.sP=P.penas.map(o=>pa996Slot(R,o));
+  pa996SoltaFusao(pa996Malhas([P.owl]));
+  const st=R.st,r=R.rnd;st.hy=P.sH.b[1];st.hyv=0;st.yS=P.sH.b[1];st.pS=0;st.hp=0;st.hpv=0;st.hz=0;st.hzv=0;st.leitor=false;st.penas=null;st.fofa=null;st.pisca=null;st.inclina=null;if(st.ph===undefined){st.ph=r();st.vel=0.45+0.15*r();st.tAlvo=0.5+r()*2;st.tPisca=1+r()*4;st.tPenas=8+r()*16;st.tFofa=14+r()*16;st.tInclina=3+r()*6;st.alvoY=0;st.alvoP=0;st.alvoZ=0;}}
+function pa996Coruja(R,dt){const P=R.P,st=R.st,r=R.rnd,a=R.act,t=R.t;
+  /* ---- para onde a cabeça vai ---- */
+  const H=P.head;const M=pa996Mira(P.owl,H.position.x,H.position.y,H.position.z,0,R.L,0);
+  const olhaLeitor=PA996.parte.olhar&&(R.falando||(M.d<6&&Math.abs(M.yaw)<2.7));
+  if(st.penas){const q=st.penas;q.t+=dt;if(olhaLeitor&&q.t>0.35&&q.t<q.dur-0.4)q.t=q.dur-0.4;
+    if(q.t>=q.dur+0.45){st.penas=null;st.fofa={t:0};st.tAlvo=0.3+r()*0.8;}}
+  let yawA=st.alvoY,pitA=st.alvoP,rolA=st.alvoZ,bica=0,asaLado=0,asaK=0;
+  if(st.penas&&st.penas.t<st.penas.dur){const q=st.penas,u=q.t;const e=pa996S(u/0.35)*(1-pa996S((u-(q.dur-0.4))/0.4));
+    yawA=q.lado*q.yaw;pitA=0.55;rolA=-q.lado*0.22;bica=e*0.07*Math.sin(u*2*Math.PI*2.4)*pa996S((u-0.35)/0.2);asaLado=q.lado;asaK=e;}
+  else if(olhaLeitor){const yl=pa996Cl(M.yaw,-2.6,2.6),pl=pa996Cl(-M.pitch*0.85,-0.5,0.45);st.tCorr=(st.tCorr||0)-dt;
+    if(!st.leitor){st.leitor=true;st.alvoY=yl;st.alvoP=pl;st.tCorr=0.7+r()*0.6;if(r()<0.6)st.inclina={t:0,dur:0.9+r()*0.7,z:(r()<0.5?-1:1)*(0.22+0.12*r())};}
+    else if(Math.abs(yl-st.alvoY)>0.17||(st.tCorr<=0&&Math.abs(yl-st.alvoY)>0.05)){st.alvoY=yl;st.alvoP=pl;st.tCorr=0.7+r()*0.7;}
+    yawA=st.alvoY;pitA=st.alvoP;}
+  else{st.leitor=false;st.tAlvo-=dt;if(st.tAlvo<=0){const q=r();
+      if(q<0.45){st.alvoY=(r()*2-1)*0.25;st.tAlvo=1.5+r()*3.5;}else if(q<0.82){st.alvoY=(r()<0.5?-1:1)*(0.5+0.8*r());st.tAlvo=1.2+r()*3;}else{st.alvoY=(r()<0.5?-1:1)*(1.6+0.8*r());st.tAlvo=1+r()*2;}
+      st.alvoP=-0.1+0.25*r();}
+    yawA=st.alvoY;pitA=st.alvoP;
+    st.tPenas-=dt;if(st.tPenas<=0&&!st.fofa){st.penas={t:0,dur:1.6+r()*0.8,lado:r()<0.5?-1:1,yaw:1.65+0.3*r()};st.tPenas=12+r()*18;}}
+  /* inclinar a cabeça, curiosa (quando o leitor chega e às vezes na conversa) */
+  st.tInclina-=dt;if(!st.inclina&&olhaLeitor&&st.tInclina<=0){if(r()<0.5)st.inclina={t:0,dur:0.9+r()*0.8,z:(r()<0.5?-1:1)*(0.2+0.14*r())};st.tInclina=4+r()*7;}
+  if(st.inclina){st.inclina.t+=dt;const u=st.inclina.t/st.inclina.dur;if(u>=1)st.inclina=null;else rolA+=st.inclina.z*pa996S(u/0.25)*(1-pa996S((u-0.7)/0.3));}
+  const kf=1-Math.exp(-dt/0.045),vm=7*dt;st.yS=(st.yS===undefined?yawA:st.yS+pa996Cl((yawA-st.yS)*kf,-vm,vm));st.pS=(st.pS===undefined?pitA:st.pS+(pitA-st.pS)*kf);
+  const yaw=pa996Mola(st,'hy',st.yS,11,dt),pit=pa996Mola(st,'hp',st.pS+bica,9,dt),rol=pa996Mola(st,'hz',rolA,6,dt);
+  /* ---- piscar ---- */
+  let fecha=0;st.tPisca-=dt;if(!st.pisca&&st.tPisca<=0){const lento=R.falando&&r()<0.5;st.pisca={t:0,tc:lento?0.12:0.07,th:lento?0.16:0.05,to:lento?0.18:0.1,dupla:!lento&&r()<0.2};st.tPisca=2+r()*5;}
+  if(st.pisca){const p=st.pisca;p.t+=dt;const u=p.t;if(u<p.tc)fecha=pa996S(u/p.tc);else if(u<p.tc+p.th)fecha=1;else if(u<p.tc+p.th+p.to)fecha=1-pa996S((u-p.tc-p.th)/p.to);
+    else{if(p.dupla){st.pisca={t:-0.1,tc:0.06,th:0.04,to:0.1,dupla:false};}else st.pisca=null;}if(u<0)fecha=0;}
+  /* ---- afofar as penas (depois de ajeitar, e às vezes sozinha) ---- */
+  st.tFofa-=dt;if(!st.fofa&&!st.penas&&st.tFofa<=0){st.fofa={t:0};st.tFofa=14+r()*18;}
+  let fofa=0;if(st.fofa){st.fofa.t+=dt;const u=st.fofa.t;fofa=u<0.18?pa996S(u/0.18):(u<0.48?1:1-pa996S((u-0.48)/0.8));if(u>=1.28)st.fofa=null;}
+  /* ---- respiração de pássaro ---- */
+  st.ph+=dt*st.vel*(1+0.12*pa996Ruido(R,0,t));const b=pa996Resp(st.ph)-0.5;
+  /* ---- escreve ---- */
+  const o=H,bH=P.sH.b;o.rotation.set(bH[0]+pit*a,bH[1]*(1-a)+yaw*a,bH[2]+rol*a);
+  for(const s of P.sE){s.o.scale.y=s.b[8]*(1-0.92*fecha*a);}
+  for(const w of P.sW){const lev=(0.12*fofa+(w.sx===asaLado?0.24*asaK:0))*a;w.s.o.rotation.z=w.s.b[2]+w.sx*lev;}
+  for(const c of P.sC){const k=c.k,bb=c.s.b,o=c.s.o;const sx=bb[7]*(1+(0.07*fofa+0.012*b)*k*a),sy=bb[8]*(1+(0.035*fofa+0.018*b)*k*a),sz=bb[9]*(1+(0.07*fofa+0.012*b)*k*a);o.scale.set(sx,sy,sz);
+    const v=PA996_V2.set((bb[7]-sx)*c.cx,(bb[8]-sy)*c.cy,(bb[9]-sz)*c.cz).applyQuaternion(o.quaternion);o.position.set(bb[4]+v.x,bb[5]+v.y,bb[6]+v.z);}
+  for(const s of P.sP){const f=1+0.08*fofa*a;s.o.scale.set(s.b[7]*f,s.b[8]*f,s.b[9]*f);}
+  R.info.modo=st.penas?'penas':(olhaLeitor?'leitor':'olha');}
+
+/* ---------------- GENTE DE PÉ (detailedHuman do 6.º andar): respiração, peso numa perna com os pés presos, braços, olhadelas, cabeça → tronco ---------------- */
+function pa996QW(o,q){PA996_M1.extractRotation(o.matrixWorld);return q.setFromRotationMatrix(PA996_M1);}
+function pa996PW(o,v){return v.setFromMatrixPosition(o.matrixWorld);}
+/* gira o osso o por um ângulo em torno de um eixo do MUNDO (o filho acompanha) */
+function pa996GiraW(o,ax,ang){if(!ang)return;pa996QW(o.parent,PA996_Q3);PA996_Q1.setFromAxisAngle(ax,ang);PA996_Q2.copy(PA996_Q3).invert().multiply(PA996_Q1).multiply(PA996_Q3);o.quaternion.premultiply(PA996_Q2);o.updateMatrixWorld(true);}
+function pa996GiraWQ(o,q){pa996QW(o.parent,PA996_Q3);PA996_Q2.copy(PA996_Q3).invert().multiply(q).multiply(PA996_Q3);o.quaternion.premultiply(PA996_Q2);o.updateMatrixWorld(true);}
+function pa996GenteInstala(R){const rig=pa996AchaRig(R.n);if(!rig||!rig.ready||!rig.boneMap||!rig.armature)return false;
+  const B=k=>rig.boneMap['mixamorig'+k];const P={rig,hips:B('Hips'),sp:B('Spine'),sp1:B('Spine1'),sp2:B('Spine2'),neck:B('Neck'),head:B('Head'),
+    sh:[B('LeftShoulder'),B('RightShoulder')],fa:[B('LeftForeArm'),B('RightForeArm')],hand:[B('LeftHand'),B('RightHand')],
+    up:[B('LeftUpLeg'),B('RightUpLeg')],leg:[B('LeftLeg'),B('RightLeg')],foot:[B('LeftFoot'),B('RightFoot')]};
+  for(const k of ['hips','sp','sp1','sp2','neck','head'])if(!P[k])throw Error('osso '+k);for(const k of ['sh','fa','hand','up','leg','foot'])if(!P[k][0]||!P[k][1])throw Error('osso '+k);
+  for(const o of [P.hips,P.sp,P.sp1,P.sp2,P.neck,P.head,...P.sh,...P.fa,...P.hand,...P.up,...P.leg,...P.foot])pa996Slot(R,o,true);
+  P.sAH=rig.head&&rig.head.isObject3D?pa996Slot(R,rig.head,true):null;P.sAB=rig.body&&rig.body.isObject3D?pa996Slot(R,rig.body,true):null;
+  let peito=0;if(rig.body)rig.body.traverse(o=>{if(o.isMesh)peito++;});P.limTronco=peito?0.14:0.35;
+  pa996SoltaFusao(pa996Malhas([rig.head,rig.body]));
+  P.T=[new THREE.Vector3(),new THREE.Vector3()];P.FQ=[new THREE.Quaternion(),new THREE.Quaternion()];P.HQ0=new THREE.Quaternion();P.SQ0=new THREE.Quaternion();P.SP0=new THREE.Vector3();P.SQ2=new THREE.Quaternion();P.SP2=new THREE.Vector3();P.QA=new THREE.Quaternion();
+  P.F=new THREE.Vector3();P.U=new THREE.Vector3(0,1,0);P.Lt=new THREE.Vector3();P.Lr=new THREE.Vector3();P.GQ=new THREE.Quaternion();
+  R.P=P;const st=R.st,r=R.rnd;st.hy=0;st.hyv=0;st.hp=0;st.hpv=0;st.ty=0;st.tyv=0;if(st.ph===undefined){st.ph=r();st.vel=0.21+0.08*r();st.amp=0.85+0.3*r();st.tPeso=3+r()*6;st.pesoA=0;st.pesoK=0.8+0.4*r();st.tOlha=2+r()*4;st.oy=0;st.op=0;st.tSus=18+r()*30;st.sus=0;}
+  R.info.partes={ossos:24,grupoCabeca:!!P.sAH,grupoPeito:!!P.sAB,acessoriosPeito:peito,limiteTroncoGraus:+(P.limTronco*57.3).toFixed(0)};return true;}
+/* IK de duas juntas: o pé volta ao lugar T (mundo) e à orientação FQ (mundo) */
+function pa996IK(P,i){const up=P.up[i],leg=P.leg[i],foot=P.foot[i],T=P.T[i];
+  const A=pa996PW(up,PA996_V2),K=pa996PW(leg,PA996_V3),C=pa996PW(foot,PA996_V4);const l1=A.distanceTo(K),l2=K.distanceTo(C);if(l1<1e-4||l2<1e-4)return;
+  const d=pa996Cl(A.distanceTo(T),Math.abs(l1-l2)+1e-4,l1+l2-1e-4);
+  const u=PA996_V5.copy(A).sub(K),w=PA996_V6.copy(C).sub(K);const c0=pa996Cl(u.dot(w)/(l1*l2),-1,1),c1=pa996Cl((l1*l1+l2*l2-d*d)/(2*l1*l2),-1,1);const dA=Math.acos(c1)-Math.acos(c0);
+  if(Math.abs(dA)>1e-7){const n=u.cross(w);if(n.lengthSq()<1e-12)n.copy(P.Lt);n.normalize();pa996GiraW(leg,n,dA);}
+  const C2=pa996PW(foot,PA996_V4),A2=pa996PW(up,PA996_V2);const de=PA996_V5.copy(C2).sub(A2).normalize(),para=PA996_V6.copy(T).sub(A2).normalize();
+  if(de.dot(para)<0.999999999){PA996_Q4.setFromUnitVectors(de,para);pa996GiraWQ(up,PA996_Q4);}
+  pa996QW(leg,PA996_Q3);foot.quaternion.copy(PA996_Q3).invert().multiply(P.FQ[i]);foot.updateMatrixWorld(true);}
+function pa996Gente(R,dt){const P=R.P,rig=P.rig,st=R.st,r=R.rnd,a=R.act,t=R.t,g=rig.g;
+  for(const sl of R.slots)if(sl.o===P.neck||sl.o===P.head){const f=pa996Filtra(sl,dt);sl.o.quaternion.set(f[0],f[1],f[2],f[3]);}
+  g.updateWorldMatrix(true,false);rig.armature.updateMatrixWorld(true);
+  /* a base que o jogo quis neste quadro: pés, cabeça e tronco no mundo; eixos do corpo */
+  for(let i=0;i<2;i++){pa996PW(P.foot[i],P.T[i]);pa996QW(P.foot[i],P.FQ[i]);}
+  pa996QW(P.head,P.HQ0);pa996QW(P.sp1,P.SQ0);pa996PW(P.sp1,P.SP0);pa996QW(P.sp2,P.SQ2);pa996PW(P.sp2,P.SP2);pa996QW(g,P.GQ);
+  const ge=g.matrixWorld.elements;P.F.set(ge[8],0,ge[10]).normalize();P.Lt.set(ge[0],0,ge[2]).normalize();
+  /* respiração (suspiro de vez em quando) */
+  st.tSus-=dt;if(st.tSus<=0&&!st.susA){st.susA={t:0};st.tSus=22+r()*36;}let sus=1,velK=1;if(st.susA){st.susA.t+=dt;const u=st.susA.t/5.5;if(u>=1)st.susA=null;else{const e=Math.sin(Math.PI*u);sus=1+1.2*e;velK=1-0.3*e;}}
+  st.ph+=dt*st.vel*velK*(1+0.1*pa996Ruido(R,0,t));const b=(pa996Resp(st.ph)-0.5)*st.amp*sus;
+  /* peso numa perna */
+  st.tPeso-=dt;if(st.tPeso<=0){if(st.pesoA===0){st.pesoA=r()<0.5?-1:1;st.tPeso=3+r()*5;}else if(r()<0.7){st.pesoA=0;st.tPeso=4+r()*6;}else{st.pesoA=-st.pesoA;st.tPeso=3+r()*4;}}
+  const peso=pa996Mola(st,'peso',st.pesoA*st.pesoK,2.2,dt);
+  /* para onde olhar: o leitor (perto ou na conversa) ou olhadelas */
+  const hp=P.head;const L=R.L;let yawA=0,pitA=0,wH=3.5,seg=false;
+  if(PA996.parte.olhar&&L&&L.ok){const hw=pa996PW(hp,PA996_V2);const dx=L.x-hw.x,dz=L.z-hw.z,dy=L.y-hw.y;const dh=Math.hypot(dx,dz);
+    const fx=P.F.x,fz=P.F.z,lx=P.Lt.x,lz=P.Lt.z;const yaw=Math.atan2(dx*lx+dz*lz,dx*fx+dz*fz),pit=Math.atan2(dy,dh||1e-6);
+    if((R.falando&&dh<9)||(dh<4.5&&Math.abs(yaw)<2.0)){seg=true;yawA=pa996Cl(yaw,-1.25,1.25);pitA=pa996Cl(pit,-0.35,0.3);wH=7;}}
+  if(!seg){st.tOlha-=dt;if(st.tOlha<=0){if(st.oy===0&&st.op===0){st.oy=(r()<0.5?-1:1)*(0.25+0.45*r());st.op=-0.12+0.2*r();st.tOlha=0.8+r()*1.6;}else{st.oy=0;st.op=0;st.tOlha=2.5+r()*4.5;}}yawA=st.oy;pitA=st.op;wH=st.oy===0?3.5:5;}
+  const lt=P.limTronco*(R.falando?1.2:1);const torA=seg?pa996Cl(Math.sign(yawA)*Math.max(0,Math.abs(yawA)-0.55)*0.75,-lt,lt):0;
+  const tor=pa996Mola(st,'ty',torA,2.4,dt);const hy=pa996Mola(st,'hy',pa996Cl(yawA-tor,-0.9,0.9),wH,dt),hpi=pa996Mola(st,'hp',pitA,6,dt);
+  /* ---- escreve (tudo × ativação) ---- */
+  const F=P.F,U=P.U,Lt=P.Lt;const rh=0.026*peso*a,dl=0.018*peso*a,bb=b*a,ty=tor*a,yh=hy*a,ph=hpi*a;
+  if(dl){const arm=rig.armature;pa996QW(arm,PA996_Q3);const sc=Math.hypot(arm.matrixWorld.elements[0],arm.matrixWorld.elements[1],arm.matrixWorld.elements[2])||1;
+    const v=PA996_V1.copy(Lt).multiplyScalar(dl/sc).applyQuaternion(PA996_Q3.invert());P.hips.position.add(v);P.hips.updateMatrixWorld(true);}
+  pa996GiraW(P.hips,F,rh);
+  pa996GiraW(P.sp,F,-0.45*rh);pa996GiraW(P.sp,U,0.3*ty);pa996GiraW(P.sp,Lt,-0.006*bb);
+  pa996GiraW(P.sp1,F,-0.35*rh);pa996GiraW(P.sp1,U,0.3*ty);pa996GiraW(P.sp1,Lt,-0.004*bb);
+  pa996GiraW(P.sp2,F,-0.1*rh);pa996GiraW(P.sp2,U,0.4*ty);pa996GiraW(P.sp2,Lt,-0.009*bb);
+  const c2=pa996PW(P.sp2,PA996_V5);for(let i=0;i<2;i++){const s=pa996PW(P.sh[i],PA996_V6).sub(c2).dot(Lt)>=0?1:-1;pa996GiraW(P.sh[i],F,s*0.022*bb);
+    pa996GiraW(P.fa[i],Lt,0.035*a*pa996Ruido(R,1+i,t*0.8));pa996GiraW(P.hand[i],Lt,0.05*a*pa996Ruido(R,1+i,t*1.3+2));}
+  const yN=ty+0.4*yh;P.Lr.copy(Lt).applyAxisAngle(U,yN);
+  pa996GiraW(P.neck,U,0.4*yh);pa996GiraW(P.neck,P.Lr,-0.4*ph);pa996GiraW(P.neck,F,0.1*rh);
+  P.Lr.copy(Lt).applyAxisAngle(U,ty+yh);pa996GiraW(P.head,U,0.6*yh);pa996GiraW(P.head,P.Lr,-0.6*ph);
+  /* pés presos */
+  if(rh||dl){pa996IK(P,0);pa996IK(P,1);}
+  /* acessórios: o grupo da cabeça e o do peito acompanham o que a camada mudou */
+  if(P.sAH){const o=P.sAH.o;pa996QW(P.head,PA996_Q1);PA996_Q1.multiply(PA996_Q2.copy(P.HQ0).invert());PA996_Q4.copy(P.GQ).invert().multiply(PA996_Q1).multiply(P.GQ);
+    const b0=P.sAH.b;o.quaternion.set(b0[0],b0[1],b0[2],b0[3]).premultiply(PA996_Q4);const hwp=pa996PW(P.head,PA996_V2);g.worldToLocal(hwp);o.position.copy(hwp);}
+  if(P.sAB){const o=P.sAB.o;pa996QW(P.sp1,PA996_Q1);PA996_Q1.multiply(PA996_Q2.copy(P.SQ0).invert());pa996QW(P.sp2,P.QA);P.QA.multiply(PA996_Q2.copy(P.SQ2).invert());PA996_Q1.slerp(P.QA,0.5);
+    PA996_Q4.copy(P.GQ).invert().multiply(PA996_Q1).multiply(P.GQ);const b0=P.sAB.b;o.quaternion.set(b0[0],b0[1],b0[2],b0[3]).premultiply(PA996_Q4);
+    const p1=g.worldToLocal(pa996PW(P.sp1,PA996_V2)),p0=g.worldToLocal(PA996_V3.copy(P.SP0)),p2=g.worldToLocal(pa996PW(P.sp2,PA996_V5)),p20=g.worldToLocal(PA996_V6.copy(P.SP2));
+    o.position.set(b0[4]+(p1.x-p0.x+p2.x-p20.x)/2,b0[5]+(p1.y-p0.y+p2.y-p20.y)/2,b0[6]+(p1.z-p0.z+p2.z-p20.z)/2);}
+  R.info.modo=seg?(R.falando?'conversa':'leitor'):(st.oy?'olhadela':'parado');R.info.peso=+peso.toFixed(2);}
+
+/* ---------------- GNOMOS DA OFICINA: a cabeça (e um pouco o corpo) vira para o leitor, levanta do livro e volta ao trabalho ---------------- */
+function pa996GnomoInstala(R){const q=pa996AchaGnomo(R.n);if(!q||!q.head||!q.body)throw Error('gnomo sem cabeça');
+  const P={q,root:q.root,head:q.head,body:q.body};P.sH=pa996Slot(R,q.head);P.sB=pa996Slot(R,q.body);P.sH.f=null;R.P=P;
+  pa996SoltaFusao(pa996Malhas([q.body]));R.info.partes={cabeca:true,corpo:true,papel:String(q.root.userData&&q.root.userData.role||'')};
+  const st=R.st,r=R.rnd;st.hy=0;st.hyv=0;st.hp=0;st.hpv=0;st.cy=0;st.cyv=0;st.seg=false;if(st.k===undefined){st.k=0.8+0.4*r();st.tCorr=0;}}
+function pa996Gnomo(R,dt){const P=R.P,st=R.st,a=R.act,root=P.root;
+  const M=pa996Mira(root.parent,root.position.x,root.position.y,root.position.z,root.rotation.y,R.L,1.27*(root.scale.y||1));
+  const seg=PA996.parte.olhar&&(R.falando||(M.d<4&&Math.abs(M.yaw)<1.9));let yA=0,pA=0;
+  if(seg){st.tCorr-=dt;if(!st.seg||Math.abs(M.yaw-st.ay)>0.12||st.tCorr<=0){st.ay=M.yaw;st.ap=M.pitch;st.tCorr=0.35+0.4*R.rnd();}yA=st.ay;pA=st.ap;}st.seg=seg;
+  const corpoA=seg?pa996Cl(yA*0.25,-0.25,0.25):0;const corpo=pa996Mola(st,'cy',corpoA,2.6,dt);
+  const hy=pa996Mola(st,'hy',seg?pa996Cl(yA-corpo,-1.0,1.0):0,seg?6:3,dt),hp=pa996Mola(st,'hp',seg?pa996Cl(-pA*0.7-(String(root.userData&&root.userData.role)==='read'?0.17:0),-0.45,0.3):0,5,dt);
+  const bH=pa996Filtra(P.sH,dt),bB=P.sB.b;P.head.rotation.set(bH[0]+hp*a,bH[1]+hy*a,bH[2]);P.body.rotation.set(bB[0],bB[1]+corpo*a,bB[2]);
+  R.info.modo=seg?'leitor':'trabalho';}
+/* ---------------- ESQUELETO LEITOR: o crânio levanta do livro e acompanha o leitor; um balanço lento de ossos ---------------- */
+function pa996EsqueletoInstala(R){let sk=null;try{sk=LIBX.skull;}catch(e){sk=null;}const g=R.n.g;if(!sk||!g)throw Error('sem crânio');
+  const P={g,sk};P.sS=pa996Slot(R,sk);P.sG=pa996Slot(R,g);P.lean=pa996Ordem(P.sG);R.P=P;pa996SoltaFusao(pa996Malhas([sk]));R.info.partes={cranio:true};
+  const st=R.st;st.hy=0;st.hyv=0;st.hp=0;st.hpv=0;st.seg=false;if(st.tCorr===undefined)st.tCorr=0;}
+function pa996Esqueleto(R,dt){const P=R.P,st=R.st,a=R.act,t=R.t,sk=P.sk,bS=pa996Filtra(P.sS,dt);
+  const M=pa996Mira(sk.parent,sk.position.x,sk.position.y,sk.position.z,0,R.L,0);
+  const seg=PA996.parte.olhar&&(R.falando||(M.d<7&&Math.abs(M.yaw)<1.6));let yA=0,pA=0;
+  if(seg){st.tCorr-=dt;if(!st.seg||Math.abs(M.yaw-st.ay)>0.15||st.tCorr<=0){st.ay=M.yaw;st.ap=M.pitch;st.tCorr=0.6+0.6*R.rnd();}
+    yA=pa996Cl(st.ay-bS[1],-0.95,0.95);pA=pa996Cl(pa996Cl(-st.ap,-0.3,0.9)-bS[0],-0.6,0.6);}st.seg=seg;
+  const hy=pa996Mola(st,'hy',yA,seg?2.6:1.8,dt),hp=pa996Mola(st,'hp',pA,2.2,dt);
+  sk.rotation.set(bS[0]+hp*a,bS[1]+hy*a,bS[2]);
+  if(P.lean){const bG=P.sG.b;P.g.rotation.set(bG[0]+0.002*a*pa996Ruido(R,3,t*0.6),bG[1],bG[2]+0.003*a*pa996Ruido(R,4,t*0.5));}
+  R.info.modo=seg?'leitor':'lendo';}
+/* ---------------- FADAS PARADAS (cogumelo, galho, estante): a cabeça esculpida da FD968 acompanha o leitor por cima do seno do jogo ---------------- */
+function pa996FadaAlvo(n){try{if(typeof FD968!=='undefined'&&FD968.regs)for(const r of FD968.regs)if(r&&r.f&&r.f.g===n.g&&r.dentro&&r.Fg&&r.Fg.cabeca)return {cab:r.Fg.cabeca,fd:r};}catch(e){}
+  try{const L=window.__FANT&&__FANT.lifeV58&&__FANT.lifeV58.fairies;if(L)for(const f of L)if(f&&f.g===n.g&&f.head)return {cab:f.head,fd:null};}catch(e){}return null;}
+function pa996FadaInstala(R){const A=pa996FadaAlvo(R.n);if(!A)throw Error('fada sem cabeça');const P={cab:A.cab,fd:A.fd};P.s=pa996Slot(R,A.cab);P.s.f=null;R.P=P;
+  pa996SoltaFusao(pa996Malhas([A.cab]));R.info.partes={cabeca:A.fd?'esculpida (FD968)':'velha'};const st=R.st;st.hy=0;st.hyv=0;st.hp=0;st.hpv=0;st.seg=false;if(st.tCorr===undefined)st.tCorr=0;}
+function pa996Fada(R,dt){const P=R.P,st=R.st,a=R.act;
+  /* a FD968 reinstalou as figuras (troca de cena, qualidade): solta e pega de novo no quadro seguinte */
+  if(P.fd&&(!P.fd.dentro||(typeof FD968!=='undefined'&&FD968.regs.indexOf(P.fd)<0))){pa996Solta(R);return;}
+  /* a FD968 esculpe em fatias: se a cabeça nova ficou pronta depois que o bloco pegou a velha (escondida), troca para a nova */
+  if(!P.fd){const A2=pa996FadaAlvo(R.n);if(A2&&A2.fd){pa996Solta(R);R.P=null;return;}}
+  const c=P.cab,b=pa996Filtra(P.s,dt);const M=pa996Mira(c.parent,c.position.x,c.position.y,c.position.z,0,R.L,0);
+  const seg=PA996.parte.olhar&&(R.falando||(M.d<3.5&&Math.abs(M.yaw)<1.7));let yA=0,pA=0;
+  if(seg){st.tCorr-=dt;if(!st.seg||Math.abs(M.yaw-st.ay)>0.14||st.tCorr<=0){st.ay=M.yaw;st.ap=M.pitch;st.tCorr=0.4+0.4*R.rnd();}yA=pa996Cl(st.ay-b[1],-0.9,0.9);pA=pa996Cl(-st.ap*0.8-b[0],-0.4,0.4);}st.seg=seg;
+  const hy=pa996Mola(st,'hy',yA,seg?7:3.5,dt),hp=pa996Mola(st,'hp',pA,6,dt);c.rotation.set(b[0]+hp*a,b[1]+hy*a,b[2]);R.info.modo=seg?'leitor':'parada';}
+
+/* ---------------- RÍGIDOS (galeria, Halls, Tarvik, Bento): giro do jogo por mola de 2.ª ordem, balanço postural, peso numa perna, respiração para quem não tinha ---------------- */
+function pa996RigidoInstala(R){const g=R.n.g;const P={o:g};P.s=pa996Slot(R,g);P.lean=pa996Ordem(P.s);R.P=P;pa996SoltaFusao(pa996Malhas([g]));
+  const st=R.st,r=R.rnd;st.yF=undefined;st.yFv=0;if(st.ph===undefined){st.ph=r();st.tPeso=4+r()*8;st.pesoA=0;st.ax=0.004+0.002*r();st.az=0.0045+0.002*r();
+    const sr=PA996_SEM_RESP[R.id];st.resp=sr||null;st.vel=sr==='pedra'?0.11+0.03*r():0.24+0.06*r();}
+  R.info.partes={inteira:true,inclina:P.lean,respira:R.st.resp||'do jogo/nenhuma'};}
+function pa996Rigido(R,dt){const P=R.P,st=R.st,r=R.rnd,a=R.act,t=R.t,o=P.o,b=P.s.b,bento=R.perfil==='bento';
+  /* o giro que o jogo pede (v462, HB976, g444): mola de 2.ª ordem por cima — arranca e para sem tranco */
+  const yF=pa996MolaAng(st,'yF',b[1],bento?5:4.5,dt);const dy=pa996Ang(yF-b[1]);
+  /* balanço postural (em torno dos pés) */
+  let lx=0,lz=0,lat=0;if(P.lean){lx=st.ax*pa996Ruido(R,0,t)*(bento?0.8:1);lz=st.az*pa996Ruido(R,1,t)*(bento?0.8:1);}
+  else lz=st.az*pa996Ruido(R,1,t)*(bento?0.8:1);
+  /* peso numa perna (o Bento já tem o do HB976) */
+  if(!bento&&st.resp!=='pedra'){st.tPeso-=dt;if(st.tPeso<=0){if(st.pesoA===0){st.pesoA=r()<0.5?-1:1;st.tPeso=3+r()*5;}else{st.pesoA=0;st.tPeso=6+r()*10;}}
+    const peso=pa996Mola(st,'peso',st.pesoA,1.8,dt);lz+=0.016*peso;lat=0.012*peso;}
+  const yy=b[1]+dy*a,ly=yy;o.rotation.set(b[0]+lx*a,yy,b[2]+lz*a);
+  if(lat){const s=lat*a;o.position.x=b[4]+Math.cos(ly)*s;o.position.z=b[6]-Math.sin(ly)*s;}
+  if(st.resp){st.ph+=dt*st.vel*(1+0.1*pa996Ruido(R,2,t));const k=(pa996Resp(st.ph)-0.5)*(st.resp==='pedra'?0.6:1)*a;o.scale.set(b[7]*(1-0.004*k),b[8]*(1+0.009*k),b[9]*(1-0.004*k));}
+  R.info.giro=+dy.toFixed(3);}
+/* ---------------- ROBÔS, AUTÔMATO E ARMADURA: ajustes de servo com um leve passar e assentar, hidráulica, virar aos degraus ---------------- */
+function pa996RoboInstala(R){const g=R.n.g,arm=R.perfil==='armadura';const P={o:g,cab:arm?null:pa996AchaCabecaRobo(g)};P.s=pa996Slot(R,g);P.sc=P.cab?pa996Slot(R,P.cab):null;R.P=P;
+  pa996SoltaFusao(pa996Malhas([g]));const st=R.st,r=R.rnd;st.gy=0;st.gyv=0;st.sy=0;st.syv=0;st.y0=null;st.alvo=0;st.espera=0;
+  if(st.tPasso===undefined){st.alvo=0;st.tPasso=1.5+r()*4;st.tAss=4+r()*8;st.ass=0;st.y0=null;st.giroJogo=0;}
+  P.lim=arm?0.21:(P.cab?0.87:0.44);P.passo=arm?0.052:0.087;P.w=arm?6:11;P.z=arm?0.45:0.6;
+  R.info.partes={cabeca:P.cab?(P.cab.name||'grupo da cabeça'):null,armadura:arm};}
+function pa996Robo(R,dt){const P=R.P,st=R.st,r=R.rnd,a=R.act,b=P.s.b;
+  /* o jogo já gira a peça inteira? (g444/v440 olham o leitor): então só os ajustes pequenos */
+  if(st.y0===null)st.y0=b[1];if(Math.abs(pa996Ang(b[1]-st.y0))>0.01){st.giroJogo=2.5;st.y0=b[1];}if(st.giroJogo>0)st.giroJogo-=dt;
+  const base=P.cab?P.sc.b[1]:0;
+  const M=P.cab?pa996Mira(P.cab.parent,P.cab.position.x,P.cab.position.y,P.cab.position.z,base,R.L,0):pa996Mira(P.o.parent,b[4],b[5],b[6],b[1],R.L,1.2);
+  const seg=PA996.parte.olhar&&!(st.giroJogo>0&&!P.cab)&&(R.falando||(M.d<5&&Math.abs(M.yaw)<(P.cab?2.2:1.7)));
+  st.espera=(st.espera||0)-dt;
+  if(seg){const q=Math.round(pa996Cl(M.yaw,-P.lim,P.lim)/P.passo)*P.passo;const dq=Math.abs(q-st.alvo);if(dq>P.passo*0.6&&(st.espera<=0||dq>P.passo*3.5)){st.alvo=q;st.espera=0.35+0.25*r();}st.tPasso=1+r()*2;}
+  else{st.tPasso-=dt;if(st.tPasso<=0){const lim=P.lim===0.21?0.035:0.1;if(Math.abs(st.alvo)>lim*1.5||r()<0.3)st.alvo=0;else st.alvo=pa996Cl(st.alvo+(r()<0.5?-1:1)*(P.lim===0.21?0.017+0.017*r():0.026+0.044*r()),-lim,lim);st.tPasso=3+r()*5;}}
+  const gy=pa996Mola(st,'gy',st.alvo,P.w,dt,P.z);
+  st.tAss-=dt;if(st.tAss<=0&&P.lim!==0.21){st.ass=0.25;st.tAss=6+r()*8;}let assA=0;if(st.ass>0){st.ass-=dt;assA=-0.004;}const sy=pa996Mola(st,'sy',assA,9,dt,0.5);
+  if(P.cab){const c=P.cab,bc=pa996Filtra(P.sc,dt);c.rotation.set(bc[0],bc[1]+gy*a,bc[2]);P.o.position.y=b[5]+sy*a;}
+  else{P.o.rotation.set(b[0],b[1]+gy*a,b[2]);P.o.position.y=b[5]+sy*a;}
+  R.info.modo=seg?'leitor':'servo';R.info.alvo=+st.alvo.toFixed(3);}
+
+/* ---------------- gancho ---------------- */
+function pa996Lista(){let key=null,L=[];try{key=coinKeyFor();L=key?(NPC127.rooms[key]||[]):[];}catch(e){}const out=[];
+  for(const n of L){if(!n||!n.g)continue;const R=PA996.regs.get(n.g);let id=null,perfil=null;if(R){id=R.id;perfil=R.perfil;}else{try{id=pa996Quem(n);perfil=id?pa996Perfil(n,id):null;}catch(e){}}
+    out.push({nome:String(n.name||''),id,perfil,ativo:!!(R&&R.ativo),act:R?+R.act.toFixed(2):0,dc:R&&R.dc!==undefined?+R.dc.toFixed(1):null});}return {sala:key,npcs:out};}
+function pa996Info(){const out=[];for(const [g,R] of PA996.regs){if(!R)continue;out.push({id:R.id,perfil:R.perfil,sala:R.n.room,ativo:R.ativo,act:+R.act.toFixed(2),dc:R.dc!==undefined?+R.dc.toFixed(1):null,
+    falhou:R.falhou,partes:R.info.partes||null,modo:R.info.modo||null,peso:R.info.peso,giro:R.info.giro,ms:R.ms!==undefined?+R.ms.toFixed(3):null,pecas:R.slots.length});}return out;}
+function pa996Estado(){const S=PA996.stats;return {on:PA996.on,ligado:PA996.ligado,pausado:PA996.pausado,parte:Object.assign({},PA996.parte),ativos:PA996.ativos.size,registrados:PA996.regs.size,
+    quadros:S.quadros,msMedio:S.quadros?+(S.msTotal/S.quadros).toFixed(4):0,msMedioComAtivos:S.quadrosComAtivos?+(S.msTotal/S.quadrosComAtivos).toFixed(4):0,msMax:+S.msMax.toFixed(3),msUlt:+S.msUlt.toFixed(3),
+    falhas:S.falhas,erros:PA996.erros.length,fusoesDesfeitas:S.fusoesDesfeitas,porPerfil:S.porPerfil,semPerfil:Object.keys(S.semPerfil)};}
+function pa996SoltaTodos(){for(const R of Array.from(PA996.ativos))pa996Solta(R);}
+/* poses de câmera para fotos: à frente de cada falante da sala aberta, à altura da cabeça, conferidas com raio (nada na frente) */
+function pa996FotoUma(n,R,sc,rc){n.g.updateWorldMatrix(true,false);const e=n.g.matrixWorld.elements;const p=new THREE.Vector3(e[12],e[13],e[14]);const f=new THREE.Vector3(e[8],0,e[10]);if(f.lengthSq()<1e-9)f.set(0,0,1);f.normalize();
+  const box=new THREE.Box3().setFromObject(n.g);const alt=Math.max(0.3,Math.min(4,box.max.y-p.y));const hy=p.y+alt*0.82,k=Math.max(1,alt/1.7);
+  for(const dist of [2.2,1.7,2.8,1.3]){for(const giro of [0,0.5,-0.5,0.9,-0.9]){const fx=f.x*Math.cos(giro)+f.z*Math.sin(giro),fz=-f.x*Math.sin(giro)+f.z*Math.cos(giro);
+      const cam=new THREE.Vector3(p.x+fx*dist*k,hy,p.z+fz*dist*k),alvo=new THREE.Vector3(p.x,p.y+alt*0.62,p.z),d=alvo.clone().sub(cam),L=d.length();d.normalize();
+      let livre=true;if(sc){rc.set(cam,d);rc.near=0.05;rc.far=Math.max(0.1,L-0.35);const hits=rc.intersectObjects(sc.children,true);
+        for(const h of hits){const o=h.object;let dele=false;for(let q=o;q;q=q.parent)if(q===n.g){dele=true;break;}
+          if(dele||!o.visible||(o.material&&o.material.transparent&&o.material.opacity<0.5)||o.userData.fx||o.isSprite||o.isPoints)continue;livre=false;break;}}
+      if(livre)return {id:R.id,perfil:R.perfil,pos:cam.toArray().map(v=>+v.toFixed(2)),alvo:alvo.toArray().map(v=>+v.toFixed(2)),fov:36,livre:true};}}
+  return {id:R.id,perfil:R.perfil,livre:false};}
+function pa996Fotos(sala){const out=[];let sc=null;try{sc=ACTIVE;}catch(e){}const rc=new THREE.Raycaster();let L=[];try{const k=coinKeyFor();if(sala&&sala!==k&&sala!==CUR_GENRE)return [];L=NPC127.rooms[k]||[];}catch(e){L=[];}
+  for(const n of L){if(!n||!n.g)continue;const R=PA996.regs.get(n.g);if(!R)continue;try{out.push(pa996FotoUma(n,R,sc,rc));}catch(err){out.push({id:R.id,erro:String(err&&err.message||err)});}}
+  return out;}
+/* valores das peças de um falante (para as sequências de antes/depois) */
+function pa996Pecas(id){for(const [g,R] of PA996.regs){if(!R||R.id!==id)continue;return R.slots.map(s=>{const o=s.o;return {nome:o.name||o.type,q:s.q?o.quaternion.toArray().map(v=>+v.toFixed(5)):null,
+      r:s.q?null:[o.rotation.x,o.rotation.y,o.rotation.z].map(v=>+v.toFixed(5)),p:o.position.toArray().map(v=>+v.toFixed(4)),s:o.scale.toArray().map(v=>+v.toFixed(5))};});}return null;}
+window.__parados996={estado:pa996Estado,stats:PA996.stats,erros:PA996.erros,info:pa996Info,lista:pa996Lista,fotos:pa996Fotos,pecas:pa996Pecas,
+  desliga:()=>{PA996.ligado=false;pa996SoltaTodos();return pa996Estado();},liga:()=>{PA996.ligado=true;return pa996Estado();},
+  pausa:v=>{PA996.pausado=v===undefined?!PA996.pausado:!!v;return PA996.pausado;},
+  passo:dt=>{pa996Antes();pa996Depois(dt===undefined?1/60:dt);return pa996Estado();},
+  parte:(nome,on)=>{if(nome in PA996.parte){PA996.parte[nome]=on===undefined?!PA996.parte[nome]:!!on;}return Object.assign({},PA996.parte);},
+  zera:()=>{const S=PA996.stats;S.quadros=0;S.msTotal=0;S.msMax=0;S.quadrosComAtivos=0;S.ativosMax=0;return pa996Estado();},
+  regs:PA996.regs,cfg:PA996};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
