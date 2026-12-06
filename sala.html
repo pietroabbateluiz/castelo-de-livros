@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v992</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v993</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -163935,6 +163935,283 @@ window.__movimento992={estado:MV992,stats:MV992.stats,erros:MV992.erros,info:mv9
   parte:(nome,on)=>{if(!(nome in MV992))return 'parte?';MV992[nome]=on!==false;return nome+'='+MV992[nome];},
   medidas:(on)=>{if(on===true){MV992_MED.on=true;MV992_MED.ag={};MV992_MED.and={};MV992_MED.t=0;return 'medindo';}if(on===false)MV992_MED.on=false;return mv992MedeRes();},
   fotos:(nome)=>{try{const a=RT985.porNome[nome];if(!a)return null;const f=rt985Frente(a,new THREE.Vector3());return {alvo:[a.x,0.9,a.z],cam:[a.x+f.x*3.2+f.z*2.2,1.5,a.z+f.z*3.2-f.x*2.2]};}catch(e){return null;}}};
+
+/* ===================== v993 · MOVIMENTOS MAIS FLUIDOS NA HISTÓRICA: TRANSIÇÕES SEM TRANCO, PARADOS COM VIDA, GIRO COM PASSOS, CABEÇA ESTÁVEL (bloco `MV993`) =====================
+   Pedido do Luiz (05/12, 05:42): «Continue melhorando a fluidez dos movimentos.» (depois de ver a v992, MV992). Escopo deste bloco: os
+   moradores da Histórica (RT985, rigs detailedHuman). Andarilhos, gnomos, equilibrista, escolta e NPCs de outras salas ficam com AN997/PA996.
+   COMO ERA (v992, medido na bancada com o código e o esqueleto do jogo; ver `ag870/movimento993/resultados/`):
+   · O pé de apoio só ficava preso perto da câmera (até 30 m); longe, o Monge escorregava ~8–10 cm por apoio.
+   · Ao parar, os pés escorregavam até a pose de parado (~69 cm somando os dois pés); girando no lugar (virar para a vitrine, para o banco,
+     para quem fala), os pés giravam colados ao corpo (~35 cm de deslize num giro de 90°, ~1 m num de 180°).
+   · Entre um passo e outro da rotina (ir → encaixar → virar) a velocidade ia a zero; ao começar a reza, a cabeça, a postura e o passo da
+     v992 sumiam num quadro (a cabeça saltava ~19°); e o ajoelhar da v985 afundava o corpo ~40 cm no chão no primeiro quadro (pernas ainda
+     retas), saltando de volta no fim.
+   · Parado, o morador era uma estátua (o jogo mistura o Idle com a pose «relaxed» a 94 %). Andando, a cabeça balançava ±7,7° de guinada.
+   · Conversa aberta com quem ainda andava: ele parava seco (desaceleração de ~40 m/s²).
+   AGORA (por cima do MV992, trocando por nome funções dele e embrulhando a RT985; o mv992.js não muda):
+   · PÉ PRESO EM QUALQUER DISTÂNCIA (chave `?pinos993=0`): os pinos valem para todo morador cuja pose o jogo atualiza (a v878 já pula quem
+     está fora de vista); e o pé que pousa antes da janela do clipe (passo curto, freando) também fica preso.
+   · TRANSIÇÕES (chave `?transicao993=0`): de um passo de andar para o próximo (ir → encaixar) a velocidade passa sem ir a zero; o encaixe
+     faz curva e o corpo já vai virando para o rumo final nos últimos 0,6 m; ao parar, meio passo final (o pé de trás vem para o lado do da
+     frente, 0,45 s); de pé, os dois pés ficam presos pelo DEDO e, girando no lugar, dão passos curtos (um de cada vez, 0,30 s, sobe 3 cm)
+     para onde o corpo vai estar; ao entrar em sentar/ajoelhar/rezar/ler, tudo o que a v992/v993 punham na pose (amplitude do passo, pés
+     presos, vida de parado, postura, braços, cabeça) esmaece em 0,35 s e volta ao sair; o ajoelhar desce o corpo só o que os pés deixam.
+   · PARADOS COM VIDA (chave `?parados993=0`): de pé esperando: respiração (mais funda logo depois de andar), troca do peso entre as pernas
+     a cada 4–9 s com os dois pés presos (quadril ±3 cm, inclina e desce um pouco), punhos que mexem de leve. Tudo em molas suaves.
+   · CABEÇA ESTÁVEL (chave `?cabeca993=0`): a cabeça aponta para onde o olhar da v992 manda; o balanço do clipe é desfeito no pescoço.
+   · CONVERSA (chave `?conversa993=0`): com a conversa aberta, quem andava freia em ~0,6 s (~0,2 m); a cabeça vira primeiro, o corpo depois.
+   · Independente da taxa de quadros: molas exatas, limites por segundo, passos pelo tempo; conferido de 2 a 144 q/s.
+   Não mexe: rotinas da RT985 (passos, tempos, lugares), desvios NP982/HB976, poses sentadas LV988/BC990, falas DL991/DL994, missões, escoltas.
+   `?movimento993=0`: tudo como a v992. Gancho `window.__movimento993`: `estado`, `stats`, `erros`, `info()`, `desliga()`, `liga()`,
+   `parte(nome,on)`, `medidas(on)`, `fotos(nome)`. */
+const MV993_Q=(function(){try{return location.search+location.hash;}catch(e){return '';}})();
+const MV993={on:!/[?&#]movimento993=0/i.test(MV993_Q)&&(typeof MV992!=='undefined')&&MV992.on,ligado:true,erros:[],
+  pinos:!/[?&#]pinos993=0/i.test(MV993_Q),transicao:!/[?&#]transicao993=0/i.test(MV993_Q),parados:!/[?&#]parados993=0/i.test(MV993_Q),
+  cabeca:!/[?&#]cabeca993=0/i.test(MV993_Q),conversa:!/[?&#]conversa993=0/i.test(MV993_Q),
+  stats:{poses:0,msPose:0,msPoseMax:0,meioPasso:0,passosGiro:0,joelho:0,carrega:0,prerot:0,parados:0,trocasPeso:0,estab:0,fades:0,coasts:0,erroCabMax:0}};
+function mv993Erro(onde,e){try{if(MV993.erros.length<40)MV993.erros.push(onde+': '+String(e&&e.message||e));if(typeof console!=='undefined'&&console.warn)console.warn('v993',onde,e);}catch(x){}}
+function mv993Ok(){return MV993.on&&MV993.ligado&&MV992.ligado;}
+const MV993_T={q1:new THREE.Quaternion(),q2:new THREE.Quaternion(),q3:new THREE.Quaternion(),qc:new THREE.Quaternion(),v1:new THREE.Vector3(),v2:new THREE.Vector3(),v3:new THREE.Vector3(),
+  v4:new THREE.Vector3(),fw:new THREE.Vector3(),rt:new THREE.Vector3(),up:new THREE.Vector3(0,1,0),m1:new THREE.Matrix4(),alvo:new THREE.Vector3()};
+/* números (medidos na bancada) */
+const MV993_C={FADE:0.35,PES_JUNTOS:[0.085,0.585],K_ASS:0.17,TS_ASS:0.80,RESP:[3.8,4.7],PESO:[4.0,9.0],QUADRIL:0.032,ROLA:0.040,
+  CAB_MAX:[0.40,0.30,0.25]};
+
+/* ---------------- 1) A POSE (por cima da do MV992): meio passo final, esmaecimento nas transições, pinos em qualquer distância,
+   parados com vida, cabeça estável ---------------- */
+function mv993Est(a){const m=a.mv992;if(m.mv3)return m.mv3;const h=k=>mv992Hash(a.id+k);
+  m.mv3={novo:true,ov:1,ovAlvo:1,loco:true,ass:null,assFeito:false,andava:false,idle:0,idleP:null,ws:0,wsv:0,wsT:0,wsTempo:1.0+2*h('w'),resp:6.28*h('r'),
+    per:MV993_C.RESP[0]+(MV993_C.RESP[1]-MV993_C.RESP[0])*h('p'),tPar:0,maoA:0,maoAv:0,maoB:0,maoBv:0,maoT:h('m')*2,maoAT:0,maoBT:0,erroCab:0};return m.mv3;}
+/* quem pode usar a pose: o do MV992, mais a janela de esmaecimento (0,35 s) ao entrar em sentar/ajoelhar/rezar/ler */
+if(MV993.on){try{const lo0=mv992Loco;mv992Loco=function(a){const r=lo0(a);if(!mv993Ok()||!MV993.transicao||!a||!a.mv992)return r;const s=mv993Est(a);s.loco=r;if(s.novo){s.novo=false;s.ov=s.ovAlvo=r?1:0;}const usa=r||s.ov>0.001;if(!usa)s.ultOk=false;return usa;};}catch(e){mv993Erro('gancho loco',e);}}
+/* meio passo final: ao parar, o pé de trás vem para o lado do da frente num passinho de verdade (sobe até 3,5 cm, 0,45 s) enquanto o
+   corpo se acomoda na pose de parado; o da frente fica preso. Pés já juntos (< 6 cm): só ficam presos. Pelo tempo (qualquer q/s). */
+function mv993Assenta(a,m,s,rig,dt){if(m.vr>0.08){s.passo3=null;s.assFeito=false;}
+  if(!s.passo3&&!s.assFeito&&s.andava&&m.vr<0.045&&m.moveu<0.0015&&!m.giroPasso&&s.ultAnk&&s.ultOk){s.assFeito=true;
+    const fw=MV993_T.fw.set(Math.sin(a.ry),0,Math.cos(a.ry)),rt=MV993_T.rt.set(-Math.cos(a.ry),0,Math.sin(a.ry));const g=rig.g.position;
+    const A=s.ultAnk[0].clone(),B=s.ultAnk[1].clone();const y=Math.min(A.y,B.y);const fa=(A.x-g.x)*fw.x+(A.z-g.z)*fw.z,fb=(B.x-g.x)*fw.x+(B.z-g.z)*fw.z;
+    if(Math.abs(fa-fb)<0.06){s.idleP=null;}
+    else{const mover=fa<fb?0:1,P0=mover?B:A,F=mover?A:B;const la=(P0.x-F.x)*rt.x+(P0.z-F.z)*rt.z;const lat=Math.sign(la||1)*mv992Cl(Math.abs(la),0.16,0.30);
+      const alvo=new THREE.Vector3(F.x+rt.x*lat,Math.min(P0.y,y+0.004),F.z+rt.z*lat);F.y=Math.min(F.y,y+0.004);s.passo3={t:0,dur:0.45,mover,de:P0.clone(),para:alvo,fixo:F.clone()};s.idleP=null;MV993.stats.meioPasso++;}}
+  s.andava=m.w>0.4&&!m.giroPasso&&m.vr>0.02;}
+function mv993Passo3(a,rig,m,s,dt){const p=s.passo3;if(!p)return false;p.t+=dt;const u=mv992Cl(p.t/p.dur,0,1),e=u*u*(3-2*u);const T=MV993_T;
+  const am=mv992Osso(rig,MV992_PERNA[p.mover][2]),af=mv992Osso(rig,MV992_PERNA[1-p.mover][2]);const ym=am?T.v1.setFromMatrixPosition(am.matrixWorld).y:p.para.y,yf=af?T.v1.setFromMatrixPosition(af.matrixWorld).y:p.fixo.y;
+  T.alvo.copy(p.de).lerp(p.para,e);T.alvo.y=ym+0.035*Math.sin(Math.PI*u);mv992IkPerna(rig,MV992_PERNA[p.mover],T.alvo);T.alvo.set(p.fixo.x,yf,p.fixo.z);mv992IkPerna(rig,MV992_PERNA[1-p.mover],T.alvo);
+  if(u>=1){s.idleP=null;s.passo3=null;}return true;}
+if(MV993.on){try{const pa0=mv992PoseAntes;mv992PoseAntes=function(a,rig,dt,sit){if(!mv993Ok())return pa0.apply(this,arguments);const m=mv992Ag(a),s=mv993Est(a);
+    /* esmaecendo: o andar some pelo peso (o clipe para onde está), os pés e a vida de parado são soltos aos poucos na pose depois */
+    if(!s.loco){m.sit+=((+sit||0)-m.sit)*(1-Math.exp(-dt*8));m.px=a.x;m.pz=a.z;m.vr=0;m.w+=(0-m.w)*Math.min(1,dt*9);m.sp=0;rig.actions.Walk.__mv992ts=s.ov>0.001?0:null;s.assFeito=true;s.andava=false;m.pin[0].on=m.pin[1].on=false;return;}
+    const w0=m.w;pa0.apply(this,arguments);if(MV993.transicao){if(m.giroPasso){m.w=w0+(0-w0)*Math.min(1,(m.dtg||dt)*9);m.sp=0.34*m.w;rig.actions.Walk.__mv992ts=0;}mv993Assenta(a,m,s,rig,Math.max(0,+dt||0));}};}catch(e){mv993Erro('gancho antes',e);}}
+/* referência da cabeça na pose de ligação: que vetor do osso aponta para a frente e para cima na pose de ligação (a malha olha −z no espaço
+   dela: o modelRoot do detailedHuman gira 180°).
+   Usa a bindMatrix (fixa, da ligação): a bindMatrixInverse do three é refeita a cada quadro com a matriz ATUAL da malha (modo 'attached'),
+   e com ela a referência saía girada pelo rumo do morador no primeiro quadro (certa só para quem olhava +z). */
+function mv993CabRef(rig){if(rig.__mv993cab!==undefined)return rig.__mv993cab;let r=null;try{const mesh=rig.mesh,sk=mesh&&mesh.skeleton,b=rig.boneMap.mixamorigHead;const i=sk?sk.bones.indexOf(b):-1;
+    if(i>=0){const M=new THREE.Matrix4().copy(sk.boneInverses[i]).invert();M.premultiply(new THREE.Matrix4().copy(mesh.bindMatrix).invert());const q=new THREE.Quaternion();M.decompose(new THREE.Vector3(),q,new THREE.Vector3());const qi=q.invert();
+      r={f:new THREE.Vector3(0,0,-1).applyQuaternion(qi).normalize(),u:new THREE.Vector3(0,1,0).applyQuaternion(qi).normalize()};}}catch(e){mv993Erro('cabeça ref',e);}rig.__mv993cab=r;return r;}
+/* gira um osso por um quaternion de MUNDO (fração f da rotação) */
+function mv993GiraQ(b,q,f){if(!b)return;const T=MV993_T;T.q3.identity().slerp(q,f);b.getWorldQuaternion(T.q1);b.parent.getWorldQuaternion(T.q2);b.quaternion.copy(T.q2.invert().multiply(T.q3.multiply(T.q1)));b.updateMatrixWorld(true);}
+/* cabeça estável: aponta para (rumo do corpo + olhar), desfazendo o balanço do clipe; 40 % no pescoço, o resto na cabeça; rolar −70 % */
+function mv993Cabeca(a,rig,m,s,peso){const ref=mv993CabRef(rig);if(!ref||peso<0.01)return false;const T=MV993_T,hd=rig.boneMap.mixamorigHead,pe=rig.boneMap.mixamorigNeck;if(!hd||!pe)return false;
+  const yawD=a.ry+(m.hy||0),pitD=-(m.hp||0)*0.9,cp=Math.cos(pitD);const fd=T.v2.set(Math.sin(yawD)*cp,Math.sin(pitD),Math.cos(yawD)*cp);
+  hd.getWorldQuaternion(T.q1);const f=T.v1.copy(ref.f).applyQuaternion(T.q1).normalize();let an=f.angleTo(fd);s.erroCab=an;if(an>MV993.stats.erroCabMax&&an<3)MV993.stats.erroCabMax=+an.toFixed(3);
+  if(an<0.002)return false;const lim=0.55;const fr=Math.min(1,lim/an)*peso;const q=T.qc.setFromUnitVectors(f,fd);
+  mv993GiraQ(pe,q,0.4*fr);
+  hd.getWorldQuaternion(T.q1);const f2=T.v1.copy(ref.f).applyQuaternion(T.q1).normalize();an=f2.angleTo(fd);if(an>0.002){q.setFromUnitVectors(f2,fd);mv993GiraQ(hd,q,Math.min(1,lim/an)*peso);}
+  /* rolar: o «para cima» da cabeça volta para perto da vertical */
+  hd.getWorldQuaternion(T.q1);const fw=T.v1.copy(ref.f).applyQuaternion(T.q1).normalize(),u=T.v3.copy(ref.u).applyQuaternion(T.q1).normalize();const rr=T.v4.crossVectors(fw,T.up);
+  if(rr.lengthSq()>1e-6){rr.normalize();const roll=Math.asin(mv992Cl(u.dot(rr),-1,1));if(Math.abs(roll)>0.003){q.setFromAxisAngle(fw,-roll*0.7*peso);mv993GiraQ(hd,q,1);}}
+  MV993.stats.estab++;return true;}
+/* parados com vida: respiração, troca de peso com os dois pés presos, punhos */
+/* pés de quem está de pé, parado ou girando no lugar: os dois presos pelo DEDO (girando, o pé gira sobre a planta, como no giro de verdade).
+   Girando, o pé que mais saiu do lugar que o corpo pede dá um passo curto (sobe 3 cm, 0,30 s), um de cada vez, já para onde o corpo vai
+   estar quando ele pousar; parado, só se ficou muito fora (> 7,5 cm). idleP guarda os dedos (x,z); a altura vem da pose do jogo. */
+function mv993Dedo(rig,i,v){const b=mv992Osso(rig,MV992_PERNA[i][3]);return b?v.setFromMatrixPosition(b.matrixWorld):null;}
+function mv993PeIk(rig,i,alvo,sobe,g){const ank=mv992Osso(rig,MV992_PERNA[i][2]),toe=mv992Osso(rig,MV992_PERNA[i][3]);if(!ank||!toe)return false;const T=MV993_T;
+  const pa=T.v1.setFromMatrixPosition(ank.matrixWorld),pt=T.v2.setFromMatrixPosition(toe.matrixWorld);const dx=(alvo.x-pt.x)*g,dz=(alvo.z-pt.z)*g;
+  if(dx*dx+dz*dz>0.0625)return false;T.alvo.set(pa.x+dx,pa.y+(sobe||0),pa.z+dz);mv992IkPerna(rig,MV992_PERNA[i],T.alvo);return true;}
+/* o lugar dos dedos para o corpo em (a.x,a.z) com o rumo yaw: [lado, frente] guardados ao prender */
+function mv993Lugar(a,s,i,yaw,v){const o=s.oPe[i],c=Math.cos(yaw),sn=Math.sin(yaw);return v.set(a.x-c*o[0]+sn*o[1],0,a.z+sn*o[0]+c*o[1]);}
+function mv993Medidas(a,s,A,B,sh){const c=Math.cos(a.ry),sn=Math.sin(a.ry);const L=p=>[-(p.x-a.x)*c+(p.z-a.z)*sn,(p.x-a.x)*sn+(p.z-a.z)*c];const o0=L(A),o1=L(B);
+  const meio=mv992Cl(Math.abs(o0[0]-o1[0])/2,0.06*sh,0.13*sh),f=mv992Cl((o0[1]+o1[1])/2,0,0.2*sh);s.oPe=[[-meio,f],[meio,f]];}
+function mv993PesParado(a,rig,m,s,dt,adia){const anda=m.vr>0.03||!s.loco||m.sit>0.003;if(anda){s.idleP=null;s.pe3=null;return false;}if(s.passo3)return false;
+  const sh=m.sh||1,T=MV993_T;
+  if(!s.idleP&&(s.assFeito||m.w<0.3||m.giroPasso)){/* onde os dedos estavam no quadro passado (já com os pinos), para não haver salto */
+    const ua=s.ultToe&&s.ultOk;const A=ua?s.ultToe[0].clone():mv993Dedo(rig,0,new THREE.Vector3()),B=ua?s.ultToe[1].clone():mv993Dedo(rig,1,new THREE.Vector3());if(!A||!B)return false;
+    s.idleP=[A,B];s.lift=[0,0];s.pe3=null;s.pe3t=0;mv993Medidas(a,s,A,B,sh);}
+  if(!s.idleP)return false;
+  const wv=m.wv||0,gira=Math.abs(wv)>0.12;s.pe3t=(s.pe3t||0)+dt;
+  if(s.pe3){const p=s.pe3;p.t+=dt;const u=mv992Cl(p.t/p.dur,0,1),e=u*u*(3-2*u);const L=mv993Lugar(a,s,p.i,a.ry+wv*Math.max(0,p.dur-p.t)*0.8,T.v3);
+    s.idleP[p.i].set(p.de.x+(L.x-p.de.x)*e,p.de.y,p.de.z+(L.z-p.de.z)*e);s.lift[p.i]=0.03*sh*Math.sin(Math.PI*u);if(u>=1){s.lift[p.i]=0;s.pe3=null;s.pe3t=0;}}
+  else if(s.pe3t>0.05){let best=-1,be=(gira?0.045:0.075)*sh;for(let i=0;i<2;i++){const L=mv993Lugar(a,s,i,a.ry+wv*0.18,T.v3);const e=Math.hypot(L.x-s.idleP[i].x,L.z-s.idleP[i].z);if(e>be){be=e;best=i;}}
+    if(best>=0){s.pe3={i:best,t:0,dur:gira?0.30:0.38,de:s.idleP[best].clone()};MV993.stats.passosGiro++;}}
+  if(adia)return 'adiado';/* a vida de parado prende os pés depois de mexer o quadril (uma IK só) */
+  let ok=0;for(let i=0;i<2;i++)if(mv993PeIk(rig,i,s.idleP[i],s.lift[i],1))ok++;if(!ok){s.idleP=null;s.pe3=null;}return ok>0;}
+/* esmaecendo para sentar/ajoelhar/rezar: os pés ficam onde estavam no último quadro mostrado e vão sendo soltos com o peso g (x,z; a
+   altura é a da pose do jogo) — a pose de sentar/ajoelhar entra por cima sem salto */
+function mv993PesEsmaece(a,rig,m,s,g){if(!s.idleP||g<=0.001)return false;let ok=false;for(let i=0;i<2;i++)if(mv993PeIk(rig,i,s.idleP[i],0,g))ok=true;return ok;}
+/* a altura mais baixa dos pés no espaço do esqueleto (como a mv992Chao mede) */
+function mv993Baixo(rig){const arm=rig.armature,v=MV993_T.v4;arm.updateMatrixWorld(true);let low=Infinity;for(const n of MV992_PES){const b=mv992Osso(rig,n);if(!b)continue;arm.worldToLocal(v.setFromMatrixPosition(b.matrixWorld));const y=v.y-(n.indexOf('Toe')>=0?.037:.10);if(y<low)low=y;}return low;}
+function mv993Parado(a,rig,m,s,dt,semPes){const T=MV992_T,C=MV993_C;const W=rig.actions.Walk;const parado=s.loco&&m.w<0.05&&!s.passo3&&m.sit<0.003&&Math.abs(m.wv)<0.25&&m.vr<0.03&&!!s.idleP&&W.getEffectiveWeight()<0.05;
+  s.idle+=mv992Cl((parado?1:0)-s.idle,-dt/0.25,dt/0.8);if(!parado)s.tPar=0;else s.tPar+=dt;
+  if(s.idle<=0.002||!s.idleP)return false;
+  const pL=mv992Osso(rig,'LeftFoot'),pR=mv992Osso(rig,'RightFoot');if(!pL||!pR)return false;
+  /* troca do peso: alvo ±(0,6–1), às vezes no meio, a cada 4–9 s; mola de ~2 s */
+  s.wsTempo-=dt;if(s.wsTempo<=0){const r=mv992Rnd();s.wsT=r<0.15?0:(s.wsT>0?-1:1)*(0.6+0.4*mv992Rnd());s.wsTempo=C.PESO[0]+(C.PESO[1]-C.PESO[0])*mv992Rnd();MV993.stats.trocasPeso++;}
+  mv992Mola(s,'ws',s.wsT,1.7,dt);const ws=s.ws*s.idle;const fw=MV993_T.fw.set(Math.sin(a.ry),0,Math.cos(a.ry)),rt=MV993_T.rt.set(-Math.cos(a.ry),0,Math.sin(a.ry));
+  const h=rig.bones[0];if(h){h.position.x+=-C.QUADRIL*ws;h.position.y-=0.010*Math.abs(ws);rig.armature.updateMatrixWorld(true);}
+  mv992GiraMundo(mv992Osso(rig,'Hips'),fw,C.ROLA*ws);mv992GiraMundo(mv992Osso(rig,'Spine'),fw,-0.75*C.ROLA*ws);
+  /* pés presos (os dois), na altura assentada */
+  if(!semPes)for(let i=0;i<2;i++)mv993PeIk(rig,i,s.idleP[i],s.lift?s.lift[i]:0,1);
+  /* respiração: peito e ombros; mais funda logo depois de andar */
+  s.resp+=dt*2*Math.PI/s.per;const b=Math.sin(s.resp),amp=(1+0.8*Math.exp(-s.tPar/5))*s.idle;
+  mv992GiraMundo(mv992Osso(rig,'Spine2'),rt,-0.011*b*amp);mv992GiraMundo(mv992Osso(rig,'Spine1'),rt,-0.006*b*amp);
+  mv992GiraMundo(mv992Osso(rig,'LeftShoulder'),fw,0.014*b*amp);mv992GiraMundo(mv992Osso(rig,'RightShoulder'),fw,-0.014*b*amp);
+  /* punhos */
+  s.maoT-=dt;if(s.maoT<=0){s.maoAT=(mv992Rnd()*2-1)*0.10;s.maoBT=(mv992Rnd()*2-1)*0.10;s.maoT=1.8+mv992Rnd()*3.5;}
+  mv992Mola(s,'maoA',s.maoAT,2.6,dt);mv992Mola(s,'maoB',s.maoBT,2.6,dt);mv992GiraMundo(mv992Osso(rig,'LeftHand'),fw,s.maoA*s.idle);mv992GiraMundo(mv992Osso(rig,'RightHand'),fw,-s.maoB*s.idle);
+  MV993.stats.parados++;return true;}
+/* a pose depois do update do jogo (substitui a do MV992 com o bloco ligado; desligado, chama a dele) */
+if(MV993.on){try{const pd0=mv992PoseDepois;mv992PoseDepois=function(a,rig,dt){if(!mv993Ok())return pd0.apply(this,arguments);const t0=performance.now();
+    try{mv993PoseDepois(a,rig,dt);}catch(e){mv993Erro('pose '+a.id,e);a.mv992.falhou=true;}
+    const ms=performance.now()-t0,S=MV993.stats;S.poses++;S.msPose+=ms;if(ms>S.msPoseMax)S.msPoseMax=+ms.toFixed(3);};}catch(e){mv993Erro('gancho depois',e);}}
+function mv993PoseDepois(a,rig,dt){const m=mv992Ag(a),s=mv993Est(a),C=MV992_C,T=MV992_T;const dtg=m.dtg||dt;
+  s.ovAlvo=s.loco?1:0;const ov0=s.ov;s.ov+=mv992Cl(s.ovAlvo-s.ov,-dtg/MV993_C.FADE,dtg/MV993_C.FADE);if((ov0>=0.999)!==(s.ov>=0.999))MV993.stats.fades++;
+  rig.g.updateMatrixWorld(true);const W=rig.actions.Walk,rel=rig.relaxed||{};const w=m.w;let mexeu=false;const longe=!MV993.pinos&&mv992Longe(a);
+  const r0=T.r.set(-Math.cos(a.ry),0,Math.sin(a.ry));
+  /* g: o peso das camadas (1 andando ou de pé; ao entrar em sentar/ajoelhar/rezar/ler vai a 0 em 0,35 s e volta a 1 ao sair). Esmaecendo,
+     tudo o que a v992/v993 punham na pose continua, cada vez menor: amplitude do passo, pés presos, vida de parado, postura, braços, cabeça */
+  const fade=!s.loco,g=s.ov*s.ov*(3-2*s.ov);
+  if(fade){if(!s.fadeIni){s.fadeIni=true;s.passo3=null;s.idleP=s.ultToe&&s.ultOk?[s.ultToe[0].clone(),s.ultToe[1].clone()]:null;s.lift=[0,0];s.pe3=null;}if(g<=0.001)s.idleP=null;}
+  else if(s.fadeIni){s.fadeIni=false;s.idleP=null;s.idle=0;}
+  /* 1) amplitude pela velocidade (v992); esmaecendo, a altura que o jogo deu (de pé ou sentando) fica e só a diferença é corrigida */
+  if(MV992.passada&&w>0.01&&(fade||m.sit<0.003)){const k=1-(1-m.k)*g;
+    if(k<0.999){const y0=fade?mv993Baixo(rig):0;for(const n of MV992_AMPL){const b=mv992Osso(rig,n),q=rel['mixamorig'+n];if(b&&q)b.quaternion.slerp(q,1-k);}
+      const h=rig.bones[0];if(h&&rig.bindHip){h.position.x=rig.bindHip.x+(h.position.x-rig.bindHip.x)*k;h.position.y=rig.bindHip.y+(h.position.y-rig.bindHip.y)*k;h.position.z=rig.bindHip.z+(h.position.z-rig.bindHip.z)*k;}
+      if(fade){const y1=mv993Baixo(rig);rig.armature.position.y-=(y1-y0)*(1-Math.min(1,m.sit));rig.armature.updateMatrixWorld(true);}else mv992Chao(rig);mexeu=true;}}
+  if(fade){if(MV993.parados&&mv993Parado(a,rig,m,s,dtg,true))mexeu=true;if(MV993.transicao&&mv993PesEsmaece(a,rig,m,s,g))mexeu=true;}
+  /* 2) pinos do pé de apoio (v992), agora em qualquer distância; e também o pé que já tocou o chão fora da janela do clipe (com passo curto
+     o pé pousa antes; sem isto ele escorregava quando a passada encolhia na freada) */
+  if(MV992.passada&&!longe&&!fade){const D=W.getClip().duration||C.DUR;const ph=((W.time%D)/D+1)%1;const pode=w>0.3&&!m.giroPasso&&m.vr>0.015&&!s.passo3&&m.sit<0.003;const maxP=m.lado>0.6?0.15:C.PINO_MAX;
+    const chaoToe=rig.g.matrixWorld.elements[13]+0.037*(m.sh||1);
+    for(let si=0;si<2;si++){const pin=m.pin[si],u=mv992NaJanela(ph,C.JANELA[si]);const toe=mv992Osso(rig,MV992_PERNA[si][3]),ank=mv992Osso(rig,MV992_PERNA[si][2]);if(!toe||!ank){pin.on=false;continue;}
+      const tp=T.v1.setFromMatrixPosition(toe.matrixWorld);const contato=tp.y<chaoToe+0.006&&m.k<0.5;const quer=pode&&(u>=0||contato);
+      if(!quer){if(pin.on){pin.on=false;pin.f=1;}if(pin.f>0&&pode&&(Math.abs(pin.ox)+Math.abs(pin.oz))>0.002){pin.f=Math.max(0,pin.f-dtg/0.12);
+          const al=T.v1.setFromMatrixPosition(ank.matrixWorld);T.alvo.set(al.x+pin.ox*pin.f,al.y,al.z+pin.oz*pin.f);mv992IkPerna(rig,MV992_PERNA[si],T.alvo);mexeu=true;}else pin.f=0;continue;}
+      if(!pin.on){pin.on=true;pin.x=tp.x;pin.z=tp.z;pin.ox=pin.oz=0;pin.f=0;MV992.stats.pinos++;continue;}
+      const dx=pin.x-tp.x,dz=pin.z-tp.z,dd=Math.hypot(dx,dz);if(dd>maxP){pin.on=false;pin.f=0;MV992.stats.pinosSoltos++;continue;}
+      const e=C.ESM/(((C.JANELA[si][1]-C.JANELA[si][0])+1)%1);const kk=contato||u<0?1:Math.min(1,(1-u)/e);if(kk*dd<0.0015){pin.ox=dx*kk;pin.oz=dz*kk;continue;}
+      pin.ox=dx*kk;pin.oz=dz*kk;const al=T.v1.setFromMatrixPosition(ank.matrixWorld);T.alvo.set(al.x+dx*kk,al.y,al.z+dz*kk);mv992IkPerna(rig,MV992_PERNA[si],T.alvo);mexeu=true;}}
+  else if(longe){m.pin[0].on=m.pin[1].on=false;}
+  /* meio passo final (passinho com o pé de trás) */
+  if(MV993.transicao&&!fade&&s.passo3&&mv993Passo3(a,rig,m,s,dtg))mexeu=true;
+  /* 3) pés de quem parou presos (sem escorregar até a pose de parado) e a vida de parado */
+  if(!fade){let pend=false;if(MV993.transicao){const r=mv993PesParado(a,rig,m,s,dtg,MV993.parados&&s.idle>0.002);if(r==='adiado')pend=true;else if(r)mexeu=true;}
+    if(MV993.parados&&mv993Parado(a,rig,m,s,dtg))mexeu=true;else if(pend&&s.idleP){for(let i=0;i<2;i++)mv993PeIk(rig,i,s.idleP[i],s.lift[i],1);mexeu=true;}}
+  /* 4) postura e braços (v992) */
+  if(MV992.jeito){const inc=m.J.inclina||0;
+    if(Math.abs(inc)>1e-3&&g>0.001){mv992GiraMundo(mv992Osso(rig,'Spine'),r0,-inc*0.6*g);mv992GiraMundo(mv992Osso(rig,'Spine1'),r0,-inc*0.4*g);if(!MV993.cabeca)mv992GiraMundo(mv992Osso(rig,'Head'),r0,inc*0.55*g);mexeu=true;}
+    if(w>0.01){const kb=1-(1-mv992Cl(m.k*1.25*(m.J.braco||1),0,1.2))*Math.min(1,w)*g;if(Math.abs(kb-1)>0.01){for(const n of MV992_BRACO){const b=mv992Osso(rig,n),q=rel['mixamorig'+n];if(b&&q){T.q5.copy(q).slerp(b.quaternion,kb);b.quaternion.copy(T.q5);}}mexeu=true;}}}
+  /* 5) cabeça: estável e apontando para o olhar (v993) ou o olhar somado da v992 */
+  if(MV993.cabeca){if(mexeu)rig.armature.updateMatrixWorld(true);if(mv993Cabeca(a,rig,m,s,g))mexeu=true;}
+  else if(MV992.olhar&&(Math.abs(m.hy)>0.002||Math.abs(m.hp)>0.002)){const pe=mv992Osso(rig,'Neck'),ca=mv992Osso(rig,'Head');if(pe){mv992GiraMundo(pe,T.up,m.hy*.4*g);mv992GiraMundo(pe,r0,-m.hp*.4*g);}if(ca){mv992GiraMundo(ca,T.up,m.hy*.6*g);mv992GiraMundo(ca,r0,-m.hp*.6*g);}mexeu=true;}
+  if(mexeu)mv992Cabeca0(rig);
+  /* guarda onde os tornozelos ficaram neste quadro (para prender os pés de quem para sem salto) */
+  try{const pL=mv992Osso(rig,'LeftFoot'),pR=mv992Osso(rig,'RightFoot');if(pL&&pR){if(!mexeu)rig.armature.updateMatrixWorld(true);if(!s.ultAnk)s.ultAnk=[new THREE.Vector3(),new THREE.Vector3()];s.ultAnk[0].setFromMatrixPosition(pL.matrixWorld);s.ultAnk[1].setFromMatrixPosition(pR.matrixWorld);if(!s.ultToe)s.ultToe=[new THREE.Vector3(),new THREE.Vector3()];mv993Dedo(rig,0,s.ultToe[0]);mv993Dedo(rig,1,s.ultToe[1]);s.ultOk=true;}}catch(e){}}
+
+/* ---------------- 2) TRANSIÇÕES DE TRAJETO: a velocidade passa de um passo ao outro, o encaixe faz curva, o corpo vira antes de chegar ---------------- */
+/* a velocidade com que se pode chegar ao fim deste passo, se o próximo também anda */
+function mv993VFim(a){const nx=a.passos&&a.passos[0];if(!nx)return 0;if(nx.k==='doca')return Math.min(0.26,a.vmax||0.5);if(nx.k==='vai')return Math.min(0.42,(a.vmax||0.6)*0.7);return 0;}
+/* o rumo que o corpo deve ter ao chegar (o 'vira' seguinte), para já ir virando nos últimos 0,6 m */
+function mv993RyFim(a){const nx=a.passos&&a.passos[0];return nx&&nx.k==='vira'&&typeof nx.ry==='number'?nx.ry:null;}
+/* o passo 'vai' do MV992 com duas mudanças: chega com a velocidade do passo seguinte (sem ir a zero) e vira o corpo para o 'vira' seguinte */
+function mv993Vai(a,dt,L){const p=a.passo,P=a.pose,c=RT985.cfg,M=RT985.mapa,m=mv992Ag(a),C=MV992_C;p.t+=dt;a.tag=p.tag||null;
+  if(p.comVassoura){P.varre=1;P.fase+=dt*Math.PI*2*.55;}
+  const R=p.rota,last=R.length-1;if(p.ri>=R.length||last<1){p.feito=true;return mv992Fim(a,p);}
+  const cum=mv992Cum(p);let i=Math.max(1,p.ri),u=0,sx=0,sz=0,sl=0;
+  for(;;){const A=R[i-1],B=R[i];sx=B[0]-A[0];sz=B[1]-A[1];sl=Math.hypot(sx,sz);u=sl>1e-6?((a.x-A[0])*sx+(a.z-A[1])*sz)/(sl*sl):1;
+    if(i<last&&(u>=1||Math.hypot(B[0]-a.x,B[1]-a.z)<0.10)){i++;continue;}break;}
+  p.ri=i;u=mv992Cl(u,0,1);const sP=cum[i-1]+u*sl;
+  const fx=R[last][0],fz=R[last][1],dFim=Math.hypot(fx-a.x,fz-a.z);
+  if(i===last&&dFim<0.006){p.ri=R.length;p.feito=true;m.acc=0;return mv992Fim(a,p);}
+  const Lk=mv992Cl(0.28+0.45*a.v,0.28,0.60);const sC=Math.min(sP+Lk,cum[last]);let j=i;while(j<last&&cum[j]<sC)j++;
+  const sj=cum[j]-cum[j-1],uj=sj>1e-6?(sC-cum[j-1])/sj:1;let tx=R[j-1][0]+(R[j][0]-R[j-1][0])*uj,tz=R[j-1][1]+(R[j][1]-R[j-1][1])*uj;
+  const resta=i===last?Math.max(dFim,cum[last]-sP):cum[last]-sP;const perto=resta<Lk+0.05;if(perto){tx=fx;tz=fz;}
+  const qx=tx-a.x,qz=tz-a.z,ql=Math.hypot(qx,qz);let yawDes=ql>1e-4?Math.atan2(qx,qz):a.ry;
+  /* (novo) nos últimos 0,6 m o corpo já vai virando para o rumo do 'vira' seguinte (até 55 %) */
+  const ryF=mv993RyFim(a);if(ryF!==null&&resta<0.6){const f=0.55*mv992Sm(0.6,0.08,resta);yawDes=yawDes+mv992Ang(ryF-yawDes)*f;if(f>0.05&&!p.mvPre){p.mvPre=true;MV993.stats.prerot++;}}
+  const err=Math.abs(mv992Ang(yawDes-a.ry));m.yawAhead=mv992Ang(yawDes-a.ry);
+  const vmax=p.comVassoura?c.vVarre*2:a.vmax;const fE=err<0.22?1:(err>1.25?0:Math.cos((err-0.22)/1.03*Math.PI/2));
+  const vt=vmax*fE,v0=a.v;const aD=mv992Cl((vt-a.v)/0.22,-C.FREIO*1.6,C.ACEL),jl=C.SOLAV*dt;m.acc+=mv992Cl(aD-m.acc,-jl,jl);
+  let vn=a.v+m.acc*dt;if(vn<0){vn=0;if(m.acc<0)m.acc=0;}if(vn>vmax){vn=vmax;if(m.acc>0)m.acc=0;}if(vt>vn+0.02&&vn<0.02&&m.acc<0.05)m.acc=Math.max(m.acc,0.05);
+  /* (novo) freada até a velocidade de chegada (a do passo seguinte, ou zero) */
+  const vE=mv993VFim(a);if(vE>0&&!p.mvCarga){p.mvCarga=true;MV993.stats.carrega++;}
+  const vF=Math.sqrt(vE*vE+2*C.FREIO*0.68*Math.max(0,resta-0.003));if(vF<vn){vn=vF;m.acc=(vn-v0)/Math.max(dt,1e-4);}a.v=vn;
+  mv992Gira(a,yawDes,dt,(m.J.giro||2.4)*(err>1.25?0.85:1));
+  const hx=Math.sin(a.ry),hz=Math.cos(a.ry);const bl=perto?mv992Cl(1-dFim/0.45,0.35,1):0.18;
+  let mx=hx*(1-bl)+(ql>1e-4?qx/ql:hx)*bl,mz=hz*(1-bl)+(ql>1e-4?qz/ql:hz)*bl;const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
+  let st=a.v*dt;if(perto)st=Math.min(st,dFim);if(st<=1e-6){m.lado=0;return;}
+  const nx=a.x+mx*st,nz=a.z+mz*st;
+  const bloq=rt985PassoOk(a,nx,nz,L,p.escapa&&p.r0&&Math.hypot(a.x-p.r0[0],a.z-p.r0[1])<1.3?.035:.002);
+  if(!bloq){a.x=nx;a.z=nz;p.espera=0;m.lado=Math.abs(mv992Ang(Math.atan2(mx,mz)-a.ry));if(perto&&dFim-st<0.006&&i===last){p.ri=R.length;p.feito=true;return mv992Fim(a,p);}return;}
+  MV992.stats.bloqueios++;m.acc=0;a.v*=Math.max(0,1-dt*8);if(!p.espera)RT985.stats.esperas++;p.espera=(p.espera||0)+dt;
+  if(p.espera>1.4&&!p.desviou&&bloq==='gente'&&a.bloq&&a.bloq.passo&&a.bloq.passo.k==='vai'&&RT985.ag.indexOf(a)>RT985.ag.indexOf(a.bloq)){
+    const f=rt985Frente(a,new THREE.Vector3()),r=rt985Direita(a,new THREE.Vector3());let lado=null;for(const sg of [1,-1]){const q=[a.x+r.x*sg*.95-f.x*.3,a.z+r.z*sg*.95-f.z*.3];if(rt985Livre(M,q[0],q[1],c.need)&&rt985Visada(M,a.x,a.z,q[0],q[1],c.needPasso)){lado=q;break;}}
+    if(lado){p.desviou=true;p.rota=null;p.pedido=null;a.passos.unshift(Object.assign({},p,{t:0,rota:null,pedido:null,espera:0,desviou:false,mvRota:null,mvCum:null}));a.passo={k:'doca',p:lado,ry:null,t:0,desvio:true};a.passos.unshift({k:'espera',dur:1.6,t:0});RT985.stats.desvios++;return;}}
+  if(p.espera>2.2&&(bloq==='gente'||bloq==='bento'||bloq==='mapa'||bloq==='moeda')&&(p.replanos||0)<3){p.replanos=(p.replanos||0)+1;p.rota=null;p.pedido=null;p.obs=true;p.espera=0;RT985.stats.replanos++;return;}
+  if(p.espera>5.5){rt985Encerra(a,'bloqueado ('+bloq+')');a.esperaProx=1.5;}}
+/* o encaixe: herda a velocidade, faz curva (a velocidade cai com o erro de rumo, sem parar para girar), nos últimos 0,6 m o corpo vai
+   virando para o rumo final (ry) e nos últimos 0,25 m vai de lado, devagar; chega a ~0 em cima do ponto */
+function mv993Doca(a,dt,L){const p=a.passo,P=a.pose,m=mv992Ag(a);p.t+=dt;a.tag=p.tag||null;const vel=p.desvio?.45:.38;
+  if(!p.mvIni){p.mvIni=true;m.vd=Math.min(vel,Math.max(0,a.v||0));if(m.vd>0.05)MV993.stats.carrega++;}
+  const dx=p.p[0]-a.x,dz=p.p[1]-a.z,d=Math.hypot(dx,dz);if(p.comVassoura){P.varre=1;}
+  if(d>.02){const dirT=Math.atan2(dx,dz);let yawDes=dirT,fE=1;
+    if(d<=.25||p.deLado){p.deLado=true;yawDes=p.ry!=null?a.ry+mv992Ang(p.ry-a.ry)*mv992Sm(0.25,0.03,d):a.ry;mv992Gira(a,yawDes,dt,1.8);}
+    else{if(p.ry!=null&&d<0.6)yawDes=dirT+mv992Ang(p.ry-dirT)*0.5*mv992Sm(0.6,0.25,d);const err=Math.abs(mv992Ang(yawDes-a.ry));fE=err<0.3?1:(err>1.2?0:Math.cos((err-0.3)/0.9*Math.PI/2));
+      mv992Gira(a,yawDes,dt,Math.min(3.0,(m.J.giro||2.4)*1.15));}
+    const vmd=p.deLado?Math.min(vel,0.22):vel;m.vd+=mv992Cl(vmd*fE-m.vd,-1.6*dt,0.9*dt);if(m.vd<0)m.vd=0;const vF=Math.sqrt(2*0.55*Math.max(0,d-0.0195));if(vF<m.vd)m.vd=vF;
+    if(m.vd<0.012&&fE>0.2)m.vd=Math.min(0.012,d/Math.max(dt,1e-3));const st=Math.min(d,m.vd*dt);if(st<=0){a.v=0;return;}const nx=a.x+dx/d*st,nz=a.z+dz/d*st;
+    for(const b of RT985.ag){if(b===a||!b.ativo)continue;const e1=Math.hypot(b.x-nx,b.z-nz);if(e1<.62&&e1<Math.hypot(b.x-a.x,b.z-a.z)){a.v=0;m.vd=0;p.espera=(p.espera||0)+dt;if(p.espera>6){rt985Encerra(a,'encaixe bloqueado');a.esperaProx=1;}return;}}
+    a.x=nx;a.z=nz;a.v=m.vd;m.lado=Math.abs(mv992Ang(dirT-a.ry));return;}
+  a.v=0;m.vd=0;m.lado=0;if(p.ry==null){p.feito=true;return mv992Fim(a,p);}if(rt985Vira(a,p.ry,dt,2.4)<.04){a.ry=p.ry;p.feito=true;return mv992Fim(a,p);}}
+if(MV993.on){
+  try{const v0=mv992Vai;mv992Vai=function(a,dt,L){return mv993Ok()&&MV993.transicao?mv993Vai(a,dt,L):v0.apply(this,arguments);};}catch(e){mv993Erro('gancho vai',e);}
+  try{const d0=mv992Doca;mv992Doca=function(a,dt,L){return mv993Ok()&&MV993.transicao?mv993Doca(a,dt,L):d0.apply(this,arguments);};}catch(e){mv993Erro('gancho doca',e);}
+  /* conversa aberta com quem ainda andava: freia em ~0,6 s (a v992 só freava sem a conversa aberta) */
+  try{if(typeof rt985Olha==='function'){const ol0=rt985Olha;rt985Olha=function(a,dt,L){if(!mv993Ok()||!MV993.conversa||!RT985.gelo||!a||!a.falando||!a.mv992||a.mv992.falhou||!(a.v>0.03)||!a.passo||!/^(vai|doca)$/.test(a.passo.k))return ol0.apply(this,arguments);
+      const v=a.v;const r=ol0.apply(this,arguments);try{const m=a.mv992;a.v=Math.max(0,v-MV992_C.FREIO*1.25*dt);m.acc=0;const st=a.v*dt;if(st>1e-5){const nx=a.x+Math.sin(a.ry)*st,nz=a.z+Math.cos(a.ry)*st;if(!rt985PassoOk(a,nx,nz,L,.002)){a.x=nx;a.z=nz;}else a.v=0;}MV993.stats.coasts++;}catch(e){mv993Erro('conversa freia',e);}return r;};}}catch(e){mv993Erro('gancho conversa',e);}
+}
+/* ajoelhar (RT985): a v985 baixa o corpo até o joelho ficar a 7,5 cm do chão já no primeiro quadro da reza, com as pernas ainda quase
+   retas — os pés entram ~40 cm no chão e o corpo «afunda» de uma vez (e no fim salta de volta). Agora o corpo só desce o que os pés deixam:
+   o ponto mais baixo (joelho, tornozelo ou dedo) fica no chão, e a descida acompanha a dobra dos joelhos (com k = 1, igual à v985) */
+function mv993Joelho(a){const rig=a.rig,g=a.g;if(!rig||!rig.armature||!g)return;const sy=g.scale&&g.scale.y||1;const chao=g.parent?g.parent.localToWorld(MV993_T.v3.copy(g.position)).y:g.position.y;
+  rig.armature.updateMatrixWorld(true);let low=Infinity;for(const n of MV992_PES){const b=mv992Osso(rig,n);if(!b)continue;const y=MV993_T.v4.setFromMatrixPosition(b.matrixWorld).y-(n.indexOf('Toe')>=0?.037:.10)*sy;if(y<low)low=y;}
+  const sobe=chao-low;if(sobe>0.002&&sobe<0.6){rig.armature.position.y+=sobe/sy;rt985Refaz(a);MV993.stats.joelho++;}}
+if(MV993.on&&typeof rt985Ajoelha==='function'){try{const aj0=rt985Ajoelha;rt985Ajoelha=function(a,k){const r=aj0.apply(this,arguments);try{if(mv993Ok()&&MV993.transicao&&a&&!a.banco&&a.rig)mv993Joelho(a);}catch(e){mv993Erro('ajoelha',e);}return r;};}catch(e){mv993Erro('gancho ajoelha',e);}}
+
+/* ---------------- 9) instalação, medidas no jogo e o gancho ---------------- */
+/* medida das paradas: depois que a velocidade cai abaixo de 0,05 m/s, quanto os dedos andam no chão em 1,2 s (o «escorregar até a pose de
+   parado»); e a maior aceleração do corpo (tranco). Amostra no fim da pose (com o bloco ligado ou desligado). */
+const MV993_MED={on:false,ag:{}};
+function mv993Mede(a,rig){const M=MV993_MED;if(!M.on||!a||!rig||!rig.boneMap)return;const m=a.mv992;if(!m)return;const dt=Math.max(1e-3,m.dtg||0.016);
+  const r=M.ag[a.id]||(M.ag[a.id]={px:a.x,pz:a.z,v:0,andando:false,parT:-1,desl:0,paradas:0,acMax:0,yMin:9,pe:null});
+  const v=Math.hypot(a.x-r.px,a.z-r.pz)/dt;r.px=a.x;r.pz=a.z;if(v>3){r.v=0;return;}const ac=Math.abs(v-r.v)/dt;if(ac>r.acMax&&ac<50)r.acMax=ac;r.v=v;
+  rig.g.updateMatrixWorld(true);const L=rig.boneMap.mixamorigLeftToeBase,R=rig.boneMap.mixamorigRightToeBase;if(!L||!R)return;
+  const pl=MV993_T.v1.setFromMatrixPosition(L.matrixWorld),pr=MV993_T.v2.setFromMatrixPosition(R.matrixWorld);r.yMin=Math.min(r.yMin+0.0005,pl.y,pr.y);
+  if(v>0.08)r.andando=true;if(r.andando&&v<0.05){r.andando=false;r.parT=0;r.paradas++;r.pe=[pl.x,pl.z,pr.x,pr.z];}
+  if(r.parT>=0&&r.pe){r.parT+=dt;if(pl.y<r.yMin+0.015)r.desl+=Math.hypot(pl.x-r.pe[0],pl.z-r.pe[1]);if(pr.y<r.yMin+0.015)r.desl+=Math.hypot(pr.x-r.pe[2],pr.z-r.pe[3]);r.pe=[pl.x,pl.z,pr.x,pr.z];if(r.parT>1.2||v>0.08)r.parT=-1;}}
+if(MV993.on){try{const pd1=mv992PoseDepois;mv992PoseDepois=function(a,rig,dt){const r=pd1.apply(this,arguments);if(MV993_MED.on)try{mv993Mede(a,rig);}catch(e){}return r;};}catch(e){mv993Erro('gancho medida',e);}
+}
+function mv993Info(){const S=MV993.stats;const ag=[];try{if(typeof RT985!=='undefined')for(const a of RT985.ag){const m=a.mv992;if(!m||a.banco||!m.mv3)continue;const s=m.mv3;
+      ag.push({id:a.id,passo:a.passo?a.passo.k:null,v:+(a.v||0).toFixed(2),w:+m.w.toFixed(2),k:+m.k.toFixed(2),ov:+s.ov.toFixed(2),loco:s.loco,meioPasso:!!s.passo3,parado:+s.idle.toFixed(2),peso:+s.ws.toFixed(2),erroCabeca:+(s.erroCab||0).toFixed(3)});}}catch(e){}
+  return {on:MV993.on,ligado:MV993.ligado,partes:{pinos:MV993.pinos,transicao:MV993.transicao,parados:MV993.parados,cabeca:MV993.cabeca,conversa:MV993.conversa},
+    stats:Object.assign({},S,{msMedioPose:S.poses?+(S.msPose/S.poses).toFixed(4):0}),historica:ag,erros:MV993.erros.slice()};}
+function mv993MedeRes(){const out={};for(const k in MV993_MED.ag){const r=MV993_MED.ag[k];out[k]={paradas:r.paradas,deslizeParadaCm:r.paradas?+(100*r.desl/r.paradas).toFixed(1):null,acelMax:+r.acMax.toFixed(2)};}return out;}
+window.__movimento993={estado:MV993,stats:MV993.stats,erros:MV993.erros,info:mv993Info,
+  desliga:()=>{MV993.ligado=false;return 'desligado';},liga:()=>{MV993.ligado=MV993.on;return MV993.ligado?'ligado':'bloco fora (chave)';},
+  parte:(nome,on)=>{if(!(nome in MV993))return 'parte?';MV993[nome]=on!==false;return nome+'='+MV993[nome];},
+  medidas:(on)=>{if(on===true){MV993_MED.on=true;MV993_MED.ag={};return 'medindo';}if(on===false)MV993_MED.on=false;return mv993MedeRes();},
+  fotos:(nome)=>{try{return window.__movimento992.fotos(nome);}catch(e){return null;}}};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
