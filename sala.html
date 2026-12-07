@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1013</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1014</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -174228,6 +174228,56 @@ window.__rotinas1013={get estado(){return RT1013.ligado?'ligado':(RT1013.on?(RT1
     try{for(const a of RT985.ag||[]){const S=a.assentoAtual;o.gente.push({id:a.id,grupo:a.banco?'nave':(RT1013_VILA[a.id]?'vila':'outro'),x:+a.x.toFixed(2),z:+a.z.toFixed(2),passo:a.passo?a.passo.k:null,atividade:a.ativ?a.ativ.tipo:null,
           assento:S?S.id:null,sit:+a.pose.sit.toFixed(2),v:+a.v.toFixed(2),resta:a.passo&&a.passo.dur!=null?+(a.passo.dur-a.passo.t).toFixed(0):null,prox:a.rt1013Prox?(a.rt1013Prox.tipo+':'+(a.rt1013Prox.S?a.rt1013Prox.S.id:a.rt1013Prox.prm.vassoura)):null});}
       const L=RT985.lugares;if(L){for(const s of L.assentos)o.assentos.push({id:s.id,ok:s.ok,dono:s.dono?s.dono.id:null,tranca:(s.rt1013Tr||[]).map(t=>t.id),semRota:!!s.rt1013SemRota});o.vassouras=Object.keys(L.vassouras||{});}}catch(e){o.erroInfo=String(e);}return o;}};
+
+/* ===================== v1014 · HISTÓRICA: O ANDAR DOS MORADORES FICA NATURAL — PASSO DE GENTE (NÃO DE CÂMERA LENTA), JOELHO QUE DOBRA, PÉ QUE SAI DO CHÃO, TRONCO LEVEMENTE PARA A FRENTE (bloco `MV1014`) =====================
+   Pedido do Luiz (07/12, 11:26): «e melhore a movimentação do andar, tornando mais natural.»
+   COMO ERA (v992 `MV992` + v993 `MV993`), medido na bancada com o esqueleto e o passo reais: os moradores andavam a 0,46–0,72 m/s (um
+   terço do passo de uma pessoa). Para o pé não patinar a essa velocidade, o clipe Walk era reduzido a 45–55 % da amplitude: pernas
+   quase retas em tesoura (joelho dobrando no máximo 40–47°), o dedo saindo só 2,6–4,2 cm do chão, braços colados — um arrastar de pés
+   em câmera lenta. E o tronco ia inclinado PARA TRÁS (−4° a −6°, do próprio clipe), como quem anda «empinado».
+   AGORA:
+   · VELOCIDADE de passeio de gente: 1,00–1,15 m/s (o Monge e o Frei, mais velhos, 0,85 e 0,80). Com ela o mesmo passo da v992 (preso
+     ao chão pela distância, pé de apoio fixo) usa 65–80 % da amplitude do clipe: o joelho dobra 55–63° no balanço, o dedo sobe 7–10 cm,
+     o calcanhar levanta, os braços balançam de verdade (vai-e-vem da mão de 25 → 40–55 cm). A cadência sobe de ~75 para ~105 passos/min.
+   · TRONCO: andando, inclina de leve para a frente (≈ +2° a +3° no lugar de −4° a −6°); a inclinação entra e sai com o peso do passo e a
+     velocidade (parado, a postura é a de antes); a cabeça continua nivelada (v993).
+   · BRAÇOS: o Patrício, a Leitora, o Monge e o Frei, que andavam de braços quase parados, balançam um pouco mais.
+   Só muda a tabela de jeitos da v992 (antes de a sala existir) e um embrulho de `mv992PoseAntes`. Trajeto, pés presos, giros, paradas e
+   transições continuam os da v992/v993. Chaves: `?andar1014=0` (tudo como a v1013) · `?vel1014=0` · `?tronco1014=0`.
+   Gancho `window.__andar1014`: `estado`, `stats`, `erros`, `info()`, `desliga()`, `liga()`. */
+const MV1014_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const MV1014={on:!/[?&#]andar1014=0/i.test(MV1014_Q)&&(typeof MV992!=='undefined')&&!!MV992.on&&(typeof MV992_JEITO!=='undefined'),
+  vel:!/[?&#]vel1014=0/i.test(MV1014_Q),tronco:!/[?&#]tronco1014=0/i.test(MV1014_Q),ligado:false,instalado:false,erros:[],base:{},
+  stats:{jeitos:0,quadros:0,inclinaMax:0}};
+/* velocidade (m/s), braço (×) e quanto o tronco vai para a frente andando (rad) */
+const MV1014_JEITO={templario:{vel:1.10,braco:1.00,frente:.13},guilherme:{vel:1.15,braco:1.10,frente:.13},gladiador:{vel:1.15,braco:1.10,frente:.13},
+  patricio:{vel:1.00,braco:.92,frente:.17},leitora:{vel:1.02,braco:.95,frente:.13},cronista:{vel:1.05,braco:.95,frente:.13},
+  peregrina:{vel:1.08,braco:1.00,frente:.13},copista:{vel:1.05,braco:.95,frente:.13},monge:{vel:.85,braco:.75,frente:.07},frei:{vel:.80,braco:.72,frente:.06}};
+function mv1014Erro(k,e){try{if(MV1014.erros.length<20)MV1014.erros.push(k+': '+(e&&e.message||e));}catch(x){}}
+function mv1014Aplica(on){for(const id in MV1014_JEITO){const J=MV992_JEITO[id],N=MV1014_JEITO[id],B=MV1014.base[id];if(!J||!B)continue;
+    J.vel=on&&MV1014.vel?N.vel:B.vel;J.braco=on&&MV1014.vel?N.braco:B.braco;if(!on)J.inclina=B.inclina;}
+  /* quem já existe na sala: a velocidade máxima acompanha (a mesma conta do mv992Ag) */
+  try{for(const a of (typeof RT985!=='undefined'&&RT985.ag)||[]){const m=a.mv992;if(!m||a.banco||!MV1014_JEITO[a.id])continue;a.vmax=m.J.vel*(0.97+0.06*mv992Hash(a.id+'v'));}}catch(e){mv1014Erro('vmax',e);}}
+if(MV1014.on){try{
+  if(typeof mv992PoseAntes==='function'&&typeof mv992Sm==='function'&&typeof mv992Hash==='function'){
+    for(const id in MV1014_JEITO){const J=MV992_JEITO[id];if(J){MV1014.base[id]={vel:J.vel,braco:J.braco,inclina:J.inclina||0};MV1014.stats.jeitos++;}}
+    mv1014Aplica(true);
+    const pa0=mv992PoseAntes;mv992PoseAntes=function(a,rig,dt,sit){const r=pa0.apply(this,arguments);
+      try{const m=a&&a.mv992,N=a&&MV1014_JEITO[a.id],B=a&&MV1014.base[a.id];if(m&&N&&B&&m.J===MV992_JEITO[a.id]){
+          const alvo=MV1014.ligado&&MV1014.tronco?N.frente*Math.min(1,m.w)*mv992Sm(0.15,0.85,m.vr):0;
+          m.fr1014=(m.fr1014||0)+(alvo-(m.fr1014||0))*Math.min(1,(m.dtg||dt||.016)*4);m.J.inclina=B.inclina+m.fr1014;
+          MV1014.stats.quadros++;if(m.fr1014>MV1014.stats.inclinaMax)MV1014.stats.inclinaMax=+m.fr1014.toFixed(3);}}catch(e){mv1014Erro('tronco',e);}
+      return r;};
+    MV1014.instalado=true;MV1014.ligado=true;
+  }else mv1014Erro('instalar','faltam as funções do MV992');
+}catch(e){mv1014Erro('instalar',e);}}
+window.__andar1014={get estado(){return MV1014.ligado?'ligado':(MV1014.on?(MV1014.instalado?'desligado pelo gancho':'não instalado'):'desligado (?andar1014=0 ou sem o MV992)');},
+  get stats(){return Object.assign({},MV1014.stats);},get erros(){return MV1014.erros.slice();},
+  desliga:()=>{if(!MV1014.instalado)return 'não instalado';MV1014.ligado=false;mv1014Aplica(false);return 'desligado';},
+  liga:()=>{if(!MV1014.instalado)return 'não instalado';MV1014.ligado=true;mv1014Aplica(true);return 'ligado';},
+  info:()=>{const o={on:MV1014.on,instalado:MV1014.instalado,ligado:MV1014.ligado,vel:MV1014.vel,tronco:MV1014.tronco,stats:Object.assign({},MV1014.stats),erros:MV1014.erros.slice(),jeitos:{},gente:[]};
+    try{for(const id in MV1014_JEITO){const J=MV992_JEITO[id];if(J)o.jeitos[id]={vel:J.vel,braco:J.braco,inclina:+(+J.inclina||0).toFixed(3),antes:MV1014.base[id]};}
+      for(const a of (typeof RT985!=='undefined'&&RT985.ag)||[]){if(a.banco)continue;const m=a.mv992;o.gente.push({id:a.id,vmax:+(+a.vmax||0).toFixed(2),v:+(+a.v||0).toFixed(2),k:m?+m.k.toFixed(2):null,w:m?+m.w.toFixed(2):null,frente:m?+(m.fr1014||0).toFixed(3):null});}}catch(e){o.erroInfo=String(e);}return o;}};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
