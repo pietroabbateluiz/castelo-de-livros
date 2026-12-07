@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1011</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1012</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -174056,6 +174056,74 @@ rs1011Instala();
 window.__rosa1011={get on(){return RS1011.on;},get estado(){return RS1011.estado;},erros:RS1011.erros,chave:'?rosa1011=0',
   info(){let S=null;try{S=NP1007G.tipos.garota_rosa;}catch(e){}let st=null;try{st=NP1007G.stats.figuras.rosa;}catch(e){}
     return {on:RS1011.on,estado:RS1011.estado,figura:(typeof NP1001_FIGS!=='undefined'&&NP1001_FIGS.rosa===rs1011Rosa)?'rs1011':'np1007',np1007:S?{on:S.on,estado:S.estado,malhas:S.regs.length}:null,tri:st&&st.tri||null,medidas:st&&st.medidas||null,erros:RS1011.erros.slice()};}};
+
+/* ===================== v1012 · OS NPCS QUE FICAVAM SOBRE A BASE REDONDA AO LADO DAS PORTAS SAEM DOS HALLS (bloco `HB1012`) =====================
+   Pedido do Luiz (07/12, 09:20): «pode tirar as versões com a base circular.» — e, à pergunta do que tirar: «Tirar esses NPCs dos halls».
+   COMO ERA: desde a v236/v237 cada porta de gênero dos halls tinha ao lado uma peça da galeria (`H236`): os personagens ficavam de pé
+   sobre um disco de pedra com friso de latão (a «base redonda») — a Rosa, a Lira, a Íris, o Nilo e a Sentinela de aço no 2.º andar, o
+   Mestre do Paranormal, o fazendeiro, o Guardião da arena e o Âmbar no 3.º, e assim por diante — cópias dos mesmos personagens que moram
+   dentro das salas. (O Hall 1 já não tinha nenhuma desde a v686.)
+   AGORA: essas cópias dos halls não são mais montadas: nem a figura, nem a base, nem o obstáculo, nem a conversa do hall. Sai quem FALA
+   (está em `GENTE347`) e fica sobre a base (não está em `H236.semDisco`). Dentro das salas nada muda: cada personagem continua no seu
+   lugar, com a escultura, as falas e as missões de sempre.
+   O QUE FICA NOS HALLS: as peças que não são personagens (cadeira de ferro, trono, ampulheta, máquina a vapor, vasos, plantas, treliça,
+   a gárgula do túmulo), a Coruja Livreira, o javali, o Bobo, o Bento do portão, o robô de guarda, os guardas dos portões de cima e os
+   seis robôs aliados do 6.º andar — nenhum deles é do `H236` com personagem sobre a base.
+   COMO: nada é escondido depois de pronto (não se gasta a escultura de uma figura que ninguém vê): os pedidos de montagem dos
+   personagens são tirados da fila do `h236Andar` (como a v686 fez com o Hall 1); o `h236Busca` nega a peça se ela vier como reserva de
+   outra (ex.: o golem no lugar do trono) e o `h236Uma` recusa um pedido que tenha escapado — sem pôr outra peça no lugar.
+   ÓLEO MECÂNICO (v428): os robôs das portas eram um dos lugares de entrega; os seis robôs aliados do 6.º andar (um de cada tipo) e os
+   robôs dos portões continuam a receber, então a missão segue completa.
+   `?halls1012=0` desliga (tudo como na v1011). Gancho `window.__halls1012`: `estado`, `stats`, `erros`, `lista()` (o que saiu e o que
+   ficou em cada hall), `desliga()` (repõe o que foi tirado e devolve os pedidos à fila), `liga()`, `info()`. */
+const HB1012={on:!/[?&#]halls1012=0/i.test(String(location.search||'')+String(location.hash||'')),ligado:false,instalado:false,erros:[],
+  stats:{pulados:0,recusados:0,buscasNegadas:0,tirados:0,repostos:0},pulados:[],fora:[]};
+function hb1012Erro(k,e){try{if(HB1012.erros.length<20)HB1012.erros.push(k+': '+(e&&e.message||e));}catch(x){}}
+/* sai do hall: personagem que fala (GENTE347) e que o H236 põe sobre o disco de pedra */
+function hb1012Sai(nome){try{return !!(nome&&typeof GENTE347!=='undefined'&&GENTE347[nome]&&typeof H236!=='undefined'&&H236.semDisco&&!H236.semDisco[nome]);}catch(e){return false;}}
+function hb1012Sala(n){return (+n)===1?'hall':'hall'+(+n);}
+/* tira da fila os pedidos de personagens (ainda não montados) */
+function hb1012Fila(){let k=0;try{if(!HB1012.ligado||typeof H236==='undefined'||!Array.isArray(H236.fila))return 0;
+    const fica=[];for(const j of H236.fila){if(j&&hb1012Sai(j.nome)){HB1012.pulados.push(j);HB1012.stats.pulados++;k++;}else fica.push(j);}
+    if(k)H236.fila=fica;}catch(e){hb1012Erro('fila',e);}return k;}
+/* tira um personagem já montado (só acontece quando o bloco é ligado pelo gancho com o andar pronto): figura, base, obstáculo e conversa */
+function hb1012TiraUm(n,o){try{const rec={n:+n,o:o,pai:(o.grp&&o.grp.parent)||null,ob:null,npc:null,sala:hb1012Sala(n)};
+    o.grp.visible=false;if(rec.pai)rec.pai.remove(o.grp); /* invisível antes de sair: as fusões do Leve/Papel (v199/v227) que tenham engolido a base desfazem-se no próximo vigia */
+    try{const obs=h236Obst(+n);for(let i=obs.length-1;i>=0;i--)if(Math.hypot(obs[i][0]-o.x,obs[i][1]-o.z)<.01&&Math.abs(obs[i][2]-o.raio)<.01){rec.ob=obs[i];obs.splice(i,1);break;}}catch(e){hb1012Erro('obstáculo',e);}
+    try{if(typeof NPC127!=='undefined'&&NPC127.rooms){const L=NPC127.rooms[rec.sala];if(L){const i=L.findIndex(q=>q&&q.g===o.m);if(i>=0){rec.npc=L[i];L.splice(i,1);
+          if(NPC127.open&&NPC127.current===rec.npc&&typeof npcClose==='function')npcClose();}}}}catch(e){hb1012Erro('conversa',e);}
+    HB1012.fora.push(rec);HB1012.stats.tirados++;return true;}catch(e){hb1012Erro('tira',e);return false;}}
+function hb1012Tira(){let k=0;try{if(typeof H236==='undefined'||!H236.postos)return 0;for(const n in H236.postos){const P=H236.postos[n];if(!Array.isArray(P))continue;
+      for(let i=P.length-1;i>=0;i--){const o=P[i];if(o&&o.grp&&hb1012Sai(o.nome)){P.splice(i,1);if(hb1012TiraUm(n,o))k++;}}}}catch(e){hb1012Erro('tirar',e);}return k;}
+/* repõe o que foi tirado e devolve os pedidos à fila (o `h236Tick` monta um a cada 140 ms, no andar em que o leitor está) */
+function hb1012Repoe(){let k=0;try{for(const rec of HB1012.fora.splice(0)){const o=rec.o;if(o.grp)o.grp.visible=true;if(rec.pai&&o.grp&&!o.grp.parent)rec.pai.add(o.grp);
+      if(rec.ob){const obs=h236Obst(rec.n);if(obs.indexOf(rec.ob)<0)obs.push(rec.ob);}
+      const P=H236.postos[rec.n]||(H236.postos[rec.n]=[]);if(P.indexOf(o)<0)P.push(o);
+      if(rec.npc&&typeof NPC127!=='undefined'&&NPC127.rooms){const L=NPC127.rooms[rec.sala]||(NPC127.rooms[rec.sala]=[]);if(L.indexOf(rec.npc)<0)L.push(rec.npc);}
+      k++;HB1012.stats.repostos++;}
+    for(const j of HB1012.pulados.splice(0)){H236.fila.push(j);k++;HB1012.stats.repostos++;}}catch(e){hb1012Erro('repor',e);}return k;}
+function hb1012Liga(){if(!HB1012.instalado)return false;HB1012.ligado=true;const a=hb1012Fila(),b=hb1012Tira();return {fila:a,tirados:b};}
+function hb1012Desliga(){if(!HB1012.instalado)return false;HB1012.ligado=false;return {repostos:hb1012Repoe()};}
+function hb1012Lista(){const sairam=[],ficaram=[];try{
+    for(const j of HB1012.pulados)sairam.push({hall:j.n,porta:j.genre,peca:j.nome,como:'não montado'});
+    for(const r of HB1012.fora)sairam.push({hall:r.n,porta:r.o.genre,peca:r.o.nome,como:'tirado depois de pronto'});
+    if(typeof H236!=='undefined'&&H236.postos)for(const n in H236.postos)for(const o of H236.postos[n]||[])ficaram.push({hall:+n,porta:o.genre,peca:o.nome,base:!H236.semDisco[o.nome],fala:!!(typeof GENTE347!=='undefined'&&GENTE347[o.nome])});
+    if(typeof H236!=='undefined'&&Array.isArray(H236.fila))for(const j of H236.fila)ficaram.push({hall:j.n,porta:j.genre,peca:j.nome,base:!H236.semDisco[j.nome],fala:!!(typeof GENTE347!=='undefined'&&GENTE347[j.nome]),naFila:true});
+  }catch(e){hb1012Erro('lista',e);}return {sairam:sairam,ficaram:ficaram};}
+if(HB1012.on){try{
+  if(typeof H236!=='undefined'&&H236.on&&typeof h236Andar==='function'&&typeof h236Busca==='function'&&typeof h236Uma==='function'&&typeof h236Obst==='function'&&typeof GENTE347!=='undefined'){
+    const hbA=h236Andar;h236Andar=function(n){const r=hbA.apply(this,arguments);hb1012Fila();return r;};
+    const hbB=h236Busca;h236Busca=function(J,nome,fator){if(HB1012.ligado&&hb1012Sai(nome)){HB1012.stats.buscasNegadas++;return null;}return hbB.apply(this,arguments);};
+    const hbU=h236Uma;h236Uma=function(J){if(HB1012.ligado&&J&&hb1012Sai(J.nome)){HB1012.pulados.push(J);HB1012.stats.recusados++;
+        try{if(J.genre==='mesa'&&typeof boar433RemoveDisplays==='function')boar433RemoveDisplays();}catch(e){hb1012Erro('javali',e);}return;}
+      return hbU.apply(this,arguments);};
+    HB1012.instalado=true;HB1012.ligado=true;hb1012Fila();hb1012Tira();
+  }else hb1012Erro('instalar','H236 ausente ou desligado (?halls236=0): nada a tirar');
+}catch(e){hb1012Erro('instalar',e);}}
+window.__halls1012={get estado(){return HB1012.ligado?'ligado':(HB1012.on?(HB1012.instalado?'desligado pelo gancho':'não instalado'):'desligado (?halls1012=0)');},
+  get stats(){return Object.assign({},HB1012.stats);},get erros(){return HB1012.erros.slice();},lista:hb1012Lista,liga:hb1012Liga,desliga:hb1012Desliga,sai:hb1012Sai,
+  info:()=>({on:HB1012.on,instalado:HB1012.instalado,ligado:HB1012.ligado,stats:Object.assign({},HB1012.stats),erros:HB1012.erros.slice(),
+    pulados:HB1012.pulados.map(j=>j.n+':'+j.genre+':'+j.nome),fora:HB1012.fora.map(r=>r.n+':'+r.o.genre+':'+r.o.nome)})};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
