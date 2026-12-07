@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1015</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1016</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -174638,6 +174638,107 @@ window.__vida1015={get estado(){const S=VD1015.S;return !VD1015.on?'desligado (?
   /* câmeras para fotos: cada rato, cada cesto, os pombos do chão e o bando */
   fotos:()=>{const S=VD1015.S;if(!S||S.fase!=='pronta')return null;return {ratos:S.ratos.map(q=>({i:q.i,alvo:[q.x,.08,q.z],cam:[q.x+S.o.x*0+q.rota.n[0]*1.1+Math.sin(q.yaw)*.5,.35,q.z+q.rota.n[1]*1.1+Math.cos(q.yaw)*.5]})),
       cestos:S.cestos.map(c=>({alvo:[c.x,.15,c.z],cam:[c.x+c.rota.n[0]*1.6,.6,c.z+c.rota.n[1]*1.6]})),chao:S.pombos.filter(q=>q.tipo==='chao').map(q=>({i:q.i,alvo:[q.x,q.y+.12,q.z],cam:[q.x+1.3,q.y+.45,q.z+1.0]})),bando:S.pombos.filter(q=>q.tipo==='bando').map(q=>[q.x,q.y,q.z])};}};
+
+/* ===================== v1016 · HISTÓRICA: O CALÇAMENTO DA VILA GANHA RELEVO DE VERDADE — LAJES DE PEDRA UMA A UMA, COM JUNTAS FUNDAS (bloco `PV1016`) =====================
+   Pedido do Luiz (07/12, 11:40): «o piso está muito reto, superficial.»
+   COMO ERA: o chão da Vila inteira (78 × 76 m) era a tampa de UMA caixa lisa com a textura de lajes pintada (v262/v266): de perto e em
+   ângulo raso via-se um desenho chapado, sem junta, sem aresta, sem desnível.
+   AGORA: a caixa lisa desce 7 cm (fica debaixo da terra do leito) e no lugar dela entra um calçamento de 6 700 lajes modeladas uma a uma:
+   · fiadas ao longo da rua, de larguras e comprimentos variados (~0,6–0,75 m × 0,65–1,3 m; maiores junto às muralhas), desencontradas;
+     cada laje é uma peça com o topo levemente fora de nível e de esquadro (até ~2 cm de diferença entre vizinhas, cantos cortados à mão)
+     e JUNTAS FUNDAS de 4–5 cm de largura por 3–5 cm de fundo, escuras, até a terra do leito;
+   · cor de pedra por laje (bege-acinzentado, umas mais claras, umas mais escuras, umas mais quentes), a faixa do meio da rua um pouco
+     mais gasta; um grão de pedra (textura pequena de manchas suaves, pontinhos, furinhos e veios, também como relevo miúdo). As cores são
+     dadas como se veem e convertidas para linear (o jogo desenha com saída sRGB);
+   · as lajes são cortadas rente às casas (entram por baixo das paredes), contornam a árvore da praça, as árvores dos cantos (fica a
+     terra) e a torre; as faixas escuras das sarjetas continuam por cima, nas mesmas linhas.
+   · NADA MUDA NO CHÃO DO JOGO: a altura de andar continua 0 (os topos ficam entre −1,8 e +0,4 cm, abaixo das sombras de contato, das
+     folhas caídas e dos restos); colisão, rotas, moedas e cliques iguais. O chão velho NÃO é escondido pelo `visible` (as células da
+     v217 ligam e desligam isso sozinhas): ele só desce, e volta ao lugar com a chave ou o `desliga()`.
+   · CUSTO: 20 malhas (uma por região; só as que estão à vista são desenhadas, e as de longe desenham só os topos, 2 triângulos por
+     laje) mais o leito; 67 mil triângulos ao todo, 13,4 mil só de topos; sem luz nova. Montado em fatias (uma região por quadro).
+   Chave `?piso1016=0` (o chão liso de antes). Gancho `window.__piso1016`: `estado`, `stats`, `erros`, `cfg`, `info()`, `desliga()`, `liga()`. */
+const PV1016_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const PV1016={on:!/[?&#]piso1016=0/i.test(PV1016_Q),ligado:true,erros:[],S:null,
+  cfg:{X0:16,X1:94,Z:[-38,-32,-8,8,32,38],fiada:.68,junta:.018,chanfro:.011,leito:-.046,afunda:.07,topo:[-.018,.004],perto:34,nx:4,cor:[181,177,162],varia:26,quente:8,aro:[.42,.16],terra:0x60594a},
+  stats:{montagens:0,lajes:0,cortadas:0,fora:0,tri:0,triTopos:0,regioes:0,ms:0,msMax:0,chaoVelho:0,papel:null}};
+function pv1016Erro(k,e){try{if(PV1016.erros.length<20)PV1016.erros.push(k+': '+(e&&e.message||e));}catch(x){}}
+function pv1016Sala(){try{return (typeof ROOMS!=='undefined'&&ROOMS.cat)||null;}catch(e){return null;}}
+/* o jogo desenha com saída sRGB: as cores das lajes são dadas como se veem e convertidas para linear */
+function pv1016Lin(v){v=Math.max(0,Math.min(1,v/255));return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);}
+function pv1016Rng(sem){let s=sem>>>0;return function(){s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};}
+/* o grão da pedra: uma textura pequena de ruído (cor quase branca, para multiplicar a cor da laje) e o relevo miúdo */
+function pv1016Grao(){const T=THREE,S=256,c=document.createElement('canvas'),b=document.createElement('canvas');c.width=c.height=b.width=b.height=S;const x=c.getContext('2d'),h=b.getContext('2d'),r=pv1016Rng(101601);
+  x.fillStyle='#ebe8e0';x.fillRect(0,0,S,S);h.fillStyle='#808080';h.fillRect(0,0,S,S);
+  /* manchas largas e suaves (a pedra não é de uma cor só), repetidas nas bordas para a textura emendar */
+  for(let i=0;i<90;i++){const px=r()*S,py=r()*S,sz=5+r()*13,cl=r()>.5,a=.035+r()*.055;x.fillStyle=cl?'rgba(255,253,246,'+a+')':'rgba(92,84,66,'+a+')';for(const dx of [-S,0,S])for(const dy of [-S,0,S]){if(px+dx<-30||px+dx>S+30||py+dy<-30||py+dy>S+30)continue;x.beginPath();x.ellipse(px+dx,py+dy,sz*(1+r()*.6),sz,i,0,6.2832);x.fill();}}
+  /* o grão: pontinhos claros e escuros */
+  for(let i=0;i<11000;i++){const px=r()*S,py=r()*S,sz=.4+r()*.9,cl=r()>.5;x.fillStyle=cl?'rgba(255,255,250,'+(.10+r()*.16)+')':'rgba(70,62,48,'+(.07+r()*.13)+')';h.fillStyle=cl?'rgba(255,255,255,'+(.08+r()*.14)+')':'rgba(0,0,0,'+(.08+r()*.16)+')';x.fillRect(px,py,sz,sz);h.fillRect(px,py,sz,sz);}
+  /* furinhos e veios */
+  for(let i=0;i<60;i++){const px=4+r()*(S-8),py=4+r()*(S-8),sz=.8+r()*1.4;x.fillStyle='rgba(60,54,42,'+(.16+r()*.16)+')';h.fillStyle='rgba(0,0,0,.4)';for(const q of [x,h]){q.beginPath();q.arc(px,py,sz,0,6.2832);q.fill();}}
+  for(let i=0;i<9;i++){const px=30+r()*(S-60),py=30+r()*(S-60);x.strokeStyle='rgba(80,72,58,.13)';h.strokeStyle='rgba(0,0,0,.2)';for(const q of [x,h]){q.lineWidth=.7;q.beginPath();q.moveTo(px,py);q.lineTo(px+(r()-.5)*26,py+(r()-.5)*26);q.lineTo(px+(r()-.5)*46,py+(r()-.5)*46);q.stroke();}}
+  const map=new T.CanvasTexture(c),bump=new T.CanvasTexture(b);for(const t of [map,bump]){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;}try{map.encoding=T.sRGBEncoding;}catch(e){}return {map,bump};}
+/* a parte da laje que sobra fora de um retângulo (casa): a maior das quatro tiras; null se não sobra nada que valha */
+function pv1016Corta(r,b){if(r[1]<=b[0]||r[0]>=b[1]||r[3]<=b[2]||r[2]>=b[3])return r;const c=[[r[0],Math.min(r[1],b[0]),r[2],r[3]],[Math.max(r[0],b[1]),r[1],r[2],r[3]],[r[0],r[1],r[2],Math.min(r[3],b[2])],[r[0],r[1],Math.max(r[2],b[3]),r[3]]];
+  let best=null,ar=0;for(const q of c){const a=(q[1]-q[0])*(q[3]-q[2]);if(q[1]-q[0]>.12&&q[3]-q[2]>.12&&a>ar){ar=a;best=q;}}return ar>=.05?best:null;}
+/* as lajes de uma região [xa,xb] × [za,zb] (as fiadas são da faixa inteira, para as regiões casarem) */
+function pv1016Regiao(S,ix,iz){const c=PV1016.cfg,T=THREE,za=c.Z[iz],zb=c.Z[iz+1],larg=(c.X1-c.X0)/c.nx,xa=c.X0+ix*larg,xb=xa+larg,nf=Math.max(1,Math.round((zb-za)/c.fiada));
+  const P=[],N=[],C=[],U=[],It=[],Il=[];let nv=0,nl=0;const st=PV1016.stats,g=c.junta/2,ch=c.chanfro;
+  /* limites das fiadas da faixa (as mesmas em todas as regiões da faixa) */
+  const rf=pv1016Rng(7001+iz*131);const lim=[za];{const w=[];let tot=0;for(let i=0;i<nf;i++){const v=.86+rf()*.28;w.push(v);tot+=v;}let z=za;for(let i=0;i<nf;i++){z+=w[i]/tot*(zb-za);lim.push(z);}lim[nf]=zb;}
+  for(let f=0;f<nf;f++){const z0=lim[f],z1=lim[f+1],rl=pv1016Rng(9001+iz*977+f*31);let x=c.X0-rl()*1.1;const grande=Math.abs((z0+z1)/2)>26?1.25:1;
+    while(x<c.X1){const L=(.65+rl()*.65)*grande,x0=x,x1=x+L;x=x1;const r1=rl(),r2=rl(),r3=rl(),r4=rl(),r5=rl(),r6=rl(),r7=rl(),r8=rl();const xc=(x0+x1)/2;if(xc<xa||xc>=xb)continue;
+      let r=[Math.max(c.X0,x0)+g,Math.min(c.X1,x1)-g,z0+g,z1-g];if(r[1]-r[0]<.12)continue;let cortou=false;
+      for(const b of S.casas){const q=pv1016Corta(r,b);if(q!==r)cortou=true;r=q;if(!r)break;}if(!r){st.fora++;continue;}
+      const mx=(r[0]+r[1])/2,mz=(r[2]+r[3])/2;let fora=false;for(const o of S.circ){const dx=Math.max(r[0]-o[0],0,o[0]-r[1]),dz=Math.max(r[2]-o[1],0,o[1]-r[3]);if(dx*dx+dz*dz<o[2]*o[2]){fora=true;break;}}if(fora){st.fora++;continue;}
+      if(cortou)st.cortadas++;
+      /* topo: altura da laje, um nadinha inclinada; cantos cortados à mão */
+      const h=c.topo[0]+(c.topo[1]-c.topo[0])*r1,ix2=(r2-.5)*.008,iz2=(r3-.5)*.008,j=.009;const lx=r[1]-r[0],lz=r[3]-r[2];
+      const k=[[r[0]+ch+r4*j,r[2]+ch+r5*j],[r[1]-ch-r6*j,r[2]+ch+r7*j],[r[1]-ch-r5*j,r[3]-ch-r8*j],[r[0]+ch+r7*j,r[3]-ch-r4*j]],o4=[[r[0],r[2]],[r[1],r[2]],[r[1],r[3]],[r[0],r[3]]];
+      /* cor: pedra cinza-bege; algumas escuras, algumas quentes; a faixa do meio da rua mais gasta */
+      const v=(r2-.5)*c.varia,quente=(r6-.5)*c.quente,esc=r8<.08?.90:(r8>.92?1.05:1),gasta=Math.abs(mz)<3.2?1.03:1,kc=esc*gasta;const base=[pv1016Lin((c.cor[0]+v+quente)*kc),pv1016Lin((c.cor[1]+v)*kc),pv1016Lin((c.cor[2]+v-quente)*kc)];
+      const uo=r3*7.3,vo=r4*5.1,rot=r5>.5;
+      for(let q=0;q<4;q++){const px=k[q][0],pz=k[q][1],y=h+(px-mx)/Math.max(lx,.2)*ix2*2+(pz-mz)/Math.max(lz,.2)*iz2*2,m=.94+((q*37+nl*13)%9)*.015;P.push(px,y,pz);N.push(0,1,0);C.push(base[0]*m,base[1]*m,base[2]*m);const uu=px/1.7+uo,vv=pz/1.7+vo;U.push(rot?vv:uu,rot?uu:vv);}
+      for(let q=0;q<4;q++){const i3=(nv+q)*3,px=P[i3],pz=P[i3+2];const nx=(px<mx?-1:1)*.62,nz=(pz<mz?-1:1)*.62;P.push(px,P[i3+1],pz);N.push(nx,.48,nz);C.push(base[0]*c.aro[0],base[1]*c.aro[0],base[2]*c.aro[0]*.94);U.push(U[(nv+q)*2],U[(nv+q)*2+1]);}
+      for(let q=0;q<4;q++){const px=o4[q][0],pz=o4[q][1];const nx=(px<mx?-1:1)*.62,nz=(pz<mz?-1:1)*.62;P.push(px,c.leito,pz);N.push(nx,.48,nz);C.push(base[0]*c.aro[1],base[1]*c.aro[1],base[2]*c.aro[1]*.92);const uu=px/1.7+uo,vv=pz/1.7+vo;U.push(rot?vv:uu,rot?uu:vv);}
+      It.push(nv,nv+2,nv+1,nv,nv+3,nv+2);for(let q=0;q<4;q++){const a=nv+4+q,b2=nv+4+(q+1)%4,cc=nv+8+(q+1)%4,d=nv+8+q;Il.push(a,b2,cc,a,cc,d);}nv+=12;nl++;}}
+  if(!nl)return null;const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setAttribute('normal',new T.Float32BufferAttribute(N,3));geo.setAttribute('color',new T.Float32BufferAttribute(C,3));geo.setAttribute('uv',new T.Float32BufferAttribute(U,2));
+  geo.setIndex(nv>65535?new T.Uint32BufferAttribute(It.concat(Il),1):new T.Uint16BufferAttribute(It.concat(Il),1));geo.computeBoundingSphere();geo.computeBoundingBox();
+  const m=new T.Mesh(geo,S.mat);m.name='Calçamento da Vila · região '+ix+'·'+iz+' · v1016';m.matrixAutoUpdate=false;m.updateMatrix();m.receiveShadow=true;m.castShadow=false;m.raycast=function(){};m.__fusaoMoveu=9;
+  const u=m.userData;u.noCam=true;u.placed=true;u.papelKeepGeo=true;u.rt985=true;u.pv1016=true;u.nTopo=It.length;u.nTudo=It.length+Il.length;u.cx=(xa+xb)/2;u.cz=(za+zb)/2;u.raio=Math.hypot(xb-xa,zb-za)/2;
+  st.lajes+=nl;st.tri+=u.nTudo/3;st.triTopos+=u.nTopo/3;st.regioes++;return m;}
+function pv1016Estado0(R){return {R,cena:R.scene,fase:'espera',grupo:null,mat:null,matLeito:null,casas:[],circ:[],fila:[],malhas:[],chao:[],leito:null,q:0,papel:null};}
+/* o chão velho não é escondido (as células da v217 ligam e desligam o `visible` sozinhas): ele DESCE 7 cm e fica debaixo do leito */
+function pv1016ChaoVelho(S,ver){for(const o of S.chao){try{const y=ver?o.y:o.y-PV1016.cfg.afunda;if(o.m.position.y!==y){o.m.position.y=y;o.m.updateMatrix();o.m.updateMatrixWorld(true);}}catch(e){}}}
+function pv1016Desfaz(){const S=PV1016.S;if(!S)return;try{pv1016ChaoVelho(S,true);if(S.grupo&&S.grupo.parent)S.grupo.parent.remove(S.grupo);for(const m of S.malhas){try{m.geometry.dispose();}catch(e){}}if(S.leito)try{S.leito.geometry.dispose();}catch(e){}
+    for(const mt of [S.mat,S.matLeito]){if(mt){try{if(mt.map)mt.map.dispose();if(mt.bumpMap)mt.bumpMap.dispose();mt.dispose();}catch(e){}}}}catch(e){pv1016Erro('desfaz',e);}PV1016.S=null;}
+function pv1016Papel(S,forca){let on=false;try{on=!!(typeof Q!=='undefined'&&Q.papel);}catch(e){}if(!forca&&S.papel===on)return;S.papel=on;PV1016.stats.papel=on;for(const m of S.malhas.concat(S.leito?[S.leito]:[])){try{if(typeof papelUm==='function')papelUm(m,on);}catch(e){pv1016Erro('papel',e);}}}
+function pv1016Monta(S){const R=S.R,T=THREE,c=PV1016.cfg;
+  if(S.fase==='espera'){const V=R.scene&&R.scene.userData&&R.scene.userData.village262;if(!V||!V.buildings||V.buildings.length<4)return;const raiz=R.scene;
+    /* o chão velho: a caixa lisa de 78 × 76 m */
+    raiz.updateMatrixWorld(true);const bx=new T.Box3();raiz.traverse(o=>{if(!o.isMesh||!o.geometry||o.userData.pv1016)return;try{if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();bx.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+        if(bx.max.x-bx.min.x>70&&bx.max.z-bx.min.z>70&&bx.max.y-bx.min.y<.6&&Math.abs(bx.max.y)<.05)S.chao.push({m:o,y:o.position.y});}catch(e){}});
+    if(!S.chao.length){S.fase='erro';pv1016Erro('chão','não achei a caixa do chão da Vila');return;}PV1016.stats.chaoVelho=S.chao.length;
+    for(const b of V.buildings)S.casas.push([b.x-b.w/2,b.x+b.w/2,b.z-b.d/2,b.z+b.d/2]);
+    S.circ.push([51,0,.66],[96.5,0,3.85]);for(const p of [[20,-35.8],[90,35.8],[90,-35.8],[20,35.8],[43,-35.8],[65,-35.8],[43,35.8],[65,35.8]])S.circ.push([p[0],p[1],.5]);
+    const G=pv1016Grao();S.mat=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,map:G.map,bumpMap:G.bump,bumpScale:.006,roughness:.94,metalness:0});S.mat.name='v1016 lajes da Vila';
+    S.matLeito=new T.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,map:G.map});S.matLeito.color.setRGB(pv1016Lin((c.terra>>16)&255),pv1016Lin((c.terra>>8)&255),pv1016Lin(c.terra&255));S.matLeito.name='v1016 leito de terra';
+    S.grupo=new T.Group();S.grupo.name='Calçamento da Vila · v1016';const u=S.grupo.userData;u.pv1016=true;u.rt985=true;u.noCam=true;u.placed=true;S.grupo.__fusaoMoveu=9;R.scene.add(S.grupo);
+    const pl=new T.PlaneGeometry(c.X1-c.X0,c.Z[c.Z.length-1]-c.Z[0]);pl.rotateX(-Math.PI/2);{const uv=pl.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*34,uv.getY(i)*33);}
+    const L=new T.Mesh(pl,S.matLeito);L.position.set((c.X0+c.X1)/2,c.leito,0);L.matrixAutoUpdate=false;L.updateMatrix();L.name='Calçamento da Vila · leito · v1016';L.receiveShadow=true;L.raycast=function(){};L.__fusaoMoveu=9;Object.assign(L.userData,{noCam:true,placed:true,papelKeepGeo:true,rt985:true,pv1016:true});S.grupo.add(L);S.leito=L;
+    for(let iz=0;iz<c.Z.length-1;iz++)for(let ix=0;ix<c.nx;ix++)S.fila.push([ix,iz]);S.fase='lajes';return;}
+  if(S.fase==='lajes'){const a0=performance.now();const it=S.fila.shift();if(it){const m=pv1016Regiao(S,it[0],it[1]);if(m){S.grupo.add(m);S.malhas.push(m);}}const ms=performance.now()-a0;PV1016.stats.ms+=ms;if(ms>PV1016.stats.msMax)PV1016.stats.msMax=+ms.toFixed(1);
+    if(!S.fila.length){pv1016ChaoVelho(S,false);pv1016Papel(S,true);PV1016.stats.montagens++;PV1016.stats.tri=Math.round(PV1016.stats.tri);S.fase='pronta';}}}
+function pv1016Quadro(dt){if(!PV1016.on||!PV1016.ligado)return;const R=pv1016Sala();if(!R||!R.scene||!R.world)return;try{if(typeof ROOM==='undefined'||ROOM!==R||typeof CUR==='undefined'||CUR!=='room')return;}catch(e){return;}
+  let S=PV1016.S;if(S&&S.cena!==R.scene){pv1016Desfaz();S=null;}if(!S){PV1016.stats.lajes=0;PV1016.stats.tri=0;PV1016.stats.triTopos=0;PV1016.stats.regioes=0;PV1016.stats.cortadas=0;PV1016.stats.fora=0;S=PV1016.S=pv1016Estado0(R);}
+  if(S.fase==='erro')return;if(S.fase!=='pronta'){try{pv1016Monta(S);}catch(e){pv1016Erro('monta',e);S.fase='erro';pv1016ChaoVelho(S,true);}return;}
+  /* a cada meio segundo: o chão velho continua escondido; as regiões de longe desenham só os topos; o Papel */
+  S.q++;if(S.q%30)return;try{pv1016ChaoVelho(S,false);let cx=0,cz=0;try{cx=camera.position.x;cz=camera.position.z;}catch(e){}const lim=PV1016.cfg.perto;
+    for(const m of S.malhas){const u=m.userData,d=Math.hypot(u.cx-cx,u.cz-cz)-u.raio;const n=d>lim?u.nTopo:u.nTudo;if(m.geometry.drawRange.count!==n)m.geometry.setDrawRange(0,n);}pv1016Papel(S,false);}catch(e){pv1016Erro('quadro',e);}}
+if(PV1016.on){try{if(typeof polishTick==='function'){const pv1016Pt0=polishTick;polishTick=function(dt){const r=pv1016Pt0.apply(this,arguments);try{pv1016Quadro(dt);}catch(e){pv1016Erro('quadro',e);}return r;};}else pv1016Erro('instalar','polishTick ausente');}catch(e){pv1016Erro('instalar',e);}}
+window.__piso1016={get estado(){const S=PV1016.S;return !PV1016.on?'desligado (?piso1016=0)':(!PV1016.ligado?'desligado pelo gancho':(S?S.fase:'fora da Histórica'));},get stats(){return Object.assign({},PV1016.stats);},get erros(){return PV1016.erros.slice();},cfg:PV1016.cfg,
+  desliga:()=>{PV1016.ligado=false;pv1016Desfaz();return 'desligado';},liga:()=>{PV1016.ligado=PV1016.on;return PV1016.ligado?'ligado':'bloco fora (chave)';},
+  info:()=>{const S=PV1016.S,o={on:PV1016.on,ligado:PV1016.ligado,fase:S?S.fase:null,stats:Object.assign({},PV1016.stats),erros:PV1016.erros.slice()};if(S){o.regioes=S.malhas.map(m=>({nome:m.name.replace(/^.*região /,'').replace(/ · v1016$/,''),tri:m.userData.nTudo/3,desenha:m.geometry.drawRange.count===Infinity?m.userData.nTudo/3:m.geometry.drawRange.count/3}));o.chaoVelho=S.chao.map(q=>({nome:q.m.name,y:q.m.position.y,visivel:q.m.visible,mat:q.m.material&&q.m.material.name}));}return o;}};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
