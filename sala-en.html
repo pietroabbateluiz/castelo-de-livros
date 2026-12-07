@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1012</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1013</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -174124,6 +174124,110 @@ window.__halls1012={get estado(){return HB1012.ligado?'ligado':(HB1012.on?(HB101
   get stats(){return Object.assign({},HB1012.stats);},get erros(){return HB1012.erros.slice();},lista:hb1012Lista,liga:hb1012Liga,desliga:hb1012Desliga,sai:hb1012Sai,
   info:()=>({on:HB1012.on,instalado:HB1012.instalado,ligado:HB1012.ligado,stats:Object.assign({},HB1012.stats),erros:HB1012.erros.slice(),
     pulados:HB1012.pulados.map(j=>j.n+':'+j.genre+':'+j.nome),fora:HB1012.fora.map(r=>r.n+':'+r.o.genre+':'+r.o.nome)})};
+
+/* ===================== v1013 · HISTÓRICA: OS MORADORES FICAM SENTADOS LENDO NOS BANCOS E SÓ ANDAM UM POUCO PARA SENTAR E LER NUMA CASA; SEM VASSOURA NA CATEDRAL (bloco `RT1013`) =====================
+   Pedido do Luiz (07/12, 11:08): «A movimentação dos NPCs de histórica precisa ficar mais natural. Priorize eles sentados lendo nos
+   bancos, fazendo apenas pequenas andanças para ir até uma casa também sentar e ler.» — e (11:10): «e sem vassoura na catedral, apenas
+   no espaço da histórica».
+   COMO ERA (v987 `RT985` + v992/v993): cada morador trocava de atividade a cada 20–70 s — rondas e passeios pela nave e pela praça,
+   vitrines, conversas em dupla, rezar na grade, varrer (o Monge varria a nave, com uma vassoura encostada numa coluna da catedral),
+   olhar o balcão e a estante, e travessias longas da nave até a Taberna (50 m). Sempre havia vários andando ao mesmo tempo.
+   AGORA:
+   · CATEDRAL (nave): ninguém anda nem varre. Cinco leem sentados nos bancos: a Dama e o Peregrino (como já era), a Peregrina (de volta
+     ao banco dela da v960), o Monge e o Cavaleiro templário (bancos livres, sentados pela mesma rotina da v960/v159, com a pose de
+     nave da v988/v990). Variam como os sentados da v987: leem virando a página, rezam sentados, olham em volta, cochilam.
+     A vassoura da coluna da nave não é mais criada.
+   · VILA (o espaço da Histórica): sete moradores — Patrício, Leitora, Frei Anselmo e Guilherme começam nos dois bancos da praça;
+     Copista e Cronista, nas cadeiras da Livraria; o Gladiador, na Taberna. Cada um lê sentado por bastante tempo (banco: 9–18 min;
+     casa: 4,5–9 min; os primeiros levantam mais cedo, um a cada ~2,5 min) e só então faz uma andança curta, UM DE CADA VEZ: quem está no banco levanta e vai sentar e ler numa casa (só as que ficam a até 23 m da
+     porta; a mais perto pesa mais: do banco norte só a Livraria, a ~15 m de caminho; do banco sul, a Livraria ou a Taberna); quem está numa casa volta para um banco da praça quando há lugar — e, se não há,
+     continua lendo sentado em vez de ficar de pé esperando. O lugar de destino é reservado antes de levantar. Saem as rondas, os
+     passeios, as vitrines, as conversas em dupla, o balcão e a estante.
+   · VASSOURA: só na Vila — o Frei, de vez em quando, varre a frente da Padaria; a Copista, a Livraria por dentro.
+   Só embrulhos (`rt985LugaresBase`, `rt985Compila`, `rt985Inicia`, `rt985Executa`, `rt985Proxima`) e as tabelas do RT985/HI960 mudadas
+   antes de a sala existir. Nenhuma peça, luz ou texto novo.
+   Chaves: `?rotinas1013=0` (tudo como a v1012) · `?nave1013=0` (Monge, Templário e Peregrina como na v1012, sem a vassoura) ·
+   `?vassouranave1013=0` (a vassoura da nave volta). Gancho `window.__rotinas1013`: `estado`, `stats`, `erros`, `info()`,
+   `desliga()` (o sorteio volta ao do RT985 com a agenda nova; quem foi para o banco da nave só volta com a chave), `liga()`. */
+const RT1013_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const RT1013={on:!/[?&#]rotinas1013=0/i.test(RT1013_Q)&&(typeof RT985!=='undefined')&&!!RT985.on&&(typeof HI960!=='undefined'),
+  nave:!/[?&#]nave1013=0/i.test(RT1013_Q),vassouraNave:/[?&#]vassouranave1013=0/i.test(RT1013_Q),ligado:false,instalado:false,erros:[],
+  cfg:{banco:[540,1080],casa:[270,540],bancoVarre:[420,840],casaVarre:[240,480],longe:23,mais:[15,35],ocupado:[6,14],ini0:45,iniPasso:150,iniCasa:[90,240]},rot:-1,
+  stats:{decisoes:0,paraCasa:0,paraBanco:0,dePe:0,varrer:0,ficouLendo:0,esperouVez:0,falhas:0,semVassouraNave:0}};
+const RT1013_VILA={patricio:1,leitora:1,cronista:1,copista:1,frei:1,guilherme:1,gladiador:1};
+/* quem vai para os bancos da nave: de onde a v159 o põe de pé → o lugar no banco (a Peregrina já está na lista da v960) */
+const RT1013_NAVE={monge:{de:[-8.95,-7.2],x:3.1,z:-7.25},templario:{de:[-8.9,13.6],x:-2.8,z:12.3},peregrina:null};
+const RT1013_VARRE={frei:{vassoura:'padaria',p:.4,de:'banco'},copista:{vassoura:'livraria',p:.4,de:'books'}};
+function rt1013Erro(k,e){try{if(RT1013.erros.length<20)RT1013.erros.push(k+': '+(e&&e.message||e));}catch(x){}}
+function rt1013Sorteia(lista,de,pot,L){if(!lista.length)return null;let tot=0;const w=lista.map(s=>{const p=s.casa?L.casas[s.casa].fora:s.p1;const d=Math.hypot(p[0]-de[0],p[1]-de[1]);const v=1/Math.pow(d+2,pot);tot+=v;return v;});
+  let r=rt985Rnd()*tot;for(let i=0;i<lista.length;i++){r-=w[i];if(r<=0)return lista[i];}return lista[lista.length-1];}
+/* um de cada vez: há outro morador da Vila de pé (indo, sentando, levantando, varrendo a Livraria)? O Frei varrendo a frente da Padaria não conta */
+function rt1013Alguem(a){for(const b of RT985.ag||[]){if(b===a||!b.ativo||b.banco||!RT1013_VILA[b.id])continue;const k=b.passo?b.passo.k:null;
+    if(k==='varre'&&b.id==='frei')continue;if(!b.assentoAtual&&Object.keys(rt1013Falhos(b)).length>=2)continue;if(b.rt1013Prox||!b.assentoAtual||(k&&k!=='le'))return true;}return false;}
+/* quem tranca quem dentro das casas: o caminho da porta até a cadeira S passa colado (< 0,92 m) na cadeira T? Então, com alguém sentado
+   em T, ninguém chega a S nem sai de S (o passo do RT985 não deixa passar a menos de 0,8 m de outro morador). Uma cadeira por quadro. */
+function rt1013DistSeg(px,pz,a,b){const vx=b[0]-a[0],vz=b[1]-a[1],l2=vx*vx+vz*vz;let u=l2>0?((px-a[0])*vx+(pz-a[1])*vz)/l2:0;u=Math.max(0,Math.min(1,u));return Math.hypot(px-a[0]-vx*u,pz-a[1]-vz*u);}
+function rt1013Trancas(){const L=RT985.lugares,M=RT985.mapa;if(!L||!M||!L.validado)return false;if(L.rt1013Ti==null)L.rt1013Ti=0;if(L.rt1013Ti>=L.assentos.length)return true;
+  const S=L.assentos[L.rt1013Ti++];S.rt1013Tr=[];if(!S.casa||!S.ok)return false;const C=L.casas[S.casa];if(!C)return false;
+  try{const J=rt985AsNovo(M,C.dentro,S.p1,RT985.cfg.need);let n=0;while(!J.fim&&n++<500)rt985AsPasso(J,20);const R=J.ok&&J.rota;if(!R||R.length<2){S.rt1013SemRota=true;return false;}
+    for(const T of L.assentos){if(T===S||T.casa!==S.casa||!T.ok)continue;let dm=9;for(let i=1;i<R.length;i++)dm=Math.min(dm,rt1013DistSeg(T.x,T.z,R[i-1],R[i]));if(dm<.92)S.rt1013Tr.push(T);}
+  }catch(e){rt1013Erro('trancas',e);}return false;}
+function rt1013Aberto(S,a,cur){if(S.rt1013SemRota)return false;for(const T of S.rt1013Tr||[])if(T.dono&&T!==cur)return false;
+  for(const U of RT985.lugares.assentos)if(U!==cur&&U!==S&&U.dono&&U.dono!==a&&U.rt1013Tr&&U.rt1013Tr.indexOf(S)>=0)return false;return true;}
+/* os lugares em que a última tentativa deste morador não chegou (bloqueado, sem rota): ficam de fora da próxima escolha */
+function rt1013Falhos(a){const f={};const H=a.hist||[];for(let i=H.length-1;i>=0&&i>=H.length-2;i--){if(H[i].fim&&H[i].fim!=='ok'&&H[i].fim!=='forçado')f[H[i].lugar]=1;else break;}return f;}
+/* para onde vai quem acabou de ler (ou está de pé): null = não há lugar agora */
+function rt1013Destino(a){const L=RT985.lugares,M=RT985.mapa;if(!L||!M||!L.validado)return null;if(!rt1013Trancas())return null;const cur=a.assentoAtual||null,de=[a.x,a.z];
+  if(cur&&(cur.rt1013Tr||[]).some(T=>T.dono&&T.dono!==a))return null; /* a saída está trancada por quem lê na cadeira do caminho: continua lendo */
+  const falhos=rt1013Falhos(a);const livres=L.assentos.filter(s=>s&&s.ok&&!s.dono&&s!==cur&&!falhos[s.id]&&rt1013Aberto(s,a,cur));const casaOk=k=>RT985.casas&&L.casas[k]&&L.casas[k].ok;
+  const bancos=livres.filter(s=>!s.casa),cads=livres.filter(s=>s.casa&&casaOk(s.casa));
+  const v=RT985.varrer?RT1013_VARRE[a.id]:null;
+  if(v&&cur&&a.ult!=='varrer'&&(v.de==='banco'?!cur.casa:cur.casa===v.de)){const V=L.vassouras[v.vassoura];if(V&&V.ok&&!V.dono&&rt985Rnd()<v.p)return {tipo:'varrer',prm:{vassoura:v.vassoura},S:null};}
+  if(cur&&!cur.casa){const perto=cads.filter(q=>{const p=L.casas[q.casa].fora;return Math.hypot(p[0]-de[0],p[1]-de[1])<=RT1013.cfg.longe;});const s=rt1013Sorteia(perto,de,2,L);return s?{tipo:'casa',prm:{casa:s.casa,faz:'sentar',assento:s.id},S:s}:null;}
+  if(cur&&cur.casa){const s=rt1013Sorteia(bancos,de,2,L);return s?{tipo:'sentar',prm:{onde:'praca',assento:s.id},S:s}:null;}
+  const s=rt1013Sorteia(bancos,de,2,L)||rt1013Sorteia(cads,de,2,L);if(!s)return null;
+  return s.casa?{tipo:'casa',prm:{casa:s.casa,faz:'sentar',assento:s.id},S:s,pe:true}:{tipo:'sentar',prm:{onde:'praca',assento:s.id},S:s,pe:true};}
+function rt1013Tabelas(){
+  if(RT1013.nave){
+    for(const id in RT1013_NAVE){RT985_BANCO[id]=1;const n=RT1013_NAVE[id];if(n&&!HI960_ASSENTOS.some(s=>Math.hypot(s.de[0]-n.de[0],s.de[1]-n.de[1])<.6))HI960_ASSENTOS.push({de:n.de.slice(),x:n.x,z:n.z});}
+    RT985_AGENDA.monge=[['leBanco',{},5],['rezaSent',{},2],['olhaRedor',{},1],['cochila',{},1]];
+    RT985_AGENDA.templario=[['leBanco',{},5],['rezaSent',{},2],['olhaRedor',{},1]];
+    RT985_AGENDA.peregrina=[['leBanco',{},4],['rezaSent',{},2],['olhaRedor',{},1],['cochila',{},1]];
+    delete RT985_INICIO.peregrina;}
+  for(const id in RT1013_VILA){const ag=[['sentar',{onde:'praca'},4],['casa',{casa:'books',faz:'sentar'},2],['casa',{casa:'tavern',faz:'sentar'},2]];
+    const v=RT1013_VARRE[id];if(v)ag.push(['varrer',{vassoura:v.vassoura},1]);RT985_AGENDA[id]=ag;}
+  Object.assign(RT985_INICIO,{patricio:['sentar',{onde:'praca',assento:'praca0'}],leitora:['sentar',{onde:'praca',assento:'praca1'}],
+    frei:['sentar',{onde:'praca',assento:'praca2'}],guilherme:['sentar',{onde:'praca',assento:'praca3'}],
+    copista:['casa',{casa:'books',faz:'sentar',assento:'books1'}],cronista:['casa',{casa:'books',faz:'sentar',assento:'books0'}],
+    gladiador:['casa',{casa:'tavern',faz:'sentar',assento:'tavern2'}]});
+  }
+if(RT1013.on){try{
+  if(typeof RT985_AGENDA!=='undefined'&&typeof RT985_BANCO!=='undefined'&&typeof RT985_INICIO!=='undefined'&&typeof HI960_ASSENTOS!=='undefined'&&typeof rt985Compila==='function'&&typeof rt985Proxima==='function'&&typeof rt985Executa==='function'&&typeof rt985Inicia==='function'&&typeof rt985LugaresBase==='function'){
+    rt1013Tabelas();
+    const lb0=rt985LugaresBase;rt985LugaresBase=function(){const L=lb0.apply(this,arguments);try{if(L&&L.vassouras&&L.vassouras.nave&&!RT1013.vassouraNave){delete L.vassouras.nave;RT1013.stats.semVassouraNave++;}}catch(e){rt1013Erro('vassoura',e);}return L;};
+    const cp0=rt985Compila;rt985Compila=function(a,tipo,prm,inicio){const r=cp0.apply(this,arguments);try{if(r&&RT1013.ligado&&a&&RT1013_VILA[a.id]){const st=r.P.find(s=>s.k==='senta'),le=r.P.find(s=>s.k==='le');
+          if(st&&le){const c=RT1013.cfg,vr=!!RT1013_VARRE[a.id]&&RT985.varrer,f=st.S&&st.S.casa?(vr?c.casaVarre:c.casa):(vr?c.bancoVarre:c.banco);le.dur=rt985Dur(f[0],f[1]);}}}catch(e){rt1013Erro('compila',e);}return r;};
+    const in0=rt985Inicia;rt985Inicia=function(a){const ok=in0.apply(this,arguments);try{if(ok&&RT1013.ligado&&a&&RT1013_VILA[a.id]){const le=(a.passos||[]).find(s=>s.k==='le');
+          if(le){const c=RT1013.cfg,S=a.assentoAtual;if(S&&!S.casa){if(RT1013.rot<0)RT1013.rot=Math.floor(rt985Rnd()*4);const i=((+String(S.id).replace(/\D/g,'')||0)+RT1013.rot)%4;le.dur=c.ini0+i*c.iniPasso+rt985Dur(-20,20);}else le.dur=rt985Dur(c.iniCasa[0],c.iniCasa[1]);}}}catch(e){rt1013Erro('início',e);}return ok;};
+    const ex0=rt985Executa;rt985Executa=function(a,dt,L){try{if(RT1013.ligado&&a&&RT1013_VILA[a.id]&&!a.banco&&!a.rt1013Prox){const p=a.passo;
+          if(p&&p.k==='le'&&p.t+dt>=p.dur){if(rt1013Alguem(a)){p.dur=p.t+dt+rt985Dur(RT1013.cfg.ocupado[0],RT1013.cfg.ocupado[1]);RT1013.stats.esperouVez++;return ex0.apply(this,arguments);}const d=rt1013Destino(a);
+            if(d){a.rt1013Prox=d;if(d.S)d.S.dono=a;RT1013.stats.decisoes++;RT1013.stats[d.tipo==='varrer'?'varrer':(d.tipo==='casa'?'paraCasa':'paraBanco')]++;}
+            else{p.dur=p.t+dt+rt985Dur(RT1013.cfg.mais[0],RT1013.cfg.mais[1]);RT1013.stats.ficouLendo++;}}}}catch(e){rt1013Erro('executa',e);}
+      return ex0.apply(this,arguments);};
+    const px0=rt985Proxima;rt985Proxima=function(a){try{if(RT1013.ligado&&a&&RT1013_VILA[a.id]){let d=a.rt1013Prox||null;a.rt1013Prox=null;
+          if(!d){d=rt1013Destino(a);if(d)RT1013.stats.dePe++;}
+          if(d){const act=rt985Compila(a,d.tipo,Object.assign({},d.prm));if(act)return act;if(d.S&&d.S.dono===a)d.S.dono=null;RT1013.stats.falhas++;}}}catch(e){rt1013Erro('próxima',e);}
+      return px0.apply(this,arguments);};
+    RT1013.instalado=true;RT1013.ligado=true;
+  }else rt1013Erro('instalar','faltam as tabelas ou as funções do RT985/HI960');
+}catch(e){rt1013Erro('instalar',e);}}
+window.__rotinas1013={get estado(){return RT1013.ligado?'ligado':(RT1013.on?(RT1013.instalado?'desligado pelo gancho':'não instalado'):'desligado (?rotinas1013=0 ou sem o RT985)');},
+  get stats(){return Object.assign({},RT1013.stats);},get erros(){return RT1013.erros.slice();},cfg:RT1013.cfg,
+  desliga:()=>{RT1013.ligado=false;return 'desligado';},liga:()=>{RT1013.ligado=RT1013.instalado;return RT1013.ligado?'ligado':'não instalado';},
+  info:()=>{const o={on:RT1013.on,instalado:RT1013.instalado,ligado:RT1013.ligado,nave:RT1013.nave,stats:Object.assign({},RT1013.stats),erros:RT1013.erros.slice(),gente:[],assentos:[]};
+    try{for(const a of RT985.ag||[]){const S=a.assentoAtual;o.gente.push({id:a.id,grupo:a.banco?'nave':(RT1013_VILA[a.id]?'vila':'outro'),x:+a.x.toFixed(2),z:+a.z.toFixed(2),passo:a.passo?a.passo.k:null,atividade:a.ativ?a.ativ.tipo:null,
+          assento:S?S.id:null,sit:+a.pose.sit.toFixed(2),v:+a.v.toFixed(2),resta:a.passo&&a.passo.dur!=null?+(a.passo.dur-a.passo.t).toFixed(0):null,prox:a.rt1013Prox?(a.rt1013Prox.tipo+':'+(a.rt1013Prox.S?a.rt1013Prox.S.id:a.rt1013Prox.prm.vassoura)):null});}
+      const L=RT985.lugares;if(L){for(const s of L.assentos)o.assentos.push({id:s.id,ok:s.ok,dono:s.dono?s.dono.id:null,tranca:(s.rt1013Tr||[]).map(t=>t.id),semRota:!!s.rt1013SemRota});o.vassouras=Object.keys(L.vassouras||{});}}catch(e){o.erroInfo=String(e);}return o;}};
 
 window.__build434={revision:434,family:"web",edition:"en"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
