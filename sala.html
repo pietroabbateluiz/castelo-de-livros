@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1031</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1032</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -175493,6 +175493,71 @@ window.__aneis1031={get estado(){return !NA1031.on?'desligado (?aneis1031=0)':(N
   get stats(){return Object.assign({},NA1031.stats);},get erros(){return NA1031.erros.slice();},
   info:()=>({on:NA1031.on,ativo:NA1031.ativo,sobe:NA1031.sobe,stats:Object.assign({},NA1031.stats),erros:NA1031.erros.slice(),aneis:NA1031.aneis.map(o=>({vertices:o.geometry.attributes.position.count,chao:!!o.geometry.attributes.chao1031}))}),
   mede:()=>na1031Mede(),desfaz:()=>{NA1031.desfeito=true;return na1031Desfaz();},aplica:()=>{NA1031.desfeito=false;return na1031Aplica();}};
+
+/* ===================== v1032 · FANTASIA: OS BAÚS ABERTOS DO TESOURO SAEM DE DENTRO DO DRAGÃO (bloco `BA1032`) =====================
+   Pedido do Luiz (08/12, 09:24, com foto): «O baú fica oscilando conforme ando, aparecendo a pele do dragão. Ajuste. Se precisar trazer o baú
+   mais pra frente, faça» e, às 09:25, «E o baú ali continua pulsando».
+   COMO ERA: os dois baús abertos do tesouro da v1003 (o da coroa, no rumo 127°, e o da ânfora, no rumo 20°) ficam a 0,9–1,0 m da borda da
+   pegada do dragão, com a tampa caída para trás. A pegada é a marca do corpo no chão; o corpo é mais largo a meia altura e ainda respira
+   (o alvo de forma da v379 sobe e alarga o lombo uns 11 cm). A tampa aberta encosta no lombo: as duas superfícies disputam o mesmo lugar,
+   e a pele turquesa atravessa o forro vermelho, mais ou menos a cada respiração e conforme a câmera anda.
+   AGORA: cada baú aberto vai 0,85 m para fora, no rumo dele (para longe do dragão), com tudo o que é dele — caixa, cintas, tampa, fechadura,
+   argolas, a calota de ouro e as moedas de dentro, a gema e o colar, e as moedas que escorrem pela frente. A altura acompanha o monte e a
+   relva no lugar novo (medida com um raio para baixo, antes de mexer; a antiga é a da âncora da v1003). Os montinhos dos lados do baú e o resto do tesouro ficam onde estavam.
+   Só mexe nos vértices e nas instâncias dentro da caixa de cada baú (no espaço do próprio baú). Se o tesouro for refeito, aplica de novo.
+   Chave `?bau1032=0`. Gancho `window.__bau1032`: `estado`, `stats`, `erros`, `info()`, `desfaz()`, `aplica()`. */
+const BA1032_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const BA1032={on:!/[?&#]bau1032=0/i.test(BA1032_Q),T:null,desfeito:false,diario:[],erros:[],q:0,
+  cfg:{passo:.85,baus:[['bau1',0.12,1.2],['bau2',-0.2,1.05]]},stats:{aplicacoes:0,vertices:0,moedas:0,dy:[]}};
+function ba1032Erro(k,e){try{if(BA1032.erros.length<20)BA1032.erros.push(k+': '+String(e&&e.message||e));if(typeof console!=='undefined'&&console.warn)console.warn('v1032 baú',k,e);}catch(x){}}
+function ba1032Z(){try{const H=window.__tesouro1003;return H&&H.S&&H.S.T?H.S.T:null;}catch(e){return null;}}
+function ba1032NaFant(){try{return CUR==='room'&&typeof ROOMS!=='undefined'&&ROOM===ROOMS.fant;}catch(e){return false;}}
+/* altura da superfície (monte ou relva) debaixo de um ponto no espaço do tesouro */
+function ba1032Chao(Z,lx,lz,y0){const T=THREE,g=Z.grupo,rc=new T.Raycaster(),p=new T.Vector3(lx,y0+6,lz).applyMatrix4(g.matrixWorld);rc.set(p,new T.Vector3(0,-1,0));rc.far=14;
+  const alvos=[Z.monte];try{let pr=(typeof COZY355!=='undefined'&&COZY355.ground367&&COZY355.ground367.mesh)?COZY355.ground367.mesh:null;if(!pr&&ROOMS.fant&&ROOMS.fant.scene)ROOMS.fant.scene.traverse(o=>{if(!pr&&o.isMesh&&o.name==='Mansão · prado contínuo integrado ao bosque')pr=o;});if(pr)alvos.push(pr);}catch(e){}
+  /* o monte e o prado têm o raio desligado (raycast vazio): usa o do THREE direto */
+  const hs=[];for(const o of alvos){try{T.Mesh.prototype.raycast.call(o,rc,hs);}catch(e){}}hs.sort((a,b)=>a.distance-b.distance);
+  if(hs.length){const w=hs[0].point.clone();const inv=new T.Matrix4().copy(g.matrixWorld).invert();w.applyMatrix4(inv);return w.y;}return NaN;}
+function ba1032Comp(g){const P=g.attributes.position,n=P.count,pai=new Int32Array(n);for(let i=0;i<n;i++)pai[i]=i;const acha=i=>{while(pai[i]!==i){pai[i]=pai[pai[i]];i=pai[i];}return i;};const une=(a,b)=>{a=acha(a);b=acha(b);if(a!==b)pai[a]=b;};
+  const I=g.index?g.index.array:null,nt=I?I.length:n;for(let t=0;t+2<nt;t+=3){const a=I?I[t]:t,b=I?I[t+1]:t+1,c=I?I[t+2]:t+2;une(a,b);une(b,c);}
+  const mapa=new Map();for(let i=0;i<n;i++){const k=Math.round(P.getX(i)*2e3)+','+Math.round(P.getY(i)*2e3)+','+Math.round(P.getZ(i)*2e3);const j=mapa.get(k);if(j===undefined)mapa.set(k,i);else une(i,j);}
+  const id=new Int32Array(n),num=new Map();let k=0;for(let i=0;i<n;i++){const r=acha(i);let v=num.get(r);if(v===undefined){v=k++;num.set(r,v);}id[i]=v;}return {id,n:k};}
+function ba1032Aplica(Z){const T=THREE,g=Z.grupo;g.updateMatrixWorld(true);const cx=Z.X.cx,cz=Z.X.cz,D=BA1032.cfg.passo;let nv=0,nm=0;const diario=[];
+  for(const [k,giro,s] of BA1032.cfg.baus){const O=Z.locais&&Z.locais[k];if(!O)continue;
+    const a=Math.atan2(O[2]-cz,O[0]-cx),ux=Math.cos(a),uz=Math.sin(a);const ry=-a+Math.PI/2+giro;const fx=Math.sin(ry),fz=Math.cos(ry),rx=Math.cos(ry),rz=-Math.sin(ry);
+    const base=O[1]-0.11*s;
+    /* local do baú: lx (lado), lz (frente), ly (altura acima da base) */
+    const loc=(x,y,z)=>{const dx=x-O[0],dz=z-O[2];return [dx*rx+dz*rz,y-base,dx*fx+dz*fz];};
+    /* a altura antiga é a da âncora (o raio pegaria a calota de ouro de dentro do baú, que é da malha do monte) */const h0=O[1],h1=ba1032Chao(Z,O[0]+ux*D,O[2]+uz*D,O[1]);let dy=(isFinite(h0)&&isFinite(h1))?h1-h0:0;dy=Math.max(-0.6,Math.min(0.3,dy));BA1032.stats.dy.push(+dy.toFixed(3));
+    const naCaixa=(l)=>Math.abs(l[0])<=0.66*s&&l[1]>=-0.15*s&&l[1]<=1.3*s&&l[2]>=-1.05*s&&l[2]<=1.3*s&&(l[2]<=0.42*s||l[1]<=0.75*s);
+    /* peças inteiras (componentes ligados da malha): só entra a peça que cabe toda na caixa do baú — nada fica rasgado ao meio */
+    for(const m of [Z.pm,Z.pf,Z.pg]){if(!m||!m.geometry)continue;const P=m.geometry.attributes.position,comp=ba1032Comp(m.geometry);const nc=comp.n,ok=new Uint8Array(nc).fill(1),cx0=new Float64Array(nc),cz0=new Float64Array(nc),cy0=new Float64Array(nc),cn=new Uint32Array(nc);
+      for(let i=0;i<P.count;i++){const c=comp.id[i];const l=loc(P.getX(i),P.getY(i),P.getZ(i));if(!(Math.abs(l[0])<=0.8*s&&l[1]>=-0.25*s&&l[1]<=1.4*s&&l[2]>=-1.15*s&&l[2]<=1.4*s))ok[c]=0;cx0[c]+=l[0];cy0[c]+=l[1];cz0[c]+=l[2];cn[c]++;}
+      const idx=[];for(let i=0;i<P.count;i++){const c=comp.id[i];if(!ok[c])continue;const mx=cx0[c]/cn[c],my=cy0[c]/cn[c],mz=cz0[c]/cn[c];if(naCaixa([mx,my,mz]))idx.push(i);}
+      for(const i of idx)P.setXYZ(i,P.getX(i)+ux*D,P.getY(i)+dy,P.getZ(i)+uz*D);if(idx.length){P.needsUpdate=true;m.geometry.computeBoundingSphere();m.geometry.computeBoundingBox();diario.push({m,idx,dx:ux*D,dy,dz:uz*D});nv+=idx.length;}}
+    /* a calota de ouro de dentro do baú está na malha do monte: só o que está acima do fundo do baú, dentro das paredes */
+    {const m=Z.monte,P=m.geometry.attributes.position,idx=[];for(let i=0;i<P.count;i++){const l=loc(P.getX(i),P.getY(i),P.getZ(i));if(Math.abs(l[0])<=0.5*s&&Math.abs(l[2])<=0.3*s&&l[1]>=0.33*s&&l[1]<=0.8*s)idx.push(i);}
+      for(const i of idx)P.setXYZ(i,P.getX(i)+ux*D,P.getY(i)+dy,P.getZ(i)+uz*D);if(idx.length){P.needsUpdate=true;m.geometry.computeBoundingSphere();diario.push({m,idx,dx:ux*D,dy,dz:uz*D});nv+=idx.length;}}
+    /* moedas soltas (instâncias): as de dentro e as que escorrem pela frente */
+    const M4=new T.Matrix4(),pos=new T.Vector3(),qq=new T.Quaternion(),sc=new T.Vector3();
+    for(const im of (Z.ims||[])){const lst=[];for(let i=0;i<im.count;i++){im.getMatrixAt(i,M4);pos.setFromMatrixPosition(M4);const l=loc(pos.x,pos.y,pos.z);
+        const dentro=Math.abs(l[0])<=0.5*s&&Math.abs(l[2])<=0.3*s&&l[1]>=0.3*s&&l[1]<=0.85*s;const frente=Math.abs(l[0])<=0.62*s&&l[2]>0.3*s&&l[2]<=1.3*s&&l[1]<=0.75*s;
+        if(!dentro&&!frente)continue;let ddy=dy;if(frente&&!dentro){const a0=ba1032Chao(Z,pos.x,pos.z,pos.y),a1=ba1032Chao(Z,pos.x+ux*D,pos.z+uz*D,pos.y);if(isFinite(a0)&&isFinite(a1))ddy=Math.max(-0.6,Math.min(0.3,a1-a0));}
+        M4.decompose(pos,qq,sc);const ant=M4.clone();pos.x+=ux*D;pos.y+=ddy;pos.z+=uz*D;M4.compose(pos,qq,sc);im.setMatrixAt(i,M4);lst.push([i,ant]);}
+      if(lst.length){im.instanceMatrix.needsUpdate=true;try{im.boundingSphere=null;}catch(e){}diario.push({im,lst});nm+=lst.length;}}
+    /* os brilhos que estavam em cima do baú */
+    for(const p of (Z.pts||[])){const P=p.geometry.attributes.position,idx=[];for(let i=0;i<P.count;i++){const l=loc(P.getX(i),P.getY(i),P.getZ(i));if(naCaixa(l))idx.push(i);}for(const i of idx)P.setXYZ(i,P.getX(i)+ux*D,P.getY(i)+dy,P.getZ(i)+uz*D);if(idx.length){P.needsUpdate=true;diario.push({m:p,idx,dx:ux*D,dy,dz:uz*D});}}
+  }
+  BA1032.diario=diario;BA1032.T=Z;BA1032.stats.aplicacoes++;BA1032.stats.vertices=nv;BA1032.stats.moedas=nm;return nv>0;}
+function ba1032Desfaz(){for(const e of BA1032.diario){try{if(e.im){const M4=new THREE.Matrix4();for(const [i,ant] of e.lst){e.im.setMatrixAt(i,ant);}e.im.instanceMatrix.needsUpdate=true;continue;}
+      const P=e.m.geometry.attributes.position;for(const i of e.idx)P.setXYZ(i,P.getX(i)-e.dx,P.getY(i)-e.dy,P.getZ(i)-e.dz);P.needsUpdate=true;e.m.geometry.computeBoundingSphere();}catch(x){ba1032Erro('desfaz',x);}}
+  BA1032.diario=[];BA1032.T=null;return true;}
+function ba1032Quadro(){if(!BA1032.on||BA1032.desfeito)return;if((++BA1032.q)%15)return;if(!ba1032NaFant())return;const Z=ba1032Z();if(!Z||Z===BA1032.T)return;
+  if(!Z.grupo||!Z.grupo.parent||!Z.locais)return;try{ba1032Aplica(Z);}catch(e){ba1032Erro('aplica',e);BA1032.T=Z;}}
+if(BA1032.on&&typeof polishTick==='function'){try{const ba1032P0=polishTick;polishTick=function(dt){const r=ba1032P0.apply(this,arguments);try{ba1032Quadro();}catch(e){ba1032Erro('quadro',e);}return r;};}catch(e){ba1032Erro('instalar',e);}}
+window.__bau1032={get estado(){return !BA1032.on?'desligado (?bau1032=0)':(BA1032.T?'aplicado':(BA1032.desfeito?'desfeito':'à espera do tesouro'));},get stats(){return JSON.parse(JSON.stringify(BA1032.stats));},get erros(){return BA1032.erros.slice();},
+  info:()=>({on:BA1032.on,aplicado:!!BA1032.T,cfg:BA1032.cfg,stats:JSON.parse(JSON.stringify(BA1032.stats)),erros:BA1032.erros.slice(),pedacos:BA1032.diario.length}),
+  desfaz:()=>{BA1032.desfeito=true;return ba1032Desfaz();},aplica:()=>{BA1032.desfeito=false;BA1032.T=null;return true;}};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
