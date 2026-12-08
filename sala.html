@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1032</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1033</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -175558,6 +175558,59 @@ if(BA1032.on&&typeof polishTick==='function'){try{const ba1032P0=polishTick;poli
 window.__bau1032={get estado(){return !BA1032.on?'desligado (?bau1032=0)':(BA1032.T?'aplicado':(BA1032.desfeito?'desfeito':'à espera do tesouro'));},get stats(){return JSON.parse(JSON.stringify(BA1032.stats));},get erros(){return BA1032.erros.slice();},
   info:()=>({on:BA1032.on,aplicado:!!BA1032.T,cfg:BA1032.cfg,stats:JSON.parse(JSON.stringify(BA1032.stats)),erros:BA1032.erros.slice(),pedacos:BA1032.diario.length}),
   desfaz:()=>{BA1032.desfeito=true;return ba1032Desfaz();},aplica:()=>{BA1032.desfeito=false;BA1032.T=null;return true;}};
+
+/* ===================== v1033 · FANTASIA: AS FOLHAS DOS TUFOS DE FLORES GANHAM FORMA DE FOLHA (bloco `FL1033`) =====================
+   Pedido do Luiz (08/12, 09:26, com foto de um tufo de flores lilás junto do caminho do prado): «As flores desse tufo estão bonitas, mas as
+   folhas precisam melhorar».
+   COMO ERA: as folhas dos arbustos, tufos e canteiros botânicos da v368 (`bot368Leaf`) são todas o mesmo losango de 9 vértices: oito na borda
+   (bico na base, quinas a 38 % do comprimento, bico na ponta) e um no meio, 4 cm acima — oito triângulos em leque. De perto e no Papel elas
+   viram diamantes chapados de duas cores, sem nervura, sem curva e todas iguais.
+   AGORA: cada folha é refeita NO MESMO LUGAR, com o mesmo tamanho, ângulo e cor (o espaço de cada folha é lido dos seus próprios vértices:
+   base, ponta, as duas quinas e o miolo), com uma forma de folha de verdade: pecíolo curto, lâmina lanceolada de borda curva (mais larga a
+   ~40 %, ponta afilada), dobrada na nervura (as bordas descem), arqueada para a ponta e com uma leve torção que muda de folha para folha;
+   a cor desce um pouco na base e na nervura, clareia na borda e varia um nada de folha para folha (cor por vértice, num clone do material
+   da folha, que o Papel mantém como está). São 22 vértices e 26 triângulos por folha (antes 9 e 8).
+   Só nas malhas «368 botanical» da Fantasia, antes da fusão do Leve (a que já estiver fundida é desfeita e volta à fila); uma malha cuja
+   leitura não confere fica como estava. As flores, caules e o resto do jogo não mudam.
+   Chave `?folhas1033=0`. Gancho `window.__folhas1033`: `estado`, `stats`, `erros`, `info()`. */
+const FL1033_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const FL1033={on:!/[?&#]folhas1033=0/i.test(FL1033_Q),feitas:new WeakSet(),q:0,tpl:null,erros:[],stats:{malhas:0,folhas:0,naoConfere:0,vertAntes:0,vertDepois:0,ms:0,fusoes:0}};
+function fl1033Erro(k,e){try{if(FL1033.erros.length<20)FL1033.erros.push(k+': '+String(e&&e.message||e));if(typeof console!=='undefined'&&console.warn)console.warn('v1033 folhas',k,e);}catch(x){}}
+/* o molde, no espaço da folha antiga: x de −0,24 a 0,24 (largura), y de 0 a 1 (comprimento), z para cima da face */
+function fl1033Molde(){if(FL1033.tpl)return FL1033.tpl;const L=[[-0.07,0],[0,0.012],[0.12,0.15],[0.30,0.21],[0.50,0.195],[0.70,0.14],[0.88,0.06]];
+  const P=[],S=[],I=[];const tip=[0,1,0.0];
+  for(let r=0;r<L.length;r++){const y=L[r][0],w=L[r][1];for(const f of [-1,0,1]){const x=f*w;const fold=-0.06*Math.abs(f)*Math.min(1,w/0.1);P.push([x,y,fold]);S.push(f===0?0.78:1.1);}}
+  const n=L.length;for(let r=0;r<n-1;r++)for(let c=0;c<2;c++){const a=r*3+c,b=a+1,d=a+3,e=d+1;I.push(a,d,b,b,d,e);}
+  const ti=P.length;P.push(tip);S.push(1.0);const last=(n-1)*3;for(let c=0;c<2;c++)I.push(last+c,ti,last+c+1);
+  return FL1033.tpl={P,S,I};}
+function fl1033Refaz(m){const g=m.geometry,Pa=g.attributes.position,Ca=g.attributes.color||null,Ix=g.index;if(!Pa||Pa.count%9||Pa.count<9)return false;
+  const T=fl1033Molde(),nv=T.P.length,nf=Pa.count/9;const P=new Float32Array(nf*nv*3),C=Ca?new Float32Array(nf*nv*Ca.itemSize):null,Sh=Ca?null:new Float32Array(nf*nv*3),I=[];let ok=0,bad=0;
+  const v=[];for(let k=0;k<9;k++)v.push([0,0,0]);const X=[0,0,0],Y=[0,0,0],Z=[0,0,0];
+  for(let f=0;f<nf;f++){const o=f*9;for(let k=0;k<9;k++){v[k][0]=Pa.getX(o+k);v[k][1]=Pa.getY(o+k);v[k][2]=Pa.getZ(o+k);}
+    for(let a=0;a<3;a++){Y[a]=v[4][a]-v[0][a];X[a]=(v[6][a]-v[2][a])/0.48;Z[a]=(v[8][a]-v[0][a]-0.45*Y[a])/0.04;}
+    /* confere: as outras quinas têm de cair onde o molde antigo diz */
+    let err=0;const ref=[[1,-.12,.14],[3,-.19,.67],[5,.19,.67],[7,.12,.14]];for(const [k,x,y] of ref)for(let a=0;a<3;a++)err=Math.max(err,Math.abs(v[0][a]+x*X[a]+y*Y[a]-v[k][a]));
+    const len=Math.hypot(Y[0],Y[1],Y[2])||1;const conf=err<=0.02*len+1e-4;const base=f*nv;
+    if(!conf){bad++;for(let k=0;k<nv;k++){const sk=k<9?k:0;for(let a=0;a<3;a++)P[(base+k)*3+a]=v[sk][a];}}
+    else{ok++;const tw=((f*7919)%97)/97-0.5;
+      for(let k=0;k<nv;k++){const p=T.P[k],y=p[1];const z=p[2]+(-0.12*y*y+0.03*y)+tw*0.07*(p[0]/0.24)*Math.max(0,y);for(let a=0;a<3;a++)P[(base+k)*3+a]=v[0][a]+p[0]*X[a]+y*Y[a]+z*Z[a];}}
+    if(C){const it=Ca.itemSize;let r=0,gg=0,b=0,al=1;for(let k=0;k<9;k++){r+=Ca.getX(o+k);gg+=Ca.getY(o+k);b+=Ca.getZ(o+k);}r/=9;gg/=9;b/=9;if(it>3)al=Ca.getW(o);
+      for(let k=0;k<nv;k++){const y=T.P[k][1];const s=conf?T.S[k]*(0.84+0.16*Math.min(1,Math.max(0,y+0.07)/0.35)):1;C[(base+k)*it]=Math.min(1,r*s);C[(base+k)*it+1]=Math.min(1,gg*s);C[(base+k)*it+2]=Math.min(1,b*s*0.98);if(it>3)C[(base+k)*it+3]=al;}}
+    if(Sh){for(let k=0;k<nv;k++){const y=T.P[k][1];const sv=conf?T.S[k]*(0.74+0.26*Math.min(1,Math.max(0,y+0.07)/0.4))*(0.9+0.22*(((f*31+7)%13)/13)):1;Sh[(base+k)*3]=sv*0.9;Sh[(base+k)*3+1]=sv*1.02;Sh[(base+k)*3+2]=sv*0.86;}}
+    if(conf){for(const t of T.I)I.push(base+t);}else{for(let i=0;i<8;i++)I.push(base+8,base+i,base+(i+1)%8);}}
+  if(!ok){FL1033.stats.naoConfere++;return false;}
+  const ng=new THREE.BufferGeometry();ng.setAttribute('position',new THREE.BufferAttribute(P,3));if(C)ng.setAttribute('color',new THREE.BufferAttribute(C,Ca.itemSize));else if(Sh){ng.setAttribute('color',new THREE.BufferAttribute(Sh,3));fl1033Cores(m);}ng.setIndex(I);ng.computeVertexNormals();ng.computeBoundingBox();ng.computeBoundingSphere();
+  ng.userData=Object.assign({},g.userData||{},{fl1033:true});const velha=g;m.geometry=ng;m.userData.fl1033={velha,folhas:nf,ruins:bad};
+  FL1033.stats.malhas++;FL1033.stats.folhas+=ok;FL1033.stats.vertAntes+=Pa.count;FL1033.stats.vertDepois+=P.length/3;return true;}
+/* a cor por vértice liga num CLONE do material da folha (o material pode ser o mesmo de folhas de outras salas, que não têm cor por vértice) */
+function fl1033Cores(m){const o=m.material;if(!o||o.vertexColors)return;const c=o.clone();c.name=o.name;c.userData=Object.assign({},o.userData||{});c.vertexColors=true;c.needsUpdate=true;m.userData.fl1033Mat=o;m.material=c;}
+function fl1033Solta(m,sc){try{const F=typeof FUSAO!=='undefined'&&FUSAO.cenas&&FUSAO.cenas.get(sc);if(!F||!F.grupos||typeof fusaoDesfazer!=='function')return;for(const fg of F.grupos.slice())if(fg.originais&&fg.originais.indexOf(m)>=0){fusaoDesfazer(fg,F,sc);FL1033.stats.fusoes++;}}catch(e){fl1033Erro('fusão',e);}}
+function fl1033Quadro(){if(!FL1033.on)return;if((++FL1033.q)%20)return;let R=null;try{R=(CUR==='room'&&typeof ROOMS!=='undefined'&&ROOM===ROOMS.fant&&ROOM.ready)?ROOM:null;}catch(e){}if(!R||!R.scene)return;
+  const t0=performance.now();const L=[];R.scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||FL1033.feitas.has(o))return;const mt=o.material;if(!mt||Array.isArray(mt))return;const n=(mt.name||'')+' '+(o.name||'');if(/368 botanical/.test(n)&&!/petal/.test(n))L.push(o);});
+  for(const m of L){if(performance.now()-t0>10)break;FL1033.feitas.add(m);try{fl1033Solta(m,R.scene);fl1033Refaz(m);}catch(e){fl1033Erro('refaz',e);}}FL1033.stats.ms+=performance.now()-t0;}
+if(FL1033.on&&typeof polishTick==='function'){try{const fl1033P0=polishTick;polishTick=function(dt){const r=fl1033P0.apply(this,arguments);try{fl1033Quadro();}catch(e){fl1033Erro('quadro',e);}return r;};}catch(e){fl1033Erro('instalar',e);}}
+window.__folhas1033={get estado(){return !FL1033.on?'desligado (?folhas1033=0)':(FL1033.stats.malhas?'refeitas':'à espera da Fantasia');},get stats(){return Object.assign({},FL1033.stats);},get erros(){return FL1033.erros.slice();},
+  info:()=>({on:FL1033.on,stats:Object.assign({},FL1033.stats),erros:FL1033.erros.slice()})};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
