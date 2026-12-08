@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1029</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1030</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -175390,6 +175390,62 @@ if(TL1029.on){try{
 }catch(e){tl1029Erro('instalar',e);}}
 window.__longo1029={get estado(){return !TL1029.on?'desligado (?longo1029=0)':(TL1029.stats.refeitos?'compridos':'à espera');},get stats(){return Object.assign({},TL1029.stats);},get erros(){return TL1029.erros.slice();},
   info:()=>{const o={on:TL1029.on,stats:Object.assign({},TL1029.stats),erros:TL1029.erros.slice()};try{o.hall1=(V222.hall[1]||[]).map(T=>T.genre+' La '+T.La+' cort '+(T.cort?T.cort.alvo+'/'+T.cort.v.toFixed(2):'-'));}catch(e){}return o;}};
+
+/* ===================== v1030 · FANTASIA: A NÉVOA DO LIMITE PARA DE RISCAR UMA LINHA RETA NO GRAMADO (bloco `NL1030`) =====================
+   Pedido do Luiz (07/12, 15:39, com uma foto do gramado da Fantasia): «essa linha? se apaga quando me aproximo»; confirmado em 08/12, 06:40:
+   «isso, fantasia».
+   COMO ERA: a v239 contorna a área de andar da clareira com duas cortinas verticais de névoa, a 6 e a 16 m da borda (curvas paralelas à
+   cápsula x = 0, z −43…0, raio 21, a 27 e a 37 m do eixo; retas nos lados x = ±27 e ±37). Cada cortina vai de 3,2 m abaixo do chão até
+   7,5 / 11 m de altura e na altura do chão já está quase cheia (97 % da força): onde ela corta o gramado fica um degrau — do lado de cá a
+   relva limpa, do lado de lá a relva vista através da névoa, mais clara e azulada —, uma linha reta nos lados da cápsula. De perto
+   (de 13 a 3,5 m da câmera) a cortina some de propósito, e a linha some junto.
+   AGORA: a cortina nasce transparente no próprio chão e engrossa ao subir (nada no chão, cheia a 2,6 m), medida a partir do chão sob cada
+   ponto dela: a altura do terreno fica gravada por vértice (`R.floorY` nos ~400 pontos das duas curvas), medida de novo a cada entrada na
+   Fantasia (o relevo dos outeiros da v880 entra no `setActive`). O olhar do leitor atravessa a cortina tanto mais alto quanto mais longe está
+   o chão do lado de lá, então a névoa sobre o gramado cresce aos poucos com a distância, em vez de começar num risco. Copas, vales e colinas
+   continuam enevoados (o olhar que passa acima de 2,6 m encontra a mesma névoa de antes). Nada mais muda: cor, fiapos, o vão da porta e o
+   sumiço de perto.
+   Chave `?limite1030=0`. Gancho `window.__limite1030`: `estado`, `stats`, `erros`, `info()`, `mede()`, `desfaz()`, `aplica()`. */
+const NL1030_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const NL1030={on:!/[?&#]limite1030=0/i.test(NL1030_Q),ativo:false,sobe:2.6,faixas:[],dentro:false,tEntrou:0,proxima:0,erros:[],
+  stats:{faixas:0,pontos:0,medicoes:0,semChao:0,chaoMin:null,chaoMax:null,ultimaMs:0}};
+const NL1030_DE='float y=vW.y;float perfil=smoothstep(-3.2,0.2,y)';
+function nl1030Erro(k,e){try{if(NL1030.erros.length<20)NL1030.erros.push(k+': '+String(e&&e.message||e));if(typeof console!=='undefined'&&console.warn)console.warn('v1030 limite',k,e);}catch(x){}}
+function nl1030Sala(){try{return (typeof ROOMS!=='undefined'&&ROOMS.fant)?ROOMS.fant:null;}catch(e){return null;}}
+function nl1030Faixas(){try{if(typeof C239==='undefined'||!C239.cortinas)return [];return C239.cortinas.filter(m=>m&&m.isMesh&&m.material&&m.material.isShaderMaterial&&m.geometry&&m.geometry.attributes.position);}catch(e){return [];}}
+function nl1030Chao(R,x,z){let h=NaN;try{if(R&&typeof R.floorY==='function')h=+R.floorY(x,z);}catch(e){}if(!isFinite(h)){NL1030.stats.semChao++;return 0;}return h;}
+function nl1030Mede(){const R=nl1030Sala(),t0=performance.now();let pts=0,mn=Infinity,mx=-Infinity;const V=new THREE.Vector3();
+  for(const m of NL1030.faixas){try{const g=m.geometry,P=g.attributes.position,n=P.count;let A=g.attributes.chao;
+      if(!A||A.count!==n){A=new THREE.BufferAttribute(new Float32Array(n),1);g.setAttribute('chao',A);}
+      m.updateMatrixWorld(true);
+      for(let i=0;i<n;i+=2){V.set(P.getX(i),P.getY(i),P.getZ(i)).applyMatrix4(m.matrixWorld);const h=nl1030Chao(R,V.x,V.z);A.setX(i,h);if(i+1<n)A.setX(i+1,h);pts++;if(h<mn)mn=h;if(h>mx)mx=h;}
+      A.needsUpdate=true;}catch(e){nl1030Erro('medir',e);}}
+  const S=NL1030.stats;S.medicoes++;S.pontos=pts;if(pts){S.chaoMin=+mn.toFixed(2);S.chaoMax=+mx.toFixed(2);}S.ultimaMs=+(performance.now()-t0).toFixed(1);return pts;}
+function nl1030Shader(m,liga){const mat=m.material;if(!mat||!mat.isShaderMaterial)return false;const ud=mat.userData||(mat.userData={});
+  if(liga){if(ud.nl1030)return true;const vs=mat.vertexShader,fs=mat.fragmentShader;
+    if(fs.indexOf(NL1030_DE)<0||fs.indexOf('varying vec3 vW;')<0||vs.indexOf('varying vec3 vW;')<0||vs.indexOf('vW=w.xyz;')<0)return false;
+    ud.nl1030={vs,fs};
+    mat.vertexShader=vs.replace('varying vec3 vW;','varying vec3 vW;attribute float chao;varying float vChao1030;').replace('vW=w.xyz;','vW=w.xyz;vChao1030=chao;');
+    mat.fragmentShader=fs.replace('varying vec3 vW;','varying vec3 vW;varying float vChao1030;').replace(NL1030_DE,'float y=vW.y-vChao1030;float perfil=smoothstep(0.0,'+NL1030.sobe.toFixed(2)+',y)');
+    mat.needsUpdate=true;return true;}
+  if(!ud.nl1030)return true;mat.vertexShader=ud.nl1030.vs;mat.fragmentShader=ud.nl1030.fs;delete ud.nl1030;mat.needsUpdate=true;return true;}
+function nl1030Aplica(){const L=nl1030Faixas();if(!L.length)return false;NL1030.faixas=L.slice();nl1030Mede();let n=0;
+  for(const m of L){try{if(nl1030Shader(m,true))n++;}catch(e){nl1030Erro('sombreador',e);}}
+  NL1030.stats.faixas=n;NL1030.ativo=n>0;return NL1030.ativo;}
+function nl1030Desfaz(){for(const m of NL1030.faixas){try{nl1030Shader(m,false);}catch(e){nl1030Erro('desfazer',e);}}NL1030.ativo=false;NL1030.stats.faixas=0;return true;}
+function nl1030Tique(){if(!NL1030.on)return;
+  if(!NL1030.ativo){if(NL1030.desfeito)return;if(nl1030Faixas().length)nl1030Aplica();return;}
+  let aqui=false;try{aqui=(CUR==='room'&&typeof ROOM!=='undefined'&&ROOM===nl1030Sala()&&!!ROOM.ready);}catch(e){}
+  const agora=performance.now();
+  if(aqui&&!NL1030.dentro){NL1030.dentro=true;NL1030.tEntrou=agora;NL1030.proxima=agora+1500;}
+  else if(!aqui)NL1030.dentro=false;
+  if(aqui&&NL1030.proxima&&agora>=NL1030.proxima){nl1030Mede();const d=agora-NL1030.tEntrou;NL1030.proxima=d<60000?agora+(d<10000?4000:15000):0;}}
+if(NL1030.on){const nl1030Vigia=setInterval(()=>{try{nl1030Tique();}catch(e){nl1030Erro('vigia',e);}},1000);NL1030.vigia=nl1030Vigia;}
+window.__limite1030={get estado(){return !NL1030.on?'desligado (?limite1030=0)':(NL1030.ativo?'aplicado':(NL1030.desfeito?'desfeito':'à espera das cortinas da v239'));},
+  get stats(){return Object.assign({},NL1030.stats);},get erros(){return NL1030.erros.slice();},
+  info:()=>{const o={on:NL1030.on,ativo:NL1030.ativo,sobe:NL1030.sobe,stats:Object.assign({},NL1030.stats),erros:NL1030.erros.slice()};
+    try{o.cortinas=NL1030.faixas.map(m=>({nome:m.name,vertices:m.geometry.attributes.position.count,chao:!!m.geometry.attributes.chao,remendada:!!(m.material.userData&&m.material.userData.nl1030)}));}catch(e){}return o;},
+  mede:()=>nl1030Mede(),desfaz:()=>{NL1030.desfeito=true;return nl1030Desfaz();},aplica:()=>{NL1030.desfeito=false;return nl1030Aplica();}};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
