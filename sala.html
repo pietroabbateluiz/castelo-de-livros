@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1030</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1031</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -175446,6 +175446,53 @@ window.__limite1030={get estado(){return !NL1030.on?'desligado (?limite1030=0)':
   info:()=>{const o={on:NL1030.on,ativo:NL1030.ativo,sobe:NL1030.sobe,stats:Object.assign({},NL1030.stats),erros:NL1030.erros.slice()};
     try{o.cortinas=NL1030.faixas.map(m=>({nome:m.name,vertices:m.geometry.attributes.position.count,chao:!!m.geometry.attributes.chao,remendada:!!(m.material.userData&&m.material.userData.nl1030)}));}catch(e){}return o;},
   mede:()=>nl1030Mede(),desfaz:()=>{NL1030.desfeito=true;return nl1030Desfaz();},aplica:()=>{NL1030.desfeito=false;return nl1030Aplica();}};
+
+/* ===================== v1031 · FANTASIA: A NÉVOA DO HORIZONTE PARA DE RISCAR UMA LINHA NO PRADO DO DRAGÃO (bloco `NA1031`) =====================
+   Pedido do Luiz (07/12, 15:39: «essa linha? se apaga quando me aproximo»; 08/12, 09:24, com fotos: «A linha branca que falei é essa, pegue o
+   dragão como referência» · «Veja claramente»; 10:51: estava no Papel).
+   COMO ERA: a Oficina da Floresta põe em volta do mundo cinco cilindros abertos de névoa (a «bruma do horizonte»: raios 36, 55, 79, 107 e 136,
+   uma faixa macia no terço de baixo de cada um, `BackSide`, sem gravar profundidade). Quando a Fantasia cresceu para o prado da Mansão,
+   os cilindros foram esticados numa elipse que acompanha o mundo (o primeiro vai de x −40 a 40 e de z −187 a 36) — e o primeiro passa
+   DENTRO do prado andável, a leste do dragão adormecido, colado no tesouro (x ≈ 38 em z −157). A parede de névoa corta o gramado já com
+   força (a faixa tem o centro abaixo do chão), então onde ela encosta na relva fica um risco reto e, do lado de lá, a relva vista através
+   da bruma — mais clara e esbranquiçada. A linha «sai do tesouro» e muda de lugar quando o leitor anda (só se vê a parede do lado de dentro);
+   no Papel, com o céu e a relva chapados, ela fica bem mais forte. O segundo cilindro faz o mesmo na beira do prado (x ≈ 60).
+   AGORA: a névoa dos cilindros nasce transparente no chão e engrossa ao subir (nada no chão, cheia a 2,6 m acima dele), medida a partir do
+   chão sob cada coluna do cilindro (atributo `chao1031` por vértice, `R.floorY` nas 101 colunas de cada um, de novo a cada entrada na
+   Fantasia). O olhar atravessa a parede tanto mais alto quanto mais longe está o chão de lá: a bruma cresce com a distância, sem risco.
+   O horizonte (copas, vales, colinas) continua enevoado pela parte de cima das faixas e pela névoa da v239; cor, ondulação e fiapos iguais.
+   Chave `?aneis1031=0`. Gancho `window.__aneis1031`: `estado`, `stats`, `erros`, `info()`, `mede()`, `desfaz()`, `aplica()`. */
+const NA1031_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const NA1031={on:!/[?&#]aneis1031=0/i.test(NA1031_Q),ativo:false,desfeito:false,sobe:2.6,aneis:[],mats:[],dentro:false,tEntrou:0,proxima:0,erros:[],
+  stats:{aneis:0,materiais:0,medicoes:0,colunas:0,chaoMin:null,chaoMax:null,ultimaMs:0}};
+const NA1031_DE='float alpha=ribbon*wisps*.40;';
+function na1031Erro(k,e){try{if(NA1031.erros.length<20)NA1031.erros.push(k+': '+String(e&&e.message||e));if(typeof console!=='undefined'&&console.warn)console.warn('v1031 névoa',k,e);}catch(x){}}
+function na1031Sala(){try{return (typeof ROOMS!=='undefined'&&ROOMS.fant)?ROOMS.fant:null;}catch(e){return null;}}
+function na1031Acha(){const R=na1031Sala(),L=[];if(!R||!R.scene)return L;try{R.scene.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return;const m=o.material;if(!m||Array.isArray(m)||!m.isShaderMaterial)return;
+    const fs=String(m.fragmentShader||'');if(fs.indexOf('uvMist')>=0&&(fs.indexOf(NA1031_DE)>=0||(m.userData&&m.userData.na1031)))L.push(o);});}catch(e){na1031Erro('achar',e);}return L;}
+function na1031Mede(){const R=na1031Sala(),t0=performance.now(),V=new THREE.Vector3();let n=0,mn=Infinity,mx=-Infinity;
+  for(const o of NA1031.aneis){try{const g=o.geometry,P=g.attributes.position,c=P.count;let A=g.attributes.chao1031;if(!A||A.count!==c){A=new THREE.BufferAttribute(new Float32Array(c),1);g.setAttribute('chao1031',A);}
+      o.updateMatrixWorld(true);for(let i=0;i<c;i++){V.set(P.getX(i),P.getY(i),P.getZ(i)).applyMatrix4(o.matrixWorld);let h=0;try{h=R&&typeof R.floorY==='function'?+R.floorY(V.x,V.z):0;}catch(e){h=0;}if(!isFinite(h))h=0;h=Math.max(-3,Math.min(4,h));A.setX(i,h);n++;if(h<mn)mn=h;if(h>mx)mx=h;}
+      A.needsUpdate=true;}catch(e){na1031Erro('medir',e);}}
+  const S=NA1031.stats;S.medicoes++;S.colunas=n;if(n){S.chaoMin=+mn.toFixed(2);S.chaoMax=+mx.toFixed(2);}S.ultimaMs=+(performance.now()-t0).toFixed(1);return n;}
+function na1031Shader(m,liga){const ud=m.userData||(m.userData={});
+  if(liga){if(ud.na1031)return true;const vs=m.vertexShader,fs=m.fragmentShader;if(fs.indexOf(NA1031_DE)<0||vs.indexOf('void main(){')<0||vs.indexOf('gl_Position=')<0)return false;ud.na1031={vs,fs};
+    m.vertexShader=vs.replace('void main(){','attribute float chao1031;varying float vAlt1031;void main(){vAlt1031=(modelMatrix*vec4(position,1.)).y-chao1031;');
+    m.fragmentShader=fs.replace('void main(){','varying float vAlt1031;void main(){').replace(NA1031_DE,'float alpha=ribbon*wisps*.40*smoothstep(0.0,'+NA1031.sobe.toFixed(2)+',vAlt1031);');
+    m.needsUpdate=true;return true;}
+  if(!ud.na1031)return true;m.vertexShader=ud.na1031.vs;m.fragmentShader=ud.na1031.fs;delete ud.na1031;m.needsUpdate=true;return true;}
+function na1031Aplica(){const L=na1031Acha();if(!L.length)return false;NA1031.aneis=L;na1031Mede();const mats=[];for(const o of L)if(mats.indexOf(o.material)<0)mats.push(o.material);let k=0;
+  for(const m of mats){try{if(na1031Shader(m,true))k++;}catch(e){na1031Erro('sombreador',e);}}NA1031.mats=mats;NA1031.stats.aneis=L.length;NA1031.stats.materiais=k;NA1031.ativo=k>0;return NA1031.ativo;}
+function na1031Desfaz(){for(const m of NA1031.mats){try{na1031Shader(m,false);}catch(e){na1031Erro('desfazer',e);}}NA1031.ativo=false;NA1031.stats.materiais=0;return true;}
+function na1031Tique(){if(!NA1031.on||NA1031.desfeito)return;let aqui=false;try{aqui=(CUR==='room'&&typeof ROOM!=='undefined'&&ROOM===na1031Sala()&&!!ROOM.ready);}catch(e){}
+  if(!NA1031.ativo){if(na1031Sala()&&na1031Sala().scene)na1031Aplica();return;}
+  const agora=performance.now();if(aqui&&!NA1031.dentro){NA1031.dentro=true;NA1031.tEntrou=agora;NA1031.proxima=agora+1500;}else if(!aqui)NA1031.dentro=false;
+  if(aqui&&NA1031.proxima&&agora>=NA1031.proxima){if(NA1031.aneis.some(o=>!o.parent))NA1031.ativo=false;else{na1031Mede();const d=agora-NA1031.tEntrou;NA1031.proxima=d<60000?agora+(d<10000?4000:15000):0;}}}
+if(NA1031.on){NA1031.vigia=setInterval(()=>{try{na1031Tique();}catch(e){na1031Erro('vigia',e);}},1000);}
+window.__aneis1031={get estado(){return !NA1031.on?'desligado (?aneis1031=0)':(NA1031.ativo?'aplicado':(NA1031.desfeito?'desfeito':'à espera da névoa do horizonte'));},
+  get stats(){return Object.assign({},NA1031.stats);},get erros(){return NA1031.erros.slice();},
+  info:()=>({on:NA1031.on,ativo:NA1031.ativo,sobe:NA1031.sobe,stats:Object.assign({},NA1031.stats),erros:NA1031.erros.slice(),aneis:NA1031.aneis.map(o=>({vertices:o.geometry.attributes.position.count,chao:!!o.geometry.attributes.chao1031}))}),
+  mede:()=>na1031Mede(),desfaz:()=>{NA1031.desfeito=true;return na1031Desfaz();},aplica:()=>{NA1031.desfeito=false;return na1031Aplica();}};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
