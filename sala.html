@@ -114,7 +114,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1039</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1040</title><meta name="robots" content="noindex,nofollow"><script>/* v816 · medição na máquina de verdade (?medir816=1) e telas 2D de textura no processador (?canvas816=1) — ver o bloco MD816 no fim do script do jogo */
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -176344,6 +176344,43 @@ if(FA1039.on){
       return r;});}catch(e){fa1039Erro('finishRoom',e);}
 }
 window.__faroeste1039={get estado(){return FA1039.on?'ligado':'desligado (?faroeste1039=0)';},get stats(){return JSON.parse(JSON.stringify(FA1039.stats));},get erros(){return FA1039.erros.slice();},get pendentes(){return Object.assign({},FA1039.pend);}};
+
+/* ===================== v1040 · FANTASMAS E ESQUELETOS SEM VÉRTICES INVÁLIDOS (bloco `NV1040`) =====================
+   Achado da varredura de 08/12 (pedido do Luiz: «faça todas as correções»).
+   COMO ERA: três peças esculpidas nasciam com alguns vértices de posição inválida (NaN): as mangas de sino dos fantasmas da v918 (sala de
+   Terror e Horror; na boca da manga a direção da curva fica com comprimento zero), as costelas do esqueleto arremessador de ossos da v918
+   (Galeria do Hall 7; um trecho de tubo com dois pontos iguais) e as costelas do esqueleto sentado da v922 (o mesmo código). O three.js
+   reclamava no console a cada medida da peça (19 a 30 vezes ao entrar no Terror e no Hall 7: «computeBoundingSphere(): Computed radius is
+   NaN») e os triângulos daqueles pontos sumiam (furinhos).
+   AGORA: enquanto essas peças são montadas (`in918TuboLiso`, `in918LaminaG`, `cr922TuboLiso`, `cr922LaminaG`), um vértice inválido é posto
+   na média dos vizinhos de triângulo (ou no vizinho válido mais perto, se não houver) antes de a peça ser medida; a normal inválida vira a
+   dos vizinhos. Nada muda nas peças que já nasciam certas.
+   Chave `?nan1040=0`. Gancho `window.__nan1040`: `estado`, `stats` (pecas, vertices), `erros`. */
+const NV1040_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const NV1040={on:!/[?&#]nan1040=0/i.test(NV1040_Q),dentro:0,erros:[],stats:{pecas:0,vertices:0,normais:0,onde:{}}};
+function nv1040Erro(k,e){try{if(NV1040.erros.length<20)NV1040.erros.push(k+': '+String(e&&e.message||e).slice(0,200));}catch(x){}}
+function nv1040Limpa(g,onde){try{const p=g&&g.attributes&&g.attributes.position;if(!p||!p.array)return 0;const a=p.array,n=p.count,isz=p.itemSize||3;if(isz!==3)return 0;
+    const ok=i=>a[i*3]===a[i*3]&&a[i*3+1]===a[i*3+1]&&a[i*3+2]===a[i*3+2];const bad=[];for(let i=0;i<n;i++)if(!ok(i))bad.push(i);if(!bad.length)return 0;
+    const S=new Float64Array(n*3),K=new Uint16Array(n);const ix=g.index&&g.index.array;
+    if(ix){for(let t=0;t+2<ix.length;t+=3){const v0=ix[t],v1=ix[t+1],v2=ix[t+2];for(const [x,y,z] of [[v0,v1,v2],[v1,v0,v2],[v2,v0,v1]]){if(ok(x))continue;for(const w of [y,z])if(ok(w)){S[x*3]+=a[w*3];S[x*3+1]+=a[w*3+1];S[x*3+2]+=a[w*3+2];K[x]++;}}}}
+    else{for(let t=0;t+2<n;t+=3){for(let q=0;q<3;q++){const x=t+q;if(ok(x))continue;for(const w of [t,t+1,t+2])if(w!==x&&ok(w)){S[x*3]+=a[w*3];S[x*3+1]+=a[w*3+1];S[x*3+2]+=a[w*3+2];K[x]++;}}}}
+    for(const i of bad){if(K[i]){a[i*3]=S[i*3]/K[i];a[i*3+1]=S[i*3+1]/K[i];a[i*3+2]=S[i*3+2]/K[i];continue;}let j=-1;for(let d=1;d<n&&j<0;d++){if(i-d>=0&&ok(i-d))j=i-d;else if(i+d<n&&ok(i+d))j=i+d;}
+      if(j>=0){a[i*3]=a[j*3];a[i*3+1]=a[j*3+1];a[i*3+2]=a[j*3+2];}else{a[i*3]=0;a[i*3+1]=0;a[i*3+2]=0;}}
+    p.needsUpdate=true;const nn=g.attributes.normal;if(nn&&nn.array&&nn.itemSize===3){const b=nn.array;for(let i=0;i<nn.count;i++){if(b[i*3]===b[i*3]&&b[i*3+1]===b[i*3+1]&&b[i*3+2]===b[i*3+2])continue;
+        let j=-1;for(let d=1;d<nn.count&&j<0;d++){const ii=i-d,jj=i+d;if(ii>=0&&b[ii*3]===b[ii*3]&&b[ii*3+1]===b[ii*3+1])j=ii;else if(jj<nn.count&&b[jj*3]===b[jj*3]&&b[jj*3+1]===b[jj*3+1])j=jj;}
+        if(j>=0){b[i*3]=b[j*3];b[i*3+1]=b[j*3+1];b[i*3+2]=b[j*3+2];}else{b[i*3]=0;b[i*3+1]=1;b[i*3+2]=0;}NV1040.stats.normais++;}nn.needsUpdate=true;}
+    NV1040.stats.pecas++;NV1040.stats.vertices+=bad.length;const k=onde||'?';NV1040.stats.onde[k]=(NV1040.stats.onde[k]||0)+bad.length;return bad.length;}catch(e){nv1040Erro('limpa',e);return 0;}}
+if(NV1040.on){
+  /* durante a montagem dessas peças, a medida da esfera limpa antes os vértices inválidos (assim o three.js não reclama) */
+  try{const P=THREE.BufferGeometry.prototype,c0=P.computeBoundingSphere;P.computeBoundingSphere=function(){if(NV1040.dentro>0)nv1040Limpa(this,'medida');return c0.apply(this,arguments);};}catch(e){nv1040Erro('esfera',e);}
+  const embrulhaF=nome=>{try{const f0=eval(nome);if(typeof f0!=='function')return;const w=function(){NV1040.dentro++;try{const g=f0.apply(this,arguments);if(g&&g.isBufferGeometry)nv1040Limpa(g,nome);return g;}finally{NV1040.dentro--;}};
+      if(nome==='in918TuboLiso')in918TuboLiso=w;else if(nome==='cr922TuboLiso')cr922TuboLiso=w;}catch(e){nv1040Erro('embrulho '+nome,e);}};
+  const embrulhaG=nome=>{try{const f0=eval(nome);if(typeof f0!=='function')return;const w=function*(){NV1040.dentro++;try{const g=yield* f0.apply(this,arguments);if(g&&g.isBufferGeometry)nv1040Limpa(g,nome);return g;}finally{NV1040.dentro--;}};
+      if(nome==='in918LaminaG')in918LaminaG=w;else if(nome==='cr922LaminaG')cr922LaminaG=w;}catch(e){nv1040Erro('embrulho '+nome,e);}};
+  if(typeof in918TuboLiso==='function')embrulhaF('in918TuboLiso');if(typeof cr922TuboLiso==='function')embrulhaF('cr922TuboLiso');
+  if(typeof in918LaminaG==='function')embrulhaG('in918LaminaG');if(typeof cr922LaminaG==='function')embrulhaG('cr922LaminaG');
+}
+window.__nan1040={get estado(){return NV1040.on?'ligado':'desligado (?nan1040=0)';},get stats(){return JSON.parse(JSON.stringify(NV1040.stats));},get erros(){return NV1040.erros.slice();}};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
