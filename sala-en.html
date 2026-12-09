@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1047</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1048</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -154962,6 +154962,72 @@ if(GD1047.on&&typeof pro4CalmaAtiva==='function'&&typeof caveirasTick==='functio
 }
 window.__guarda1047={get estado(){return GD1047.on?'ligado':'desligado (?guarda1047=0)';},get stats(){return JSON.parse(JSON.stringify(GD1047.stats));},get erros(){return GD1047.erros.slice();},
   get vale(){return gd1047Vale();},get guarda(){const G=GD1047.guarda;return G?{id:G.id,tipo:G.tipo,viva:!!G.viva,hp:G.hp,x:+(+G.x).toFixed(1),z:+(+G.z).toFixed(1),visivel:!!(G.g&&G.g.visible)}:null;}};
+
+/* ===================== v1048 · MEMÓRIA EM PLACA FRACA: AS SALAS DO ANDAR SÓ SÃO MONTADAS QUANDO O LEITOR VAI ATÉ A PORTA (bloco `MH1048`) =====================
+   RELATO (Luiz, 09/12): jogando do começo sem webmaster, fez o prólogo, foi para o Hall e, já no corredor da Fantasia, o jogo
+   caiu, com uma caixa de mensagem do Windows. Na segunda vez, sem o prólogo, deu certo.
+   REPRODUZIDO (navegador de testes, v1037): prólogo → Hall 1 → corredor da Fantasia derrubou a página por falta de memória; sem
+   o prólogo, não caiu, mas chegou a ~4,4 GB (2,2 GB de página + 1,8 GB de placa) ao entrar na Fantasia.
+   CAUSA: o jogo deixa montadas e carregadas na placa todas as salas do andar — a montagem dos bastidores (v523/v686) monta, uma
+   a uma, as salas do andar durante a caminhada do prólogo, com o leitor parado e quando ele passa a menos de 7 m de uma porta (o
+   prólogo devolve o leitor ao Hall a 3,3 m da porta da Histórica, que começa a ser montada na hora: +1 GB); a preparação dos
+   corredores (v222) aquece as salas montadas, inclusive de dentro de outra sala, depois que a v659 as tirou da placa. Com a
+   Fantasia (4,7 M de triângulos) somada à Histórica, à sala do prólogo e ao resto, a memória acaba numa placa integrada, que usa a
+   RAM do computador.
+   AGORA, só no Leve/Papel e em placa fraca (`GPU_FRACA`, a mesma sonda da v670 — Intel UHD, integradas, celulares):
+   (1) nos bastidores, uma sala do andar só começa a ser montada quando o leitor está a menos de 7 m da porta dela E se aproximou
+       pelo menos 1 m desde que chegou ao Hall (chegar ao lado de uma porta não basta); dentro de uma sala e no prólogo, nada é
+       montado nos bastidores. A chegada a um andar pela escada ou pelo elevador, que pedia as 5 salas do andar de uma vez, segue
+       a mesma regra.
+   (2) a preparação dos corredores segue a mesma regra para salas ainda não montadas e, dentro de uma sala, não aquece as outras
+       salas do andar (a v659 acabou de soltá-las da placa).
+   (3) terminado o roubo do prólogo, o corredor do prólogo solta a placa (geometrias e texturas que nenhuma cena à vista usa).
+   (4) em qualquer aparelho e qualidade: a montagem dos bastidores não começa enquanto a preparação de um corredor está montando
+       uma sala. As duas podiam montar a MESMA sala ao mesmo tempo (a do corredor marca `buildBusy`, mas os bastidores só olhavam
+       `buildIt`); no teste, depois do prólogo, a Histórica montada pelas duas quebrou com «Cannot read properties of undefined
+       (reading 'historical209')» e ficou pela metade, com memória dobrada enquanto durou.
+   Efeito: a sala nova é montada ao se aproximar da porta; se não terminar antes de cruzar, aparece a tela «Abrindo sala» (o
+   caminho antigo). Clássico, Alto, Ultra e placas fortes não mudam.
+   Chave: ?memoria1048=0. Gancho: window.__memoria1048. */
+const MH1048_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const MH1048={on:!/[?&#]memoria1048=0/i.test(MH1048_Q),forca:/[?&#]memoria1048=1/i.test(MH1048_Q),erros:[],sig:'',chegada:{},prologoSolto:false,q:0,
+  stats:{esperouCorredor:0,bastidoresSegurados:0,bastidoresPermitidos:0,corredoresSegurados:0,prologoItens:null,ultimaPermitida:null}};
+function mh1048Erro(k,e){try{if(MH1048.erros.length<20)MH1048.erros.push(k+': '+String(e&&e.message||e).slice(0,200));}catch(x){}}
+function mh1048Vale(){if(!MH1048.on)return false;try{if(!Q.lite)return false;if(MH1048.forca)return true;return (typeof GPU_FRACA!=='undefined')?!!GPU_FRACA:false;}catch(e){return false;}}
+function mh1048Pos(){return {x:(MODE==='fp'?P.x:CH.x),z:(MODE==='fp'?P.z:CH.z)};}
+function mh1048Porta(H,key){const L=(H&&H.doors)||[];for(const g of L){const T=g.userData&&g.userData.vest222;if(T&&T.key===key)return {x:T.ox,z:T.oz};const gn=g.userData&&g.userData.genre;if(gn&&(gn===key||GENRE_ROOM[gn]===key)){try{const f=doorFront(g,0.4);return {x:f[0],z:f[1]};}catch(e){}}}return null;}
+function mh1048Chegada(){try{if(CUR!=='hall'){MH1048.sig=CUR+'|'+(typeof CUR_GENRE!=='undefined'?CUR_GENRE:'');return;}const sig='hall|'+HALLN;if(MH1048.sig===sig)return;MH1048.sig=sig;MH1048.chegada={};
+    const H=HALLS[HALLN],p=mh1048Pos();for(const g of ((H&&H.doors)||[])){const gn=g.userData&&g.userData.genre;const key=(g.userData&&g.userData.vest222&&g.userData.vest222.key)||(gn&&GENRE_ROOM[gn])||gn;if(!key)continue;const d=mh1048Porta(H,key);if(d)MH1048.chegada[key]=Math.hypot(d.x-p.x,d.z-p.z);}}catch(e){mh1048Erro('chegada',e);}}
+function mh1048Aproximou(key,dist,raio){if(!(dist<=raio))return false;const d0=MH1048.chegada[key];return d0===undefined||dist<d0-1.0||dist<1.6;}
+function mh1048Bastidores(){
+  if(CUR!=='hall'){MH1048.stats.bastidoresSegurados++;return null;}mh1048Chegada();
+  const H=HALLS[HALLN],p=mh1048Pos();let melhor=null,bd=1e9;
+  for(const k of esc523Chaves(HALLN).filter(esc523Falta)){const d=mh1048Porta(H,k);if(!d)continue;const dist=Math.hypot(d.x-p.x,d.z-p.z);if(mh1048Aproximou(k,dist,7)&&dist<bd){bd=dist;melhor=k;}}
+  if(melhor){MH1048.stats.bastidoresPermitidos++;MH1048.stats.ultimaPermitida=melhor;}else MH1048.stats.bastidoresSegurados++;return melhor;}
+function mh1048ForaDoCorredor(){const fora=[];const n=CUR==='hall'?HALLN:GENRE_FLOOR(CUR_GENRE);const H=HALLS[n];if(!H)return fora;if(CUR==='hall')mh1048Chegada();const p=mh1048Pos();
+  for(const g of H.doors){const T=g.userData&&g.userData.vest222;if(!T)continue;const key=T.key;const built=!!(ROOMS[key]&&ROOMS[key].ready);
+    if(CUR==='room'){if(built)fora.push(key);continue;}if(CUR!=='hall')continue;
+    if(!built){const dist=Math.hypot(T.ox-p.x,T.oz-p.z);if(!mh1048Aproximou(key,dist,6.5))fora.push(key);}}
+  return fora;}
+function mh1048SoltaPrologo(){const R=ROOMS.prologo;if(!R||!R.scene||MH1048.prologoSolto)return;let f='feito';try{f=proFase();}catch(e){}if(f==='kit'||f==='roubo')return;
+  if(CUR==='room'&&ROOM===R)return;if(PERF130.busy||fadeOnAt)return;const sc=R.scene;
+  try{const manter=new Set();if(ACTIVE)manter.add(ACTIVE);try{const n=CUR==='hall'?HALLN:GENRE_FLOOR(CUR_GENRE);if(HALLS[n]&&HALLS[n].scene)manter.add(HALLS[n].scene);}catch(e){}
+    const prot=new Set();for(const s of manter){if(s===sc)continue;s.traverse(o=>{if(o.geometry)prot.add(o.geometry);});for(const t of memTexturasDe(s))prot.add(t);}
+    let n=0;sc.traverse(o=>{if(o.isReflector)return;if(o.geometry&&!prot.has(o.geometry)){prot.add(o.geometry);try{o.geometry.dispose();n++;}catch(e){}}});
+    for(const t of memTexturasDe(sc)){if(prot.has(t))continue;prot.add(t);if(!memImagemComum(t))continue;try{t.dispose();n++;}catch(e){}}
+    try{QUIET434.prepared.delete(sc);}catch(e){}try{SCENE_READY133.delete(sc);}catch(e){}
+    MH1048.prologoSolto=true;MH1048.stats.prologoItens=n;}catch(e){mh1048Erro('prólogo',e);MH1048.prologoSolto=true;}}
+if(MH1048.on){
+  try{if(typeof esc523Proxima==='function'&&typeof ESC523!=='undefined'){const mh1048Ep0=esc523Proxima;esc523Proxima=function(){try{if(typeof V222!=='undefined'&&V222.prep&&V222.prep.building){MH1048.stats.esperouCorredor++;return null;}}catch(e){}let v=false;try{v=mh1048Vale();}catch(e){}if(!v)return mh1048Ep0.apply(this,arguments);
+      try{return mh1048Bastidores();}catch(e){mh1048Erro('bastidores',e);return mh1048Ep0.apply(this,arguments);}};}}catch(e){mh1048Erro('embrulho bastidores',e);}
+  try{if(typeof v222PrepTick==='function'&&typeof V222!=='undefined'){const mh1048Pt0=v222PrepTick;const NADA={};v222PrepTick=function(dt){let fora=null;try{if(mh1048Vale()&&V222.on&&LOADED)fora=mh1048ForaDoCorredor();}catch(e){fora=null;mh1048Erro('corredor',e);}
+      if(!fora||!fora.length)return mh1048Pt0.apply(this,arguments);const PR=V222.prep,k=prepRenderKey133(),salvo={};
+      for(const key of fora){salvo[key]=Object.prototype.hasOwnProperty.call(PR.pronto,key)?PR.pronto[key]:NADA;PR.pronto[key]=k;}
+      const at0=PR.atual;try{return mh1048Pt0.apply(this,arguments);}finally{for(const key in salvo){if(salvo[key]===NADA)delete PR.pronto[key];else PR.pronto[key]=salvo[key];}if(!at0&&!PR.atual)MH1048.stats.corredoresSegurados++;}};}}catch(e){mh1048Erro('embrulho corredor',e);}
+  try{const mh1048Tk0=tick;tick=function(dt){const r=mh1048Tk0.apply(this,arguments);try{if(((++MH1048.q)%60)===0&&mh1048Vale()){mh1048Chegada();mh1048SoltaPrologo();}}catch(e){mh1048Erro('tick',e);}return r;};}catch(e){mh1048Erro('embrulho tick',e);}
+}
+window.__memoria1048={get estado(){return MH1048.on?(mh1048Vale()?'ligado (Leve em placa fraca)':'ligado, sem efeito aqui (Clássico ou placa forte)'):'desligado (?memoria1048=0)';},
+  get stats(){return JSON.parse(JSON.stringify(MH1048.stats));},get erros(){return MH1048.erros.slice();},get chegada(){return Object.assign({},MH1048.chegada);},get vale(){return mh1048Vale();}};
 
 window.__build434={revision:434,family:"web",edition:"en"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
