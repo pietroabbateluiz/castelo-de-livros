@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1052</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1053</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -155150,6 +155150,179 @@ window.__irpara1052={get estado(){return IR1052.on?'ligado':'desligado (?irpara1
   get erros(){return IR1052.erros.slice();},get instalado(){return Object.assign({},IR1052.instalado);},nome:ir1052Nome,
   barra(){try{if(typeof goList==='undefined'||!goList)return null;return Array.prototype.map.call(goList.querySelectorAll('button'),b=>{const d=b.dataset||{};
       return {texto:b.textContent,tipo:d.goKind||'',destino:d.goKind==='hdoor'?(d.goGenre||''):(d.goKind==='minhasala'?'pessoal':'')};});}catch(e){return String(e&&e.message||e);}}};
+
+/* ===================== v1053 · INIMIGOS LONGE DAS CHAVES E ESPALHADOS PELO CAMINHO (bloco `IN1053`) =====================
+   PEDIDO (Luiz, 09/12, aprovando o relatório de level design da v1045, Problema 1): os inimigos comuns não podem nascer em cima
+   da chave dourada nem dos baús, e devem ficar espalhados pelo caminho desde a entrada, e não todos no fundo da sala.
+   COMO ERA: `cavPontos` (v152, embrulhado pela v839, que corta para 2 no 1.º andar e 3 no 2.º, e pela v901, que tira os dragões
+   de dentro das casas da Fantasia) ordena as células da sala da mais distante da entrada para a mais perto e pega as primeiras
+   (4,5 m entre inimigos, só a metade mais funda da sala). A chave dourada (`keyPlan`) também vai para o ponto mais distante: em
+   27 das 32 salas com inimigos comuns um deles nascia a 0,4–0,8 m da chave, e do 3.º andar em diante outro a 1,2–2,4 m do baú de
+   prata. Os pontos eram escolhidos uma vez só, quando a sala era montada (`finishRoom` → `caveirasRegistrar`), antes de a v391
+   replanejar as chaves e antes de a sala crescer (Campo dos Rivais, decoração): em Super-heróis e Autoajuda um inimigo ficava
+   dentro da parede, em (−18,9; −41,5) e (18,8; −39,4).
+   AGORA: (1) os pontos saem da grade de caminhos da sala: célula andável, com 2 células de folga em volta (como antes) e
+   alcançável a pé desde a entrada; (2) a pelo menos 3 m (de preferência 3,5 m) das duas chaves, dos dois baús e do conto;
+   (3) espalhados pelos terços da distância a pé desde a entrada: 2 inimigos (1.º andar) = um no terço do meio e um no último;
+   3 (2.º andar) = um por terço; 6–7 = dois ou três por terço; sempre com 4,5 m entre eles e nada a menos de 7 m da entrada
+   (a regra de antes); (4) dentro de cada terço o lugar sai de uma semente fixa por sala (o mesmo em toda sessão e recarga;
+   `?semente985=N` muda a semente nos testes); (5) ao entrar na sala e quando as chaves mudam de lugar (`keyActivate`), os pontos
+   são conferidos de novo com a grade, as chaves e os baús de agora, e o inimigo que ainda dorme no ponto dele vai para o ponto
+   novo. Os inimigos comuns não entram no Campo dos Rivais.
+   FICAM COMO ERAM: Histórica (só o Faraó), Utopia (sala pacífica), Fantasia (dragões da calma do prólogo, v901 e v1047; a chave
+   lá é fixa), Ficção científica (a tripulação da nave, v316) e os chefes, rivais, aliados e robôs (`chefe201`, `rival530`,
+   `ally428`, `robot315`, `para318`, `ship316`, Faraó), que têm lugar próprio. O registro dos inimigos derrotados guarda só o
+   número de cada um, não o lugar: os jogos salvos não mudam.
+   Chave: ?inimigos1053=0. Gancho: window.__inimigos1053. */
+const IN1053_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const IN1053={on:!/[?&#]inimigos1053=0/i.test(IN1053_Q),erros:[],salas:{},cache:{},area:{},
+  SAFE:7,AFASTA:3.5,AFASTA_MIN:3.0,ESP:4.5,ESP_MIN:3.0,FORA:['cat','fant','sci','utopia','minha','prologo'],
+  stats:{registros:0,ajustes:0,recalculos:0,movidos:0,semLugar:0,gradeRefeita:0,falhasVivas:0,fora:0}};
+function in1053Erro(k,e){try{if(IN1053.erros.length<20)IN1053.erros.push(k+': '+String(e&&e.message||e).slice(0,200));}catch(x){}}
+function in1053Fnv(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h>>>0;}
+function in1053Hash(a,b,s){let h=(s^0x9e3779b9)>>>0;h=Math.imul(h^(a&0xffff),0x85ebca6b)>>>0;h=Math.imul(h^(a>>>16),0xc2b2ae35)>>>0;
+  h=Math.imul(h^(b&0xffff),0x85ebca6b)>>>0;h=Math.imul(h^(b>>>16),0xc2b2ae35)>>>0;h^=h>>>16;h=Math.imul(h,0x7feb352d)>>>0;h^=h>>>15;h=Math.imul(h,0x846ca68b)>>>0;h^=h>>>16;return h>>>0;}
+function in1053Semente(room){let h=in1053Fnv('IN1053|'+room);try{const m=/[?&#]semente985=(\d+)/i.exec(IN1053_Q);if(m)h=(h^Math.imul((+m[1])>>>0,0x9e3779b1))>>>0;}catch(e){}return h>>>0;}
+function in1053Fora(room){try{if(!room||IN1053.FORA.indexOf(room)>=0)return true;if(typeof chestGenre==='function'&&!chestGenre(room))return true;
+    const R=ROOMS[room];return !!(R&&R.historical209);}catch(e){return true;}}
+function in1053Comum(k){return !!k&&typeof k.id==='number'&&k.id<100&&!k.chefe201&&!k.robot315&&!k.para318&&!k.ally428&&!k.rival530&&!k.deity428&&!k.ship316&&
+  !k.vl963&&!k.__gd1047&&!k.__f246&&k.tipo!=='farao'&&k.tipo!=='colecionador'&&k.tipo!=='428';}
+function in1053Bloco(x,z){return (Math.floor(x/1.5)+4096)*8192+(Math.floor(z/1.5)+4096);}
+function in1053Itens(room,R,cedo){const L=[];const add=(x,z,nome)=>{x=+x;z=+z;if(Number.isFinite(x)&&Number.isFinite(z))L.push([x,z,nome]);};let g=null;
+  try{g=chestGenre(room);}catch(e){}
+  try{if(cedo&&g&&R&&R.ready&&typeof keyPlan==='function'){const p=keyPlan(room,1);if(p)add(p.x,p.z,'chave dourada');}}catch(e){}
+  try{const p=KEY_PLANS[room];if(p)add(p.x,p.z,'chave dourada');}catch(e){}
+  try{const p=KEY_PLANS2[room];if(p)add(p.x,p.z,'chave de prata');}catch(e){}
+  try{const it=g&&KEYS.items[g];if(it)add(it.x,it.z,'chave dourada');}catch(e){}
+  try{const it=g&&KEYS.items2[g];if(it)add(it.x,it.z,'chave de prata');}catch(e){}
+  try{const C=CHESTS[room];if(C){add(C.x,C.z,'baú de ouro');if(C.ax!=null)add(C.ax,C.az,'baú de ouro');}}catch(e){}
+  try{const C=CHESTS2[room];if(C){add(C.x,C.z,'baú de prata');if(C.ax!=null)add(C.ax,C.az,'baú de prata');}}catch(e){}
+  try{const C=STANDS[room];if(C){add(C.x,C.z,'conto');if(C.ax!=null)add(C.ax,C.az,'conto');}}catch(e){}
+  return L;}
+function in1053Campos(room){const L=[];try{const C=(typeof RV530!=='undefined')&&RV530&&RV530.campos&&RV530.campos[room];const rs=C&&C.cfg&&C.cfg.rects;const q=Array.isArray(rs)?rs[0]:null;
+    if(!q||![q.x0,q.x1,q.z0,q.z1].every(Number.isFinite))return L;
+    const c=[Math.min(q.x0,q.x1)-1.5,Math.max(q.x0,q.x1)+1.5,Math.min(q.z0,q.z1)-1.5,Math.max(q.z0,q.z1)+1.5];
+    const S=CAV.salas&&CAV.salas[room];let vale=false;
+    for(const k of ((S&&S.lista)||[])){if(!k||!k.rival530)continue;const x=k.x0!=null?k.x0:k.x,z=k.z0!=null?k.z0:k.z;if(x>=c[0]&&x<=c[1]&&z>=c[2]&&z<=c[3]){vale=true;break;}}
+    if(vale)L.push(c);}catch(e){}return L;}
+function in1053Livre(W,x,z){try{const c=W.clamp(x,z,.9);const cx=Array.isArray(c)?c[0]:c.x,cz=Array.isArray(c)?c[1]:c.z;if(Math.abs(cx-x)>.02||Math.abs(cz-z)>.02)return false;
+    const ob=W.obst||[];for(let i=0;i<ob.length;i++){const o=ob[i];if(!o||o.porta222)continue;const r=(o[2]||.5)+.35,dx=x-o[0],dz=z-o[1];if(dx*dx+dz*dz<r*r)return false;}return true;}catch(e){return false;}}
+function in1053Inicio(mask,N,S,H,x,z){const si=Math.floor((x+H)/S),sj=Math.floor((z+H)/S);let st=-1;
+  for(let r=0;r<=12&&st<0;r++){let bd=1e9;for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;const i=si+di,j=sj+dj;
+      if(i<0||j<0||i>=N||j>=N||!mask[j*N+i])continue;const d=di*di+dj*dj;if(d<bd){bd=d;st=j*N+i;}}}return st;}
+function in1053Bfs(mask,N,S,st){const NN=N*N,dist=new Float32Array(NN).fill(-1);if(st<0)return dist;const fila=new Int32Array(NN);let h=0,t=0;fila[t++]=st;dist[st]=0;const SD=S*1.4142;
+  while(h<t){const id=fila[h++];const i=id%N,j=(id/N)|0,d0=dist[id];
+    for(let dz=-1;dz<=1;dz++){const nj=j+dz;if(nj<0||nj>=N)continue;for(let dx=-1;dx<=1;dx++){if(!dx&&!dz)continue;const ni=i+dx;if(ni<0||ni>=N)continue;const nx=nj*N+ni;
+        if(dist[nx]>=0||!mask[nx])continue;if(dx&&dz&&(!mask[j*N+ni]||!mask[nj*N+i]))continue;dist[nx]=d0+((dx&&dz)?SD:S);fila[t++]=nx;}}}
+  return dist;}
+function in1053Calcula(room,R,W,nav,n,orig,outros,modo){
+  const {S,N,H,walk}=nav,NN=N*N,sp=R.spawn;if(!sp||!(n>0))return null;
+  const campos=in1053Campos(room);const ok=new Uint8Array(NN);
+  for(let j=0;j<N;j++){const z=-H+(j+.5)*S,o=j*N;for(let i=0;i<N;i++){if(!walk[o+i])continue;
+      if(campos.length){const x=-H+(i+.5)*S;let fora=false;for(const c of campos)if(x>=c[0]&&x<=c[1]&&z>=c[2]&&z<=c[3]){fora=true;break;}if(fora)continue;}ok[o+i]=1;}}
+  const st=in1053Inicio(ok,N,S,H,sp.x,sp.z);if(st<0)return {pts:null,motivo:'entrada fora da grade'};
+  const dist=in1053Bfs(ok,N,S,st);
+  if(modo==='registro'){try{const U=new Set();for(let id=0;id<NN;id++){if(dist[id]<0)continue;const i=id%N,j=(id/N)|0;U.add(in1053Bloco(-H+(i+.5)*S,-H+(j+.5)*S));}
+      const A=new Set();for(const b of U){for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++)A.add(b+a*8192+c);}IN1053.area[room]=A;}catch(e){in1053Erro('área '+room,e);}}
+  const lin=new Uint8Array(NN);for(let j=0;j<N;j++){const o=j*N;let c=0;for(let i=0;i<N;i++){c+=ok[o+i];if(i>=5)c-=ok[o+i-5];if(i>=4&&c===5)lin[o+i-2]=1;}}
+  const itens=in1053Itens(room,R,modo==='registro');const area=modo==='registro'?null:(IN1053.area[room]||null);
+  const nI=itens.length,IX=new Float64Array(nI),IZ=new Float64Array(nI);for(let q=0;q<nI;q++){IX[q]=itens[q][0];IZ[q]=itens[q][1];}
+  const S2=IN1053.SAFE*IN1053.SAFE,A2=IN1053.AFASTA_MIN*IN1053.AFASTA_MIN;
+  const coleta=(comArea)=>{const ids=[],mis=[];let dmax=0;
+    for(let j=2;j<N-2;j++){const z=-H+(j+.5)*S;for(let i=2;i<N-2;i++){const id=j*N+i,d=dist[id];if(d<IN1053.SAFE)continue;
+        if(!lin[id]||!lin[id-N]||!lin[id+N]||!lin[id-2*N]||!lin[id+2*N])continue;const x=-H+(i+.5)*S;
+        const ex=x-sp.x,ez=z-sp.z;if(ex*ex+ez*ez<S2)continue;if(comArea&&!area.has(in1053Bloco(x,z)))continue;
+        let m2=1e18;for(let q=0;q<nI;q++){const dx=x-IX[q],dz=z-IZ[q],e=dx*dx+dz*dz;if(e<m2)m2=e;}if(m2<A2)continue;
+        ids.push(id);mis.push(Math.sqrt(m2));if(d>dmax)dmax=d;}}
+    return {ids,mis,dmax};};
+  let usaArea=!!area,C=coleta(usaArea);if(usaArea&&C.ids.length<n*6){C=coleta(false);usaArea=false;}
+  const M=C.ids.length;if(!M)return {pts:null,motivo:'sem candidatos'};
+  const dmax=C.dmax||1,seed=in1053Semente(room);
+  const cx=new Float32Array(M),cz=new Float32Array(M),cd=new Float32Array(M),cm=new Float32Array(M),cb=new Uint8Array(M),ch=new Uint32Array(M);
+  for(let k=0;k<M;k++){const id=C.ids[k],i=id%N,j=(id/N)|0,x=-H+(i+.5)*S,z=-H+(j+.5)*S,d=dist[id];cx[k]=x;cz[k]=z;cd[k]=d;cm[k]=C.mis[k];
+    cb[k]=d>=dmax*2/3?2:(d>=dmax/3?1:0);ch[k]=in1053Hash(Math.round(x*10),Math.round(z*10),seed);}
+  const cota=[0,0,0];for(let k=0;k<n;k++)cota[[2,1,0][k%3]]++;const falta=cota.slice();
+  const esc=[],ocup=(outros||[]).filter(p=>p&&Number.isFinite(p[0])&&Number.isFinite(p[1]));const usado=new Uint8Array(M),ruim=new Uint8Array(M);let testes=0,falhas=0;
+  const escolhe=(b,af,esp)=>{const e2=esp*esp;for(;;){let best=-1,bh=-1;
+      for(let k=0;k<M;k++){if(usado[k]||ruim[k])continue;if(b>=0&&cb[k]!==b)continue;if(cm[k]<af)continue;const hk=ch[k];if(hk<=bh)continue;
+        let perto=false;for(const q of esc){const dx=cx[k]-q.x,dz=cz[k]-q.z;if(dx*dx+dz*dz<e2){perto=true;break;}}if(perto)continue;
+        for(const q of ocup){const dx=cx[k]-q[0],dz=cz[k]-q[1];if(dx*dx+dz*dz<e2){perto=true;break;}}if(perto)continue;best=k;bh=hk;}
+      if(best<0)return -1;testes++;if(in1053Livre(W,cx[best],cz[best]))return best;ruim[best]=1;falhas++;if(falhas>40)return -1;}};
+  const toma=(k,passo)=>{usado[k]=1;esc.push({x:cx[k],z:cz[k],d:cd[k],b:cb[k],mi:cm[k],passo});};
+  const passos=[[true,IN1053.AFASTA,IN1053.ESP],[true,IN1053.AFASTA_MIN,IN1053.ESP],[false,IN1053.AFASTA_MIN,IN1053.ESP],[false,IN1053.AFASTA_MIN,IN1053.ESP_MIN]];
+  for(let p=0;p<passos.length&&falta[0]+falta[1]+falta[2]>0;p++){const [porTerco,af,esp]=passos[p];
+    if(porTerco){for(const b of [2,1,0]){while(falta[b]>0){const k=escolhe(b,af,esp);if(k<0)break;toma(k,p);falta[b]--;}}}
+    else{while(falta[0]+falta[1]+falta[2]>0){const k=escolhe(-1,af,esp);if(k<0)break;toma(k,p);const b=cb[k];if(falta[b]>0)falta[b]--;else if(falta[2]>0)falta[2]--;else if(falta[1]>0)falta[1]--;else falta[0]--;}}}
+  const ci=v=>Math.floor((v+H)/S);let semLugar=0;
+  if(esc.length<n&&Array.isArray(orig)){for(const p of orig){if(esc.length>=n)break;if(!p||!Number.isFinite(p[0])||!Number.isFinite(p[1]))continue;const i=ci(p[0]),j=ci(p[1]);
+      if(i<0||j<0||i>=N||j>=N||dist[j*N+i]<0)continue;let mi=1e9;for(const q of itens)mi=Math.min(mi,Math.hypot(p[0]-q[0],p[1]-q[1]));if(mi<IN1053.AFASTA_MIN)continue;
+      if(esc.some(q=>Math.hypot(q.x-p[0],q.z-p[1])<IN1053.ESP_MIN))continue;esc.push({x:p[0],z:p[1],d:dist[j*N+i],b:-1,mi,passo:4});}}
+  while(esc.length<n){semLugar++;const o=Array.isArray(orig)?orig[esc.length]:null;const p=(o&&Number.isFinite(o[0])&&Number.isFinite(o[1]))?o:(esc.length?[esc[0].x,esc[0].z]:null);if(!p)break;
+    esc.push({x:p[0],z:p[1],d:-1,b:-1,mi:-1,passo:5});}
+  if(esc.length<n)return {pts:null,motivo:'sem lugar'};
+  esc.sort((a,b)=>a.d-b.d);const bandas=[0,0,0],porPasso=[0,0,0,0,0,0];let minItem=1e9;
+  for(const q of esc){if(q.b>=0)bandas[q.b]++;porPasso[q.passo]++;if(q.mi>=0&&q.mi<minItem)minItem=q.mi;}
+  if(semLugar)IN1053.stats.semLugar+=semLugar;
+  return {pts:esc.map(q=>[q.x,q.z]),vencida:falhas>=3&&falhas*3>testes,
+    info:{n,dmax:+dmax.toFixed(1),cota,bandas,porPasso,minItem:minItem<1e9?+minItem.toFixed(2):null,candidatos:M,area:usaArea,campos:campos.length,
+      semLugar,falhas,testes,semente:seed,pontos:esc.map(q=>[+q.x.toFixed(2),+q.z.toFixed(2),+q.d.toFixed(1)])}};}
+function in1053Layout(room,R,n,orig,outros,modo){const W=R.world;let nav=navFor(W);let r=in1053Calcula(room,R,W,nav,n,orig,outros,modo);
+  if(r&&r.vencida){IN1053.stats.gradeRefeita++;try{W.__nav=null;}catch(e){}nav=navFor(W);r=in1053Calcula(room,R,W,nav,n,orig,outros,modo);}
+  try{IN1053.stats.falhasVivas+=(r&&r.info&&r.info.falhas)||0;}catch(e){}return r;}
+function in1053Assinatura(room,R,n,outros){const W=R.world,r1=v=>Math.round(v*10);
+  const it=in1053Itens(room,R,false).map(p=>r1(p[0])+','+r1(p[1])).join(';');const ou=(outros||[]).map(p=>r1(p[0])+','+r1(p[1])).join(';');
+  const cp=in1053Campos(room).map(c=>c.map(r1).join(',')).join(';');const A=IN1053.area[room];
+  return [n,r1(R.spawn.x),r1(R.spawn.z),it,ou,cp,(W.obst||[]).length,W.ext,A?A.size:0].join('|');}
+function in1053Ajusta(room,motivo){if(in1053Fora(room))return 0;const S=CAV.salas&&CAV.salas[room],R=ROOMS[room];if(!S||!Array.isArray(S.lista)||!R||!R.world||!R.spawn)return 0;
+  const C=S.lista.filter(in1053Comum).sort((a,b)=>a.id-b.id);if(!C.length)return 0;
+  const outros=S.lista.filter(k=>k&&!in1053Comum(k)).map(k=>[k.x0!=null?k.x0:k.x,k.z0!=null?k.z0:k.z]).filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1]));
+  const nav=navFor(R.world),sig=in1053Assinatura(room,R,C.length,outros),cc=IN1053.cache[room];let pts=null;
+  if(cc&&cc.sig===sig&&cc.nav===nav&&cc.pts&&cc.pts.length===C.length&&(motivo!=='entrada'||cc.pts.every(p=>in1053Livre(R.world,p[0],p[1]))))pts=cc.pts;
+  else{IN1053.stats.recalculos++;const res=in1053Layout(room,R,C.length,C.map(k=>[k.x0,k.z0]),outros,motivo);
+    if(!res||!res.pts||res.pts.length!==C.length){in1053Erro('ajuste '+room,res&&res.motivo||'sem pontos');return 0;}
+    pts=res.pts;IN1053.cache[room]={sig,nav:navFor(R.world),pts};IN1053.salas[room]=Object.assign({sala:room,motivo},res.info);}
+  IN1053.stats.ajustes++;let mov=0;
+  for(let i=0;i<C.length;i++){const k=C[i],p=pts[i];if(!p)continue;if(Math.abs(k.x0-p[0])<.01&&Math.abs(k.z0-p[1])<.01)continue;
+    const naOrigem=Math.hypot(k.x-k.x0,k.z-k.z0)<.05,dorme=typeof k.sono!=='number'||k.sono>0;k.x0=p[0];k.z0=p[1];
+    if(!k.viva||(naOrigem&&(motivo==='entrada'||dorme))){k.x=p[0];k.z=p[1];k.path=null;try{if(k.knock){k.knock.x=0;k.knock.z=0;}}catch(e){}
+      try{if(k.g)k.g.position.set(k.x,cavY(R,k.x,k.z),k.z);}catch(e){}}
+    try{if(Array.isArray(S.pts)&&k.id<S.pts.length)S.pts[k.id]=[p[0],p[1]];}catch(e){}mov++;}
+  IN1053.stats.movidos+=mov;return mov;}
+function in1053Confere(room){const out={sala:room,estado:IN1053.on?'ligado':'desligado',erros:[]};try{
+  const R=ROOMS[room],S=CAV.salas&&CAV.salas[room];if(!R||!R.world||!R.spawn){out.erros.push('sala não montada');return out;}
+  const W=R.world,nav=navFor(W),{S:Sz,N,H,walk}=nav;const dist=in1053Bfs(walk,N,Sz,in1053Inicio(walk,N,Sz,H,R.spawn.x,R.spawn.z));
+  const itens=in1053Itens(room,R,false);const L=(S&&S.lista)||[];const C=L.filter(in1053Comum).sort((a,b)=>a.id-b.id);
+  const lay=IN1053.salas[room];let dmax=lay&&lay.dmax;
+  if(!dmax){let m=0;for(let id=0;id<dist.length;id++)if(dist[id]>m)m=dist[id];dmax=+m.toFixed(1);out.dmaxDaGrade=true;}
+  out.dmax=dmax;out.fora=in1053Fora(room);out.n=C.length;out.especiais=L.length-C.length;
+  out.inimigos=C.map(k=>{const x=k.x0!=null?k.x0:k.x,z=k.z0!=null?k.z0:k.z;const c=keyNearestCell(nav,x,z);const alc=c.id>=0&&dist[c.id]>=0;const dCam=alc?+dist[c.id].toFixed(1):null;
+    let mi=1e9,mn='';for(const p of itens){const q=Math.hypot(x-p[0],z-p[1]);if(q<mi){mi=q;mn=p[2];}}
+    return {id:k.id,tipo:k.tipo,x:+(+x).toFixed(2),z:+(+z).toFixed(2),cel:c.id>=0?+c.distance.toFixed(2):null,alc,dCam,terco:dCam==null?null:Math.min(2,Math.floor(3*dCam/dmax)),
+      itemMaisPerto:mn,dItem:mi<1e9?+mi.toFixed(2):null,livre:in1053Livre(W,x,z)};});
+  let par=1e9;for(let a=0;a<C.length;a++)for(let b=a+1;b<C.length;b++){const p=out.inimigos[a],q=out.inimigos[b];par=Math.min(par,Math.hypot(p.x-q.x,p.z-q.z));}
+  const tercos=[0,0,0];for(const e of out.inimigos)if(e.terco!=null)tercos[e.terco]++;out.tercos=tercos;
+  out.ok={longeDosItens:out.inimigos.every(e=>e.dItem==null||e.dItem>=3),naGrade:out.inimigos.every(e=>e.cel!=null&&e.cel<=.25&&e.alc),
+    livres:out.inimigos.every(e=>e.livre),espaco:C.length<2||par>=3,espacoMin:par<1e9?+par.toFixed(2):null,
+    entrada:out.inimigos.every(e=>e.dCam==null||e.dCam>=IN1053.SAFE)};
+  out.itens=itens.map(p=>[p[2],+p[0].toFixed(2),+p[1].toFixed(2)]);out.layout=lay||null;}catch(e){out.erros.push(String(e&&e.message||e));}return out;}
+if(IN1053.on){
+  try{if(typeof cavPontos==='function'){const in1053Cp0=cavPontos;
+    cavPontos=function(R,room){const out=in1053Cp0.apply(this,arguments);
+      try{if(!Array.isArray(out)||!out.length||!R||!R.world||!R.spawn)return out;if(in1053Fora(room)){IN1053.stats.fora++;return out;}
+        const res=in1053Layout(room,R,out.length,out,[],'registro');IN1053.stats.registros++;
+        if(!res||!res.pts||res.pts.length!==out.length){in1053Erro('registro '+room,res&&res.motivo||'sem pontos');return out;}
+        try{IN1053.salas[room]=Object.assign({sala:room,motivo:'registro'},res.info);IN1053.cache[room]={sig:in1053Assinatura(room,R,out.length,[]),nav:navFor(R.world),pts:res.pts};}catch(e){}
+        return res.pts;}catch(e){in1053Erro('pontos '+room,e);return out;}};
+    if(window.__cav)window.__cav.pontos=cavPontos;}}catch(e){in1053Erro('cavPontos',e);}
+  try{if(typeof cavEntrar==='function'){const in1053Ce0=cavEntrar;
+    cavEntrar=function(room){const r=in1053Ce0.apply(this,arguments);try{in1053Ajusta(room,'entrada');}catch(e){in1053Erro('entrada '+room,e);}return r;};
+    if(window.__cav)window.__cav.entrar=cavEntrar;}}catch(e){in1053Erro('cavEntrar',e);}
+  try{if(typeof keyActivate==='function'){const in1053Ka0=keyActivate;
+    keyActivate=function(){const r=in1053Ka0.apply(this,arguments);try{const room=(typeof cavRoom==='function')?cavRoom():null;if(room&&CAV.salas&&CAV.salas[room])in1053Ajusta(room,'chave');}catch(e){in1053Erro('chave',e);}return r;};}}catch(e){in1053Erro('keyActivate',e);}
+}
+window.__inimigos1053={get estado(){return IN1053.on?'ligado':'desligado (?inimigos1053=0)';},get stats(){return JSON.parse(JSON.stringify(IN1053.stats));},get erros(){return IN1053.erros.slice();},
+  get salas(){return JSON.parse(JSON.stringify(IN1053.salas));},confere:function(room){return in1053Confere(room);},
+  refaz:function(room){try{if(!IN1053.on)return 'desligado';delete IN1053.cache[room];return in1053Ajusta(room,'entrada');}catch(e){return 'erro: '+(e&&e.message||e);}}};
 
 window.__build434={revision:434,family:"web",edition:"en"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
