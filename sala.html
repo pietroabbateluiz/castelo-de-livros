@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1062</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1063</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -157079,6 +157079,227 @@ window.__gradual1062={
   pedir(modo){try{if(typeof qb==='undefined'||!qb[modo])return 'modo desconhecido';QG1062.origemTeste='teste';try{qb[modo].click();}finally{QG1062.origemTeste=null;}}catch(e){qg1062Erro('pedir',e);}return this.cadeia||this.estado;},
   cancelar(){if(QG1062.cad)qg1062Para('manual','');return this.estado;},
   livre(desce){return qg1062Livre(!!desce)||'sim';}};
+
+/* ===================== v1063 · TOMÉ, O VIAJANTE, ANDA COMO GENTE: PASSADA DE VERDADE, PÉS PRESOS AO CHÃO, BRAÇOS QUE BALANÇAM E GIRO SUAVE (bloco `TW1063`) =====================
+   PEDIDO (Luiz, 10/12, 17h04): «O NPC tomé anda muito estranho, melhore o andar dele.»
+   COMO ERA (v1062): o Tomé (`viajante`, a figura esculpida da v1003, malha rígida sem ossos) faz a rota do galeão na Aventura (v252):
+   · o corpo DESLIZAVA a 1,45 m/s em velocidade constante, de arranque e parada secos; as pernas eram três malhas inteiras (parado e os
+     dois contatos do passo) trocadas 4,8 vezes por segundo no ritmo de um seno do relógio, sem relação com o chão — o pé «plantado»
+     escorregava junto com o corpo (patinação) e a perna saltava de pose em pose, como desenho animado com quadros faltando;
+   · braços duros, colados ao corpo; o balanço do corpo era |seno| (quique com bico) e um rolar de lado sem relação com as pernas;
+   · o giro para o leitor da v462 usava a posição de CASA dele e brigava com o giro do caminho (o caminho reescrevia o giro a cada quadro
+     e a v462 puxava uma fração que dependia do dt): o Tomé andava meio de lado quando o leitor estava perto do posto, e parado tremia;
+   · ao chegar em casa o giro e a posição pulavam para a pose de casa num quadro; no salto para o navio preto virava de uma vez e
+     inclinava-se PARA TRÁS (o comentário pedia para a frente); a mancha de sombra da v462 ficava no posto enquanto ele andava.
+   AGORA:
+   · PELE NO SHADER: a malha da v1003 ganha um atributo por vértice (corpo, perna, braço) marcado na hora da montagem (sem modelo novo,
+     sem triângulo novo); só o Tomé que anda recebe uma cópia do material com o vértice dobrando quadril, joelho, tornozelo, ombro e
+     cotovelo (pesos suaves nas juntas: sem rachaduras). As outras cópias do Tomé (Halls, galeria) continuam com o material de sempre.
+   · PASSADA COM CINEMÁTICA INVERSA: a fase do passo anda com a DISTÂNCIA percorrida (passo de 0,52 m, apoio de 62 %); o pé de apoio
+     fica preso ao chão (escorregão medido < 3 cm/s, era a velocidade do corpo), o calcanhar sobe antes de sair, o pé de balanço sobe
+     7,5 cm e pousa com a ponta para cima; o quadril sobe e desce o que as pernas pedem (≈ 4 cm), o tronco inclina 3° com a mochila,
+     rola e torce de leve com os passos; braços balançam ao contrário das pernas, com o cotovelo dobrando na ida.
+   · Velocidade de passeio 1,16 m/s (80 % da antiga; a rota é a mesma), com arranque e chegada suaves (o passo encurta ao parar).
+   · GIRO: mola crítica para a direção em que ele de fato anda; ao chegar em casa vira com passinhos no lugar; antes do salto vira para
+     o destino; no posto, com o leitor a menos de 7 m, vira para ele (o que a v462 pretendia) sem tremer. No salto: pernas recolhidas,
+     braços à frente, inclinação para a frente e um agachamento curto ao pousar. A mancha de sombra acompanha os pés e some no voo.
+   · Se a pele não puder ser usada (modo Papel, ?tome1002=0, falha do shader), fica o andar antigo das três poses, só com o giro suave
+     e a velocidade nova. Custo: 0 triângulos e 0 chamadas novas; ~0,02 ms por quadro de CPU e ~40 operações por vértice só no Tomé.
+   Chave: ?tome1063=0 (tudo como na v1062: nada é embrulhado). Gancho: window.__tome1063 (estado, stats, erros, info(), pes(), pose(),
+   regula(p), anda()). */
+const TW1063_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const TW1063={on:!/[?&#]tome1063=0/i.test(TW1063_Q),erros:[],rig:null,mat:null,U:null,est:null,ritmo:{tAnda:0,k:1},falhou:false,compilou:false,
+  stats:{quadros:0,quadrosPele:0,quadrosRigido:0,marcados:0,juntas:0,trocaMat:0,sombra:0,voos:0,pousos:0,giroPasso:0,saltosPosicao:0,msMax:0,msTotal:0},
+  P:{vel:0.8,passo:0.52,apoio:0.62,frente:0.403,ergue:0.075,calc:0.5,bola:0.13,joelho:0.01,braco:0.22,cotovelo:0.14,abre:0.06,inclina:0.055,rola:0.02,torce:0.035,
+    giroAnda:11,giroPara:6.5,giroVoo:12,olha:7}};
+function tw1063Erro(k,e){try{if(TW1063.erros.length<20)TW1063.erros.push(k+': '+String(e&&e.message||e).slice(0,200));}catch(x){}}
+function tw1063Ang(a){while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;}
+function tw1063Cl(v,a,b){return v<a?a:(v>b?b:v);}
+function tw1063Ss(a,b,x){const t=tw1063Cl((x-a)/(b-a),0,1);return t*t*(3-2*t);}
+function tw1063Cod(k){return !k?0:(String(k).indexOf('pernas')===0?1:(k==='bracos'?2:0));}
+
+/* ---------- 1) marcas na montagem da figura da v1003: cada vértice sabe se é corpo, perna ou braço ---------- */
+function tw1063Marca(){
+  try{if(typeof NP1001_FIGS!=='undefined'&&NP1001_FIGS&&typeof NP1001_FIGS.tome==='function'&&!NP1001_FIGS.tome.tw1063){const f0=NP1001_FIGS.tome;
+      const f=function(){const S=f0.apply(this,arguments);try{for(const P of ((S&&S.lista)||[]))for(const g of (P.geos||[]))if(g&&g.userData)g.userData.tw1063=P.k;}catch(e){tw1063Erro('figura',e);}return S;};
+      f.tw1063=true;NP1001_FIGS.tome=f;}}catch(e){tw1063Erro('figura0',e);}
+  try{const H=window.__bichos622&&window.__bichos622.h;if(H&&typeof H.malha==='function'&&!H.malha.tw1063){const m0=H.malha,g0=m0.__gen;
+      const marca=(nome,g)=>{try{if(g&&g.userData&&typeof nome==='string'&&nome.indexOf('np1002 tome ')===0){g.userData.tw1063=nome.split(' ')[2]||'?';TW1063.stats.marcados++;}}catch(e){}return g;};
+      const w=function(nome){return marca(nome,m0.apply(this,arguments));};
+      if(typeof g0==='function')w.__gen=function*(nome){const g=yield* g0.apply(this,arguments);return marca(nome,g);};
+      w.tw1063=true;H.malha=w;}}catch(e){tw1063Erro('escultor',e);}}
+/* as juntas da figura (as mesmas medidas da v1003, em metros da figura antes da normalização) */
+function tw1063Rig(M){const V=M&&M.V&&M.V.p;if(!V||!M.Mn)return null;
+  for(const nv of ['fino','grosso','longe'])if(!V[nv]||!V[nv].attributes||!V[nv].attributes.tw1063)return null;
+  const c=V.fino.userData&&V.fino.userData.tw1063;TW1063.stats.contagem=c||null;if(!c||!c[1]||!c[2])return null;
+  const T=THREE,Mn=M.Mn,Pt=(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(Mn);const e=Math.abs(Mn.elements[5])||1;
+  const perna=(s,th,kp)=>{const H=[s*0.086,0.9,0],K=[s*0.09,0.9-0.43*Math.cos(th),0.43*Math.sin(th)],A=[s*0.092,K[1]-0.37*Math.cos(th-kp),K[2]+0.37*Math.sin(th-kp)];
+    return {H:Pt(H[0],H[1],H[2]),K:Pt(K[0],K[1],K[2]),A:Pt(A[0],A[1],A[2]),th0:th,k0:kp};};
+  const R={e,L1:0.43*e,L2:0.37*e,pe:[perna(1,0.07,0.14),perna(-1,-0.02,0.1)],
+    om:[Pt(0.19,1.4,-0.005),Pt(-0.19,1.4,-0.005)],co:[Pt(0.245,1.15,-0.005),Pt(-0.245,1.15,-0.03)]};
+  R.qy=R.pe[0].H.y;R.qz=R.pe[0].H.z;R.omx=Math.abs(R.om[0].x);R.Lm=0.997*(R.L1+R.L2);
+  /* pernas de voo (absolutas): a da frente recolhida, a de trás dobrada; braços à frente */
+  R.voo=[{th:0.55,k:0.75,d:0.35},{th:-0.35,k:1.05,d:0.45}];return R;}
+if(TW1063.on){
+  try{tw1063Marca();}catch(e){tw1063Erro('marca',e);}
+  if(typeof mo907Junta==='function'){try{const j0=mo907Junta;mo907Junta=function*(lista,extra){const g=yield* j0.apply(this,arguments);
+      try{if(g&&g.attributes&&g.attributes.position&&Array.isArray(lista)&&lista.some(p=>p&&p.geo&&p.geo.userData&&p.geo.userData.tw1063)){
+          const a=new Float32Array(g.attributes.position.count);let o=0,k=null;const cont=[0,0,0];
+          for(const p of lista){const c=p.geo.attributes.position.count;const t=p.geo.userData&&p.geo.userData.tw1063;if(t)k=t;const cod=tw1063Cod(k);if(o+c<=a.length)a.fill(cod,o,o+c);cont[cod]+=c;o+=c;}
+          if(o===a.length){g.setAttribute('tw1063',new THREE.BufferAttribute(a,1));g.userData.tw1063=cont;TW1063.stats.juntas++;}else tw1063Erro('junta','contagem '+o+'/'+a.length);}}catch(e){tw1063Erro('junta',e);}
+      return g;};}catch(e){tw1063Erro('junta0',e);}}
+  if(typeof np1002ModeloG==='function'){try{const m0=np1002ModeloG;np1002ModeloG=function*(id,op){if(id==='tome')tw1063Marca();const M=yield* m0.apply(this,arguments);
+      if(id==='tome'){try{TW1063.rig=tw1063Rig(M);if(!TW1063.rig)tw1063Erro('modelo','sem marcas de perna/braço');}catch(e){tw1063Erro('modelo',e);}}return M;};}catch(e){tw1063Erro('modelo0',e);}}
+}
+
+/* ---------- 2) o material com pele (uma cópia do material da v1003, só para o Tomé que anda) ---------- */
+const TW1063_GLSL=['attribute float tw1063;','uniform float tw1063On;','uniform vec4 tw1063Q,tw1063KE,tw1063KD,tw1063PE,tw1063PD,tw1063SE,tw1063SD,tw1063BE,tw1063BD,tw1063C;',
+  'vec3 tw1063Rx(vec3 p,float a,float y0,float z0){float c=cos(a),s=sin(a),y=p.y-y0,z=p.z-z0;return vec3(p.x,y0+c*y-s*z,z0+s*y+c*z);}',
+  'vec3 tw1063Rz(vec3 p,float a,float x0,float y0){float c=cos(a),s=sin(a),x=p.x-x0,y=p.y-y0;return vec3(x0+c*x-s*y,y0+s*x+c*y,p.z);}',
+  'vec3 tw1063Ry(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);}',
+  'void tw1063Perna(inout vec3 p,inout vec3 n,vec3 p0,vec4 K,vec4 R,float hy,float hz){',
+  ' float wa=1.0-smoothstep(K.z-0.035,K.z+0.035,p0.y);float wk=1.0-smoothstep(K.x-0.045,K.x+0.045,p0.y);float wh=1.0-smoothstep(hy-0.03,hy+0.09,p0.y);',
+  ' float a=R.z*wa;p=tw1063Rx(p,a,K.z,K.w);n=tw1063Rx(n,a,0.0,0.0);',
+  ' a=R.y*wk;p=tw1063Rx(p,a,K.x,K.y);n=tw1063Rx(n,a,0.0,0.0);',
+  ' a=-R.x*wh;p=tw1063Rx(p,a,hy,hz);n=tw1063Rx(n,a,0.0,0.0);}',
+  'void tw1063Pele(inout vec3 p,inout vec3 n){vec3 p0=p;',
+  ' if(tw1063>0.5&&tw1063<1.5){vec3 pe=p,ne=n,pd=p,nd=n;',
+  '  tw1063Perna(pe,ne,p0,tw1063KE,tw1063PE,tw1063Q.x,tw1063Q.y);tw1063Perna(pd,nd,p0,tw1063KD,tw1063PD,tw1063Q.x,tw1063Q.y);',
+  '  float w=smoothstep(-0.012,0.012,p0.x);p=mix(pd,pe,w);n=mix(nd,ne,w);}',
+  ' else{',
+  '  if(tw1063>1.5){float sd=step(0.0,p0.x);vec4 S=mix(tw1063SD,tw1063SE,sd);vec4 B=mix(tw1063BD,tw1063BE,sd);float sx=sd*2.0-1.0;',
+  '   float we=1.0-smoothstep(S.z-0.04,S.z+0.04,p0.y);float ws=1.0-smoothstep(S.x-0.07,S.x+0.025,p0.y);',
+  '   float a=-B.y*we;p=tw1063Rx(p,a,S.z,S.w);n=tw1063Rx(n,a,0.0,0.0);',
+  '   a=-B.x*ws;p=tw1063Rx(p,a,S.x,S.y);n=tw1063Rx(n,a,0.0,0.0);',
+  '   a=sx*B.z*ws;p=tw1063Rz(p,a,sx*tw1063Q.z,S.x);n=tw1063Rz(n,a,0.0,0.0);}',
+  '  p=tw1063Rz(p,tw1063C.y,0.0,tw1063Q.x);n=tw1063Rz(n,tw1063C.y,0.0,0.0);',
+  '  p=tw1063Rx(p,tw1063C.x,tw1063Q.x,tw1063Q.y);n=tw1063Rx(n,tw1063C.x,0.0,0.0);',
+  '  p=tw1063Ry(p,tw1063C.z);n=tw1063Ry(n,tw1063C.z);}}'].join('\n');
+function tw1063Uniformes(){if(TW1063.U)return TW1063.U;const T=THREE,V=()=>({value:new T.Vector4()});
+  TW1063.U={tw1063On:{value:0},tw1063Q:V(),tw1063KE:V(),tw1063KD:V(),tw1063PE:V(),tw1063PD:V(),tw1063SE:V(),tw1063SD:V(),tw1063BE:V(),tw1063BD:V(),tw1063C:V()};return TW1063.U;}
+function tw1063Material(S){if(TW1063.mat||TW1063.falhou)return TW1063.mat;try{const base=S.mat;const U=tw1063Uniformes();let mat=null;const ud0=base.userData;base.userData={};try{mat=base.clone();}finally{base.userData=ud0;}mat.userData=Object.assign({},ud0);mat.name=(base.name||'v1002 tome')+' · pele v1063';
+    mat.onBeforeCompile=function(s,r){try{if(typeof base.onBeforeCompile==='function'){const ud=base.userData.rim462;base.onBeforeCompile.call(mat,s,r);if(ud&&base.userData.rim462!==ud)base.userData.rim462=ud;}}catch(e){tw1063Erro('compila base',e);}
+      try{const vs=s.vertexShader;if(vs.indexOf('#include <common>')<0||vs.indexOf('#include <beginnormal_vertex>')<0||vs.indexOf('#include <begin_vertex>')<0){TW1063.falhou=true;tw1063Erro('shader','pedaços ausentes');return;}
+        for(const k in U)s.uniforms[k]=U[k];
+        s.vertexShader=vs.replace('#include <common>','#include <common>\n'+TW1063_GLSL)
+          .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvec3 tw1063P=vec3(position);\nif(tw1063On>0.5){tw1063Pele(tw1063P,objectNormal);objectNormal=normalize(objectNormal);}')
+          .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=tw1063P-vec3(position);');
+        TW1063.compilou=true;}catch(e){TW1063.falhou=true;tw1063Erro('shader',e);}};
+    const k0=base.customProgramCacheKey;mat.customProgramCacheKey=function(){let k='';try{k=typeof k0==='function'?k0.call(base):'';}catch(e){}return 'tw1063|'+k;};
+    mat.userData.tw1063=true;TW1063.mat=mat;
+    /* a sombra projetada (quando o modo tem mapa de sombras) usa a mesma pele */
+    try{const dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});dm.name='tw1063 sombra';dm.onBeforeCompile=function(s){try{if(s.vertexShader.indexOf('#include <begin_vertex>')<0||s.vertexShader.indexOf('#include <common>')<0)return;for(const k in U)s.uniforms[k]=U[k];
+          s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+TW1063_GLSL).replace('#include <begin_vertex>','#include <begin_vertex>\n{vec3 tw1063P=vec3(position);vec3 tw1063N=vec3(0.0,1.0,0.0);if(tw1063On>0.5)tw1063Pele(tw1063P,tw1063N);transformed+=tw1063P-vec3(position);}');}catch(e){tw1063Erro('sombra shader',e);}};
+      dm.customProgramCacheKey=function(){return 'tw1063sombra';};TW1063.matSombra=dm;}catch(e){tw1063Erro('sombra mat',e);}
+    return mat;}catch(e){TW1063.falhou=true;tw1063Erro('material',e);return null;}}
+
+/* ---------- 3) a passada: pés no chão por cinemática inversa de duas juntas ---------- */
+function tw1063IK(R,i,zt,yt){const L1=R.L1,L2=R.L2;let d=Math.hypot(zt,yt);d=tw1063Cl(d,Math.abs(L1-L2)+1e-4,0.999*(L1+L2));
+  const k=Math.PI-Math.acos(tw1063Cl((L1*L1+L2*L2-d*d)/(2*L1*L2),-1,1));const ph=Math.atan2(zt,-yt);const a=Math.acos(tw1063Cl((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1));return [ph+a,k];}
+/* pé na fase u (0 = pousa o calcanhar): z à frente do quadril, altura do tornozelo acima do chão, inclinação da bota (+ = ponta para baixo) */
+function tw1063Pe(u,lam,ha,out){const P=TW1063.P,b=P.apoio,Z=2*lam*b,zf=Z*P.frente,zb=Z-zf;
+  if(u<b){const q=(u-(b-0.14))/0.14;const d=q>0?P.calc*q*q:(u<0.08?-0.2*(1-u/0.08):0);out.z=zf-Z*(u/b);out.y=ha+P.bola*Math.sin(Math.max(0,d))+0.065*Math.sin(Math.max(0,-d));out.d=d;out.apoio=true;return out;}
+  const s=(u-b)/(1-b),m=-Z/b*(1-b)*0.5,s2=s*s,s3=s2*s;out.z=(2*s3-3*s2+1)*(-zb)+(s3-2*s2+s)*m+(-2*s3+3*s2)*zf+(s3-s2)*m;
+  const d=P.calc*(1-s)*(1-s)-0.2*Math.pow(Math.max(0,(s-0.55)/0.45),1.5);out.y=ha+P.ergue*Math.sin(Math.PI*Math.min(1,Math.pow(s,0.85)))+P.bola*Math.sin(Math.max(0,d))+0.065*Math.sin(Math.max(0,-d));out.d=d;out.apoio=false;return out;}
+function tw1063Novo(n,m){return {m,n,px:n.x,pz:n.z,vx:n.x,vz:n.z,ox:0,oz:0,yaw:m.rotation.y,yv:0,fase:0,W:0,F:0,lam:TW1063.P.passo,H:null,v:0,estAnt:n.est,tPouso:9,pele:false,
+  blob:null,blobDy:null,pes:[{},{}],ang:{pe:[[0,0,0],[0,0,0]],br:[[0,0,0],[0,0,0]],c:[0,0,0],dy:0},ultimo:null};}
+/* direção para um ponto 0,45 m adiante no caminho (o caminho em grade tem degraus: o corpo não vira a cada quina) */
+function tw1063Frente(n,adiante){try{if(!n.path||!n.path.length)return null;let x=n.x,z=n.z,falta=adiante;for(let i=n.i||0;i<n.path.length;i++){const p=n.path[i];const d=Math.hypot(p[0]-x,p[1]-z);
+    if(d>=falta){const k=falta/Math.max(1e-6,d);x+=(p[0]-x)*k;z+=(p[1]-z)*k;falta=0;break;}falta-=d;x=p[0];z=p[1];}
+  const dx=x-n.x,dz=z-n.z;if(Math.hypot(dx,dz)<0.05)return null;return Math.atan2(dx,dz);}catch(e){return null;}}
+function tw1063Alvo(E,n,m){const P=TW1063.P;const anda=(n.est==='anda'||n.est==='anda_navio');
+  if(n.est==='voa'&&n.voo)return [Math.atan2(n.voo.x1-n.voo.x0,n.voo.z1-n.voo.z0),P.giroVoo];
+  if(anda){const fr=tw1063Frente(n,0.45);if(fr!==null)return [fr,P.giroAnda];if(E.v>0.15&&E.dirMov!==undefined)return [E.dirMov,P.giroAnda];return [n.dir,P.giroAnda];}
+  if(n.est==='espera'&&(n.prox==='salta_g'||n.prox==='salta_n')){try{const k=NAV252.marcos[n.prox==='salta_g'?0:1];if(k&&k.para)return [Math.atan2(k.para[0]-n.x,k.para[1]-n.z),P.giroPara];}catch(e){}}
+  if(n.est==='posto'){try{if(typeof T462!=='undefined'&&T462.on){let pl=null;try{pl=cavPos();}catch(e){pl={x:CH.x,z:CH.z};}const dx=pl.x-n.x,dz=pl.z-n.z;if(Math.hypot(dx,dz)<P.olha)return [Math.atan2(dx,dz),P.giroPara];}}catch(e){}}
+  return [n.dir,P.giroPara];}
+function tw1063Quadro(dt){if(typeof NAV252==='undefined'||!NAV252.npc)return;const n=NAV252.npc,m=n.m;if(!m||!m.parent)return;
+  if(typeof CUR==='undefined'||CUR!=='room'||typeof ROOMS==='undefined'||!ROOMS.adv||ROOM!==ROOMS.adv)return;
+  const t0=performance.now();dt=Math.min(0.1,Math.max(0,+dt||0));const P=TW1063.P,S=TW1063.stats;
+  let E=TW1063.est;if(!E||E.m!==m)E=TW1063.est=tw1063Novo(n,m);S.quadros++;
+  /* pele: só com a figura da v1003 trocada, com marcas e com o material dela (no modo Papel ou sem a v1003 fica o andar antigo) */
+  const NS=(typeof NP1002G!=='undefined'&&NP1002G.tipos)?NP1002G.tipos.viajante:null,R=TW1063.rig,g=m.geometry;
+  let pele=false;
+  if(NS&&NS.M&&NS.mat&&R&&!TW1063.falhou&&g&&g.attributes&&g.attributes.tw1063){
+    if(m.material===NS.mat){const mt=tw1063Material(NS);if(mt&&!TW1063.falhou){m.material=mt;S.trocaMat++;if(TW1063.matSombra&&!m.customDepthMaterial){m.customDepthMaterial=TW1063.matSombra;E.sombraPropria=true;}}}
+    pele=(m.material===TW1063.mat&&!TW1063.falhou);}
+  else if(TW1063.mat&&m.material===TW1063.mat&&NS&&NS.mat){m.material=NS.mat;if(E.sombraPropria){m.customDepthMaterial=undefined;E.sombraPropria=false;}}
+  E.pele=pele;const U=TW1063.U;
+  const voa=(n.est==='voa');const anda=(n.est==='anda'||n.est==='anda_navio');
+  if(E.estAnt==='voa'&&!voa){E.tPouso=0;S.pousos++;}if(voa&&E.estAnt!=='voa')S.voos++;E.estAnt=n.est;
+  /* posição: segue a do jogo; um pulo curto (a chegada em casa encaixa até 8 cm) vira um deslize de ~0,1 s */
+  const scl=Math.abs(m.scale.x)||1;let dx=n.x-E.px,dz=n.z-E.pz;const salto=Math.hypot(dx,dz);
+  if(salto>(voa?2.5:0.5)){E.ox=E.oz=0;E.vx=n.x;E.vz=n.z;dx=dz=0;}
+  else if(!voa&&salto>1.45*P.vel*dt*1.6+0.02){E.ox-=dx;E.oz-=dz;S.saltosPosicao++;}
+  E.px=n.x;E.pz=n.z;const kd=Math.exp(-dt*10);E.ox*=kd;E.oz*=kd;
+  const nvx=n.x+E.ox,nvz=n.z+E.oz;const mx=nvx-E.vx,mz=nvz-E.vz;const anda1=Math.hypot(mx,mz);E.vx=nvx;E.vz=nvz;
+  if(anda1>1e-5&&!voa)E.dirMov=Math.atan2(mx,mz);
+  if(dt>0){const vi=voa?0:anda1/dt;E.v+=(vi-E.v)*Math.min(1,dt*10);}
+  /* giro: mola crítica (subpassos de 1/120 s) */
+  const [alvo,w]=tw1063Alvo(E,n,m);{let rest=dt;let it=0;while(rest>1e-6&&it<14){const h=Math.min(1/120,rest);rest-=h;it++;const err=tw1063Ang(alvo-E.yaw);E.yv+=(w*w*err-2*w*E.yv)*h;E.yv=tw1063Cl(E.yv,-6,6);E.yaw+=E.yv*h;}E.yaw=tw1063Ang(E.yaw);}
+  const giraNoLugar=!voa&&E.v<0.12&&Math.abs(E.yv)>0.55;if(giraNoLugar)S.giroPasso++;
+  /* pesos: W = andando (ou passinhos do giro), F = voo */
+  const Wt=(!voa&&((anda&&E.v>0.06)||giraNoLugar))?1:0;E.W+=tw1063Cl(Wt-E.W,-dt*4,dt*5);const Ft=voa?1:0;E.F+=tw1063Cl(Ft-E.F,-dt*5,dt*7);
+  const lamT=(anda&&E.v>0.06)?P.passo*tw1063Cl(E.v/(1.45*P.vel),0.4,1.1):(giraNoLugar?0.16:E.lam);E.lam+=(lamT-E.lam)*Math.min(1,dt*6);
+  if(!voa)E.fase=(E.fase+(anda1+(giraNoLugar?Math.abs(E.yv)*dt*0.2:0))/scl/(2*Math.max(0.08,E.lam)))%1;
+  E.tPouso+=dt;const pouso=E.tPouso<0.36?Math.sin(Math.PI*E.tPouso/0.36)*(1-0.3*E.tPouso/0.36):0;
+  const A=E.ang;
+  if(pele){S.quadrosPele++;const W=E.W,F=E.F;const ph=[0,0.5];
+    const hy=R.qy;let H=hy-W*P.joelho;
+    for(let i=0;i<2;i++){const L=R.pe[i];const f=tw1063Pe((E.fase+ph[i])%1,E.lam,L.A.y,E.pes[i]);const z0=L.A.z-R.qz;
+      f.zz=z0*(1-W)+W*f.z;f.yy=L.A.y+W*(f.y-L.A.y);f.dd=W*f.d;if(f.apoio&&W>0.001)H=Math.min(H,f.yy+Math.sqrt(Math.max(0,R.Lm*R.Lm-f.zz*f.zz)));}
+    H-=0.065*pouso;if(E.H===null)E.H=H;E.H+=(H-E.H)*Math.min(1,dt*30);if(E.F>0.01)E.H+=(hy-E.H)*E.F;const dy=E.H-hy;A.dy=dy;
+    for(let i=0;i<2;i++){const L=R.pe[i],f=E.pes[i];const ik=tw1063IK(R,i,f.zz,(f.yy-dy)-hy);let th=ik[0],k=ik[1],d=f.dd;
+      if(F>0.001){const V=R.voo[i];th+=(V.th-th)*F;k+=(V.k-k)*F;d+=(V.d-d)*F;}
+      A.pe[i][0]=th-L.th0;A.pe[i][1]=k-L.k0;A.pe[i][2]=d+(th-L.th0)-(k-L.k0);}
+    /* braços ao contrário das pernas, um pouco atrasados */
+    const c=Math.cos(2*Math.PI*(E.fase-0.04));
+    for(let i=0;i<2;i++){const sw=(i===0?-1:1)*P.braco*W*c;let el=W*(P.cotovelo*0.5+P.cotovelo*Math.max(0,sw)/P.braco);let ab=W*P.abre;let s2=sw;
+      if(F>0.001){s2+=(0.45-s2)*F;el+=(0.8-el)*F;ab+=(0.55-ab)*F;}A.br[i][0]=s2;A.br[i][1]=el;A.br[i][2]=ab;}
+    /* tronco: inclina com a mochila, rola para o pé de apoio, torce ao contrário do quadril */
+    const s1=Math.sin(2*Math.PI*E.fase);A.c[0]=W*(P.inclina+0.012*Math.sin(4*Math.PI*E.fase))+0.16*pouso+F*0.04;A.c[1]=-W*P.rola*s1;A.c[2]=W*P.torce*Math.cos(2*Math.PI*E.fase);
+    if(U){const q=U;q.tw1063On.value=(g.userData&&g.userData.np1002v&&g.userData.np1002v!=='p')?0:1;q.tw1063Q.value.set(hy,R.qz,R.omx,0);
+      const KE=R.pe[0],KD=R.pe[1];q.tw1063KE.value.set(KE.K.y,KE.K.z,KE.A.y,KE.A.z);q.tw1063KD.value.set(KD.K.y,KD.K.z,KD.A.y,KD.A.z);
+      q.tw1063PE.value.set(A.pe[0][0],A.pe[0][1],A.pe[0][2],0);q.tw1063PD.value.set(A.pe[1][0],A.pe[1][1],A.pe[1][2],0);
+      q.tw1063SE.value.set(R.om[0].y,R.om[0].z,R.co[0].y,R.co[0].z);q.tw1063SD.value.set(R.om[1].y,R.om[1].z,R.co[1].y,R.co[1].z);
+      q.tw1063BE.value.set(A.br[0][0],A.br[0][1],A.br[0][2],0);q.tw1063BD.value.set(A.br[1][0],A.br[1][1],A.br[1][2],0);q.tw1063C.value.set(A.c[0],A.c[1],A.c[2],0);}
+    m.position.set(nvx,(n.y0||0)+(n.y||0)+dy*scl,nvz);m.rotation.set(n.voo?0.18*Math.sin(Math.PI*Math.min(1,n.voo.t/n.voo.dur)):0,E.yaw,0);}
+  else{S.quadrosRigido++;if(U)U.tw1063On.value=0;
+    /* sem pele: o andar antigo (três poses no balanço da v252), só com o giro suave e sem o tremor da v462 */
+    m.position.x=nvx;m.position.z=nvz;m.rotation.y=E.yaw;if(n.voo)m.rotation.x=0.18*Math.sin(Math.PI*Math.min(1,n.voo.t/n.voo.dur));}
+  /* o v996 (rígidos parados) põe uma mola no giro e só solta quem anda depois de ~1,3 s: ao sair do posto ele sai na hora */
+  try{if(n.est!=='posto'&&typeof PA996!=='undefined'&&PA996.regs){const Rp=PA996.regs.get(m);if(Rp){Rp.mov=Math.max(Rp.mov||0,1.5);if(Rp.ativo&&Rp.act>0.0001){Rp.act=0.0001;S.soltaParados=(S.soltaParados||0)+1;}}}}catch(e){tw1063Erro('v996',e);}
+  /* a mancha de sombra da v462 acompanha os pés (no voo some) */
+  try{if(E.blob===null){E.blob=false;const o=(typeof G232!=='undefined'&&G232.postos&&G232.postos.adv)?G232.postos.adv.find(q=>q&&q.m===m):null;if(o&&o.sombra462){E.blob=o.sombra462;E.blob.__fusaoMoveu=9;E.blobDy=E.blob.position.y-((n.y0||0)+(n.y||0));}}
+    if(E.blob&&E.blob.parent===m.parent){E.blob.position.x=nvx;E.blob.position.z=nvz;E.blob.position.y=(n.y0||0)+(n.y||0)+E.blobDy;E.blob.visible=!voa;S.sombra++;}}catch(e){tw1063Erro('sombra',e);}
+  const ms=performance.now()-t0;S.msTotal+=ms;if(ms>S.msMax)S.msMax=ms;}
+/* velocidade de passeio, com arranque e chegada suaves (a fase do passo segue a distância, então o passo encurta junto) */
+function tw1063Ritmo(dt){const n=NAV252.npc,Rt=TW1063.ritmo;if(!n||!n.m){Rt.k=1;return 1;}const P=TW1063.P;
+  if((n.est==='anda'||n.est==='anda_navio')&&n.path&&n.path.length){Rt.tAnda+=dt||0;let rest=0,x=n.x,z=n.z;for(let i=n.i||0;i<n.path.length;i++){const p=n.path[i];rest+=Math.hypot(p[0]-x,p[1]-z);x=p[0];z=p[1];}
+    const ki=0.45+0.55*tw1063Ss(0,0.5,Rt.tAnda),ko=0.4+0.6*tw1063Cl(rest/0.55,0,1);
+    /* vira primeiro, anda depois: com o corpo muito fora da direção do caminho, o passo fica curto */
+    let kv=1;const E=TW1063.est;if(E&&E.m===n.m){const fr=tw1063Frente(n,0.45);if(fr!==null)kv=tw1063Cl(1.25-Math.abs(tw1063Ang(fr-E.yaw))/0.7,0.3,1);}
+    Rt.k=P.vel*Math.min(ki,ko)*kv;}
+  else{Rt.tAnda=0;Rt.k=1;}return Rt.k;}
+if(TW1063.on){
+  if(typeof nav252NpcTick==='function'){try{const nt0=nav252NpcTick;nav252NpcTick=function(dt){let k=1;try{k=tw1063Ritmo(+dt||0);}catch(e){tw1063Erro('ritmo',e);}return nt0.call(this,(+dt||0)*k);};
+      try{if(NAV252.fn)NAV252.fn.npcTick=nav252NpcTick;}catch(e){}}catch(e){tw1063Erro('npcTick0',e);}}
+  if(typeof np1002Passo==='function'){try{const ps0=np1002Passo;np1002Passo=function(m){try{const E=TW1063.est;if(E&&E.m===m&&E.pele)return 'p';}catch(e){}return ps0.apply(this,arguments);};}catch(e){tw1063Erro('passo0',e);}}
+  if(typeof polishTick==='function'){try{const pt0=polishTick;polishTick=function(dt){const r=pt0.apply(this,arguments);try{tw1063Quadro(dt);}catch(e){tw1063Erro('quadro',e);}return r;};}catch(e){tw1063Erro('polish0',e);}}
+}
+/* posições dos pés no mundo (a mesma conta do shader, para os testes) */
+function tw1063Pes(){const E=TW1063.est,R=TW1063.rig;if(!E||!R)return null;const m=E.m;m.updateMatrixWorld(true);const T=THREE,out=[];
+  const rx=(p,a,y0,z0)=>{const c=Math.cos(a),s=Math.sin(a),y=p.y-y0,z=p.z-z0;p.y=y0+c*y-s*z;p.z=z0+s*y+c*z;};
+  for(let i=0;i<2;i++){const L=R.pe[i],a=E.ang.pe[i];const ps=[];for(const dz of [-0.07,0.13]){const p=new T.Vector3(L.A.x,0.004,L.A.z+dz*R.e);
+      if(E.pele){rx(p,a[2],L.A.y,L.A.z);rx(p,a[1],L.K.y,L.K.z);rx(p,-a[0],R.qy,R.qz);}ps.push(p.applyMatrix4(m.matrixWorld).toArray().map(v=>+v.toFixed(4)));}out.push(ps);}
+  return out;}
+window.__tome1063={get estado(){return TW1063.on?(TW1063.est&&TW1063.est.pele?'ligado (pele)':(TW1063.est?'ligado (sem pele: andar antigo)':'ligado (esperando o Tomé)')):'desligado (?tome1063=0)';},
+  get stats(){return JSON.parse(JSON.stringify(TW1063.stats));},get erros(){return TW1063.erros.slice();},
+  info:()=>{const E=TW1063.est,n=(typeof NAV252!=='undefined')?NAV252.npc:null;return {on:TW1063.on,pele:!!(E&&E.pele),compilou:TW1063.compilou,falhou:TW1063.falhou,rig:!!TW1063.rig,
+    est:n&&n.est,v:E&&+E.v.toFixed(3),W:E&&+E.W.toFixed(3),F:E&&+E.F.toFixed(3),fase:E&&+E.fase.toFixed(3),lam:E&&+E.lam.toFixed(3),yaw:E&&+E.yaw.toFixed(3),yv:E&&+E.yv.toFixed(3),k:TW1063.ritmo.k,
+    ang:E&&JSON.parse(JSON.stringify(E.ang)),stats:JSON.parse(JSON.stringify(TW1063.stats)),erros:TW1063.erros.slice()};},
+  pes:tw1063Pes,pose:()=>TW1063.est?JSON.parse(JSON.stringify(TW1063.est.ang)):null,regula:p=>{Object.assign(TW1063.P,p||{});return JSON.parse(JSON.stringify(TW1063.P));},
+  anda:()=>{try{const n=NAV252.npc;if(n&&n.est==='posto'){n.t=0.001;return 'vai';}return 'est '+(n&&n.est);}catch(e){return 'erro '+e.message;}}};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
