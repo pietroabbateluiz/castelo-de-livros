@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1061</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1062</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -156862,6 +156862,225 @@ if(PN1061.on){try{const PN1061_base=showToast;showToast=function(msg,opt){let r;
     if(r.sumir)return;return PN1061_base.call(this,r.msg,opt);};}catch(e){pn1061Erro('instalar',e);}}
 window.__narracao1061={get estado(){return PN1061.on?'ligado':'desligado';},get stats(){return PN1061.stats;},get erros(){return PN1061.erros;},get ultimos(){return PN1061.ultimos;},
   teste(msg){try{return pn1061Filtra(msg);}catch(e){return {erro:String(e)};}}};
+
+/* ===================== v1062 · A QUALIDADE GRÁFICA SOBE UM MODO POR VEZ (bloco `QG1062`) =====================
+   PEDIDO (Luiz, 10/12): «Se a pessoa pular para um modo pulando mais, por ex, do papel pro clássico — não deve deixar, deve ir
+   gradual. Pois fiz isso e travou.» (PC com Intel UHD: do Papel direto para o Clássico, o jogo congelou.)
+   COMO ERA: o clique num modo (botões Papel · Leve · Clássico · Alto · Ultra, teclas 1/2/3, lista «Qualidade gráfica» da edição de
+   mesa, que clica no mesmo botão) ia direto ao modo escolhido. Só Papel → Leve tem caminho protegido (v206/v920: programas
+   compilados em segundo plano e troca atrás da cortina); qualquer outro alvo saindo do Papel caía em `fadeTo(()=>setQuality(k))`,
+   que num só passo devolve os materiais e as geometrias originais de TODAS as cenas montadas, desfaz a fusão do Leve, liga as
+   sombras (todos os materiais recompilados), troca a saída de cor (Linear → sRGB), aumenta as luzes, liga o pós-processamento e
+   sobe a resolução (Papel 0,55–0,85 → 1,0) — e o primeiro quadro seguinte compila tudo isso de uma vez, no laço principal.
+   AGORA: pedido de um modo mais de um degrau ACIMA do atual (ordem Papel < Leve < Clássico < Alto < Ultra) vira uma subida de um
+   modo por vez: o bloco clica no próximo modo (pelo mesmo caminho do botão), espera a troca terminar e assentar (nenhuma troca em
+   curso, sem cortina, a sala atual preparada no modo novo — ou já na fase dos vãos há 10 s — e 2 s de quadros normais) e só então
+   clica no seguinte, até o alvo. Um aviso pequeno ao lado dos botões (abaixo deles em tela estreita) mostra «Subindo para Clássico,
+   um modo por vez: agora Leve (1 de 2)» (PT/EN/ES). Um clique novo no meio troca o alvo; o modo atual cancela; um modo abaixo cancela a subida e desce direto.
+   A subida para (e avisa) se um passo não acontecer, se o modo intermediário não assentar, se o «Voltar para Leve» for usado, se a
+   placa de vídeo reiniciar ou se o jogo baixar o modo sozinho. Um degrau só (ex.: Leve → Clássico) segue como era.
+   DESCER continua direto: descer só tira carga (menos luzes, sem sombras, sem pós, resolução menor) e compila apenas os programas do
+   modo de destino, que são os mais simples; descer degrau a degrau compilaria de graça os programas de cada modo do meio e manteria
+   o jogo mais tempo nos modos pesados. A abertura (Papel, `?leve670=1`, a liberação da mesa v944) não muda.
+   Chave: ?gradual1062=0. Gancho: window.__gradual1062. */
+const QG1062_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const QG1062={on:!/[?&#]gradual1062=0/i.test(QG1062_Q),erros:[],ordem:['papel','leve','classico','alto','ultra'],
+  cfg:{calmaMs:2000,calmaQ:10,limMin:200,fator:4,vaosMs:10000,aplicarMs:4000,aplicarLeveMs:60000,tentativas:3,esperaMs:240000,esperaQ:400,esperaMaxMs:900000,mostraMs:3500,avisoMs:7000},
+  cad:null,deixa:false,naBomba:false,pede:null,origemTeste:null,serie:0,timer:0,ui:null,uiTxt:'',uiTimer:0,hist:[],
+  am:{dts:[],ult:0,raf:0,quadros:0,calmaDesde:0,calmaQ:0,lim:200,limN:0},
+  stats:{cadeias:0,concluidas:0,canceladas:0,paradas:{},passos:0,reenvios:0,cliquesEngolidos:0,cliquesDiretos:0,descidasDiretas:0,trocasDeAlvo:0,repetidos:0,arranque:0,maiorQuadroMs:0}};
+const QG1062_NOMES={papel:['Papel','Paper','Papel'],leve:['Leve','Light','Ligero'],classico:['Clássico','Classic','Clásico'],alto:['Alto','High','Alto'],ultra:['Ultra','Ultra','Ultra']};
+function qg1062Erro(k,e){try{if(QG1062.erros.length<20)QG1062.erros.push(k+': '+String(e&&e.message||e).slice(0,200));}catch(x){}}
+function qg1062T(pt,en,es){try{if(typeof text428==='function')return text428(pt,en,es);}catch(e){}const L=String(document.documentElement.lang||'').toLowerCase();return L.indexOf('en')===0?en:(L.indexOf('es')===0?es:pt);}
+function qg1062Atual(){try{return Q.papel?'papel':Q.name;}catch(e){return null;}}
+function qg1062I(k){return QG1062.ordem.indexOf(k);}
+function qg1062Nome(k){try{if(typeof GR944!=='undefined'&&GR944&&GR944.on&&typeof gr944Nome==='function')return gr944Nome(k);}catch(e){}const n=QG1062_NOMES[k];return n?qg1062T(n[0],n[1],n[2]):String(k);}
+function qg1062Chave(el){try{if(!el||typeof qb==='undefined')return null;for(const k in qb)if(qb[k]===el)return k;}catch(e){}return null;}
+function qg1062Proximo(cur,alvo){const i=qg1062I(cur),j=qg1062I(alvo);if(i<0||j<0||i===j)return null;return j>i?QG1062.ordem[i+1]:alvo;}
+
+function qg1062Estilo(){try{if(document.getElementById('qg1062Estilo'))return;const st=document.createElement('style');st.id='qg1062Estilo';
+  st.textContent='#qg1062{position:fixed;z-index:40;max-width:min(360px,calc(100vw - 24px));padding:6px 10px;border-radius:6px;background:rgba(24,16,8,.84);color:#f3e6c8;border:1px solid rgba(233,220,196,.35);font-family:inherit;font-size:12px;line-height:1.35;letter-spacing:.02em;text-align:right;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}'
+    +'#qg1062[hidden]{display:none}#qg1062 small{display:block;opacity:.78;font-size:11px;margin-top:2px}#qg1062 small[hidden]{display:none}'
+    +'.qg1062Alvo{animation:qg1062p 1.1s ease-in-out infinite}@keyframes qg1062p{0%,100%{box-shadow:0 0 0 0 rgba(243,230,200,0)}50%{box-shadow:0 0 0 2px rgba(243,230,200,.6)}}';
+  document.head.appendChild(st);}catch(e){qg1062Erro('estilo',e);}}
+function qg1062Caixa(){let el=QG1062.ui;if(el&&el.isConnected)return el;
+  try{qg1062Estilo();el=document.createElement('div');el.id='qg1062';el.hidden=true;el.setAttribute('role','status');el.setAttribute('aria-live','polite');
+    el.appendChild(document.createElement('span'));el.appendChild(document.createElement('small'));document.body.appendChild(el);QG1062.ui=el;return el;}catch(e){qg1062Erro('caixa',e);return null;}}
+function qg1062Posiciona(el){try{const bar=qb&&qb.papel&&qb.papel.parentNode;const r=bar?bar.getBoundingClientRect():null;
+    if(r&&r.width>0&&r.height>0){if(r.left>=380){el.style.top=Math.round(r.top)+'px';el.style.right=Math.round(innerWidth-r.left+8)+'px';}
+      else{el.style.top=Math.round(r.bottom+6)+'px';el.style.right=Math.max(8,Math.round(innerWidth-r.right))+'px';}}
+    else{el.style.top='56px';el.style.right='12px';}}catch(e){}}
+function qg1062Mostra(l1,l2,ms){const el=qg1062Caixa();if(!el)return;try{
+    if(QG1062.uiTimer){clearTimeout(QG1062.uiTimer);QG1062.uiTimer=0;}
+    const txt=l1+'|'+(l2||'');if(txt!==QG1062.uiTxt||el.hidden){QG1062.uiTxt=txt;el.firstChild.textContent=l1;el.lastChild.textContent=l2||'';el.lastChild.hidden=!l2;qg1062Posiciona(el);el.hidden=false;}
+    if(ms)QG1062.uiTimer=setTimeout(()=>{try{if(!QG1062.cad){el.hidden=true;QG1062.uiTxt='';}}catch(e){}QG1062.uiTimer=0;},ms);}catch(e){qg1062Erro('mostra',e);}}
+function qg1062Marca(k){try{for(const q in qb)qb[q].classList.toggle('qg1062Alvo',q===k);}catch(e){}}
+
+function qg1062Linhas(){const C=QG1062.cad;if(!C)return null;const cur=qg1062Atual();
+  if(C.desce){const n=qg1062Nome(C.alvo);return [qg1062T('Subida cancelada: indo direto para '+n+'.','Going up cancelled: switching straight to '+n+'.','Subida cancelada: cambiando directo a '+n+'.'),''];}
+  const ini=qg1062I(C.inicio),tot=Math.max(1,qg1062I(C.alvo)-ini);
+  const ag=C.passo?C.passo.para:(cur===C.alvo?C.alvo:(qg1062Proximo(cur,C.alvo)||cur));const n=Math.max(1,Math.min(tot,qg1062I(ag)-ini));
+  const A=qg1062Nome(C.alvo),G=qg1062Nome(ag);
+  const l1=qg1062T('Subindo para '+A+', um modo por vez: agora '+G+' ('+n+' de '+tot+')','Going up to '+A+' one mode at a time: now '+G+' ('+n+' of '+tot+')','Subiendo a '+A+', un modo a la vez: ahora '+G+' ('+n+' de '+tot+')');
+  let l2='';const f=C.fase;
+  if(f==='trocando')l2=qg1062T('Trocando de modo…','Switching mode…','Cambiando de modo…');
+  else if(f==='preparando')l2=qg1062T('Preparando a sala neste modo…','Preparing the room in this mode…','Preparando la sala en este modo…');
+  else if(f==='calma')l2=qg1062T('Esperando o jogo ficar fluido…','Waiting for the game to run smoothly…','Esperando a que el juego vaya fluido…');
+  else if(f==='espera')l2=qg1062T('Esperando o jogo ficar livre…','Waiting for the game to be ready…','Esperando a que el juego esté listo…');
+  return [l1,l2];}
+function qg1062Ui(){try{const L=qg1062Linhas();if(L)qg1062Mostra(L[0],L[1],0);}catch(e){qg1062Erro('ui',e);}}
+
+function qg1062Lim(){const A=QG1062.am,cfg=QG1062.cfg;
+  if(A.limN<=0||A.dts.length<8){const s=A.dts.slice().sort((a,b)=>a-b);const med=s.length?s[s.length>>1]:0;A.lim=Math.max(cfg.limMin,cfg.fator*med);A.limN=15;}else A.limN--;
+  return A.lim;}
+function qg1062Quadro(t){const A=QG1062.am,C=QG1062.cad;if(!C){A.raf=0;A.ult=0;return;}
+  try{if(A.ult){const dt=t-A.ult;if(dt>0){A.quadros++;
+        if(dt<120000){A.dts.push(dt);if(A.dts.length>90)A.dts.shift();}
+        if(dt>qg1062Lim()){A.calmaDesde=t;A.calmaQ=0;}else A.calmaQ++;
+        if(C.passo){if(dt>(C.passo.maior||0))C.passo.maior=dt;}
+        if(dt>QG1062.stats.maiorQuadroMs&&dt<600000)QG1062.stats.maiorQuadroMs=Math.round(dt);}}}catch(e){qg1062Erro('quadro',e);}
+  A.ult=t;A.raf=requestAnimationFrame(qg1062Quadro);}
+function qg1062ZeraCalma(){const A=QG1062.am;A.calmaDesde=performance.now();A.calmaQ=0;}
+function qg1062Calmo(){const A=QG1062.am,cfg=QG1062.cfg;return performance.now()-A.calmaDesde>=cfg.calmaMs&&A.calmaQ>=cfg.calmaQ;}
+
+function qg1062Livre(desce){const C=QG1062.cad;
+  try{if(PERF130.busy)return 'abertura';}catch(e){}
+  try{if(!desce&&((typeof AQ!=='undefined'&&AQ&&!AQ.liberado)||(typeof LOAD424!=='undefined'&&LOAD424&&!LOAD424.finished)))return 'abertura';}catch(e){}
+  try{if(fadeOnAt)return 'tela';}catch(e){}
+  if(window.__pause||document.hidden)return 'pausa';
+  try{if(document.getElementById('cortina206'))return 'cortina';}catch(e){}
+  let J=null;try{J=QUIET434.job;}catch(e){}
+  if(J){if(!J.fundo)return 'job';if(desce)return '';
+    let k='',ok=false;try{k=prepRenderKey133();ok=QUIET434.prepared.get(ACTIVE)===J.revision+'|'+k;}catch(e){}
+    if(!ok){if(C)C.fundoJ=null;return 'sala';}
+    if(C){const now=performance.now();if(C.fundoJ!==J){C.fundoJ=J;C.fundoDesde=now;}if(now-C.fundoDesde<QG1062.cfg.vaosMs)return 'vaos';}}
+  return '';}
+
+function qg1062Envia(k){QG1062.deixa=true;try{qb[k].click();}catch(e){qg1062Erro('envia '+k,e);}finally{QG1062.deixa=false;}}
+function qg1062LimpaBomba(k){try{if(typeof GR944!=='undefined'&&GR944&&GR944.on&&GR944.pend&&GR944.pend.q===k){GR944.pend.q=null;if(typeof gr944BombaPara==='function')gr944BombaPara();}}catch(e){qg1062Erro('bomba',e);}}
+function qg1062Rel(C){return Math.round(performance.now()-C.t0);}
+function qg1062Inicia(alvo,origem){
+  const cur=qg1062Atual(),now=performance.now();
+  const C={id:++QG1062.serie,inicio:cur,alvo:alvo,origem:origem,t0:now,tEspera:now,qEspera:QG1062.am.quadros,passo:null,feitos:0,alcancado:cur,desce:false,esperou:false,fase:'',fundoJ:null,fundoDesde:0,passos:[],trocas:[],alvos:[alvo]};
+  QG1062.cad=C;QG1062.stats.cadeias++;
+  const A=QG1062.am;A.ult=0;qg1062ZeraCalma();if(!A.raf)A.raf=requestAnimationFrame(qg1062Quadro);
+  if(QG1062.timer)clearInterval(QG1062.timer);QG1062.timer=setInterval(qg1062Tick,250);
+  qg1062Marca(alvo);qg1062Ui();setTimeout(qg1062Tick,0);return C;}
+function qg1062Encerra(C,resultado,motivo){
+  try{QG1062.hist.push({id:C.id,de:C.inicio,alvo:C.alvo,alvos:C.alvos,origem:C.origem,resultado:resultado,motivo:motivo||'',ms:qg1062Rel(C),chegou:qg1062Atual(),passos:C.passos,trocas:C.trocas});if(QG1062.hist.length>8)QG1062.hist.shift();}catch(e){}
+  if(QG1062.cad===C)QG1062.cad=null;
+  if(QG1062.timer){clearInterval(QG1062.timer);QG1062.timer=0;}
+  try{if(QG1062.am.raf)cancelAnimationFrame(QG1062.am.raf);}catch(e){}QG1062.am.raf=0;QG1062.am.ult=0;
+  qg1062Marca(null);}
+function qg1062Fim(){const C=QG1062.cad;if(!C)return;const n=qg1062Nome(qg1062Atual());
+  const desce=C.desce;qg1062Encerra(C,desce?'desceu':'pronto','');QG1062.stats.concluidas++;
+  if(desce)qg1062Mostra(qg1062T('Subida cancelada: modo '+n+'.','Going up cancelled: '+n+' mode.','Subida cancelada: modo '+n+'.'),'',QG1062.cfg.mostraMs);
+  else qg1062Mostra(qg1062T('Pronto: modo '+n+'.','Done: '+n+' mode.','Listo: modo '+n+'.'),'',QG1062.cfg.mostraMs);}
+function qg1062Para(motivo,texto){const C=QG1062.cad;if(!C)return;
+  qg1062Encerra(C,'parou',motivo);QG1062.stats.paradas[motivo]=(QG1062.stats.paradas[motivo]||0)+1;if(motivo==='cancelada')QG1062.stats.canceladas++;
+  if(texto)qg1062Mostra(texto,'',QG1062.cfg.avisoMs);else{try{if(QG1062.ui){QG1062.ui.hidden=true;QG1062.uiTxt='';}}catch(e){}}}
+function qg1062Voltou(cur){const n=qg1062Nome(cur);
+  qg1062Para('voltou',qg1062T('O jogo voltou sozinho para o modo '+n+': a subida parou aqui.','The game went back to '+n+' by itself, so going up stopped here.','El juego volvió solo al modo '+n+': la subida se detuvo aquí.'));}
+function qg1062Falhou(para,cur){const X=qg1062Nome(para),Y=qg1062Nome(cur);
+  qg1062Para('falhou',qg1062T('Não deu para passar ao modo '+X+': a subida parou no '+Y+'.','Could not switch to '+X+': going up stopped at '+Y+'.','No se pudo pasar al modo '+X+': la subida se detuvo en '+Y+'.'));}
+function qg1062Instavel(cur){const X=qg1062Nome(cur);
+  qg1062Para('instavel',qg1062T('O modo '+X+' não ficou estável a tempo: a subida parou nele.','The '+X+' mode did not settle in time, so going up stopped there.','El modo '+X+' no se estabilizó a tiempo: la subida se detuvo ahí.'));}
+function qg1062Esgotou(C,tRef,qRef){const cfg=QG1062.cfg,now=performance.now();return (now-tRef>cfg.esperaMs&&QG1062.am.quadros-qRef>=cfg.esperaQ)||now-tRef>cfg.esperaMaxMs;}
+
+function qg1062Tick(){const C=QG1062.cad;if(!C)return;
+  try{
+    const now=performance.now(),cur=qg1062Atual(),cfg=QG1062.cfg,A=QG1062.am;if(cur===null||qg1062I(cur)<0)return;
+    if(!C.desce){if(qg1062I(cur)<qg1062I(C.alcancado)){qg1062Voltou(cur);return;}
+      if(qg1062I(cur)>qg1062I(C.alcancado))C.alcancado=cur;}
+    let P=C.passo;
+    if(P&&!P.aplicado){
+      if(cur===P.para){P.aplicado=true;P.tAplicado=now;P.qAplicado=A.quadros;P.rec.aplicado=qg1062Rel(C);qg1062ZeraCalma();C.fase='preparando';}
+      else{C.fase='trocando';
+        let erro=null;try{erro=PERF130.error;}catch(e){}if(erro&&erro!==P.erro0){qg1062Falhou(P.para,cur);return;}
+        const leve=P.de==='papel'&&P.para==='leve';const lim=leve?cfg.aplicarLeveMs:cfg.aplicarMs;
+        if(now-P.t0>lim&&(!leve||A.quadros-P.qc>=60||now-P.t0>3*lim)){
+          if(P.tent<cfg.tentativas){if(qg1062Livre(C.desce)===''){P.tent++;P.rec.tent=P.tent;P.t0=now;P.qc=A.quadros;QG1062.stats.reenvios++;qg1062Envia(P.para);}}
+          else{qg1062Falhou(P.para,cur);return;}}
+        qg1062Ui();return;}}
+    P=C.passo;
+    if(P&&P.aplicado&&(C.desce||qg1062I(P.para)<qg1062I(P.de))){P.rec.maiorQuadroMs=Math.round(P.maior||0);C.passo=null;C.feitos++;P=null;}
+    if(P&&P.aplicado){
+      const l=qg1062Livre(false);
+      if(l!==''){C.fase=(l==='abertura'||l==='pausa')?'espera':'preparando';if(l!=='vaos')qg1062ZeraCalma();if(qg1062Esgotou(C,P.tAplicado,P.qAplicado)){qg1062Instavel(cur);return;}qg1062Ui();return;}
+      if(!qg1062Calmo()){C.fase='calma';if(qg1062Esgotou(C,P.tAplicado,P.qAplicado)){qg1062Instavel(cur);return;}qg1062Ui();return;}
+      P.rec.assentado=qg1062Rel(C);P.rec.maiorQuadroMs=Math.round(P.maior||0);C.passo=null;C.feitos++;C.tEspera=now;C.qEspera=A.quadros;}
+    if(cur===C.alvo){qg1062Fim();return;}
+    const para=qg1062Proximo(cur,C.alvo);if(!para){qg1062Fim();return;}
+    const desce=qg1062I(para)<qg1062I(cur);
+    const l=qg1062Livre(desce);
+    if(l!==''){C.esperou=true;C.fase=(l==='abertura'||l==='pausa'||l==='tela')?'espera':'preparando';if(l!=='vaos')qg1062ZeraCalma();
+      if(qg1062Esgotou(C,C.tEspera,C.qEspera)){qg1062Para('ocupado',qg1062T('O jogo continuou ocupado: a subida parou no modo '+qg1062Nome(cur)+'.','The game stayed busy, so going up stopped at '+qg1062Nome(cur)+'.','El juego siguió ocupado: la subida se detuvo en el modo '+qg1062Nome(cur)+'.'));return;}
+      qg1062Ui();return;}
+    if(!desce&&C.esperou&&!C.feitos&&!qg1062Calmo()){C.fase='calma';qg1062Ui();return;}
+    let erro0=null;try{erro0=PERF130.error;}catch(e){}
+    const rec={de:cur,para:para,tent:1,clique:qg1062Rel(C),aplicado:null,assentado:null,maiorQuadroMs:null};C.passos.push(rec);
+    C.passo={de:cur,para:para,t0:now,qc:A.quadros,tent:1,aplicado:false,erro0:erro0,maior:0,rec:rec};C.fase='trocando';QG1062.stats.passos++;
+    qg1062Ui();qg1062Envia(para);
+  }catch(e){qg1062Erro('passo',e);try{qg1062Para('erro','');}catch(x){}}}
+
+function qg1062Clique(e){
+  if(!QG1062.on||QG1062.deixa)return;
+  let k=null;try{const b=e.target&&e.target.closest?e.target.closest('button'):null;k=b?qg1062Chave(b):null;}catch(x){}
+  if(!k)return;
+  try{
+    let auto=false;const S=QG1062.stats;
+    if(QG1062.naBomba){const P=QG1062.pede;if(!P||P.q!==k){S.arranque++;return;}if(P.de!=='jogador')auto=true;}
+    if(PERF130.busy)return;
+    const cur=qg1062Atual(),C=QG1062.cad;if(cur===null||qg1062I(cur)<0)return;
+    if(auto){if(C)qg1062Para('auto',qg1062T('O jogo baixou a qualidade para '+qg1062Nome(k)+' para manter a fluidez: a subida parou.','The game lowered quality to '+qg1062Nome(k)+' to keep things smooth, so going up stopped.','El juego bajó la calidad a '+qg1062Nome(k)+' para mantener la fluidez: la subida se detuvo.'));return;}
+    const origem=QG1062.origemTeste||(QG1062.naBomba?'opções da mesa':(e.isTrusted?'botão':'tecla ou programa'));
+    if(!C){
+      if(qg1062I(k)>qg1062I(cur)+1){e.stopImmediatePropagation();e.preventDefault();S.cliquesEngolidos++;qg1062LimpaBomba(k);qg1062Inicia(k,origem);return;}
+      S.cliquesDiretos++;if(qg1062I(k)<qg1062I(cur))S.descidasDiretas++;return;}
+    if(k===cur){qg1062Para('cancelada',qg1062T('Subida cancelada: fica no modo '+qg1062Nome(cur)+'.','Going up cancelled: staying on '+qg1062Nome(cur)+'.','Subida cancelada: te quedas en el modo '+qg1062Nome(cur)+'.'));return;}
+    e.stopImmediatePropagation();e.preventDefault();S.cliquesEngolidos++;qg1062LimpaBomba(k);
+    if(k===C.alvo){S.repetidos++;return;}
+    S.trocasDeAlvo++;C.alvos.push(k);
+    const desce=qg1062I(k)<qg1062I(cur);
+    if(!desce&&C.desce)C.inicio=cur;
+    C.alvo=k;C.desce=desce;if(!desce&&qg1062I(C.alcancado)>qg1062I(cur))C.alcancado=cur;
+    C.tEspera=performance.now();C.qEspera=QG1062.am.quadros;
+    qg1062Marca(k);qg1062Ui();setTimeout(qg1062Tick,0);
+  }catch(x){qg1062Erro('clique',x);}}
+
+if(QG1062.on){
+  try{if(typeof qb!=='undefined'&&qb&&qb.papel)addEventListener('click',qg1062Clique,true);else QG1062.on=false;}catch(e){qg1062Erro('ouvinte',e);}
+  if(QG1062.on){
+    try{const sq0=setQuality;setQuality=function(n,opt){const r=sq0.apply(this,arguments);
+        try{const C=QG1062.cad;if(C){C.trocas.push({ms:qg1062Rel(C),pedido:String(n),modo:qg1062Atual(),auto:!!(opt&&opt.auto),deBloco:!!QG1062.deixa});if(C.trocas.length>40)C.trocas.shift();
+            const cur=qg1062Atual();if(!C.desce){if(qg1062I(cur)<qg1062I(C.alcancado))qg1062Voltou(cur);else if(qg1062I(cur)>qg1062I(C.alcancado))C.alcancado=cur;}}}catch(e){qg1062Erro('setQuality',e);}
+        return r;};}catch(e){qg1062Erro('embrulho setQuality',e);}
+    try{if(typeof requestLight131==='function'){const rl0=requestLight131;requestLight131=function(){const a=!!PERF130.lightRequested;
+        try{return rl0.apply(this,arguments);}finally{try{if(!a&&PERF130.lightRequested&&QG1062.cad)qg1062Para('escape',qg1062T('Subida interrompida (Voltar para '+qg1062Nome('leve')+').','Going up stopped (Back to '+qg1062Nome('leve')+').','Subida interrumpida (Volver a '+qg1062Nome('leve')+').'));}catch(e){qg1062Erro('escape',e);}}};}}catch(e){qg1062Erro('embrulho requestLight131',e);}
+    try{if(typeof gr944Pede==='function'){const p0=gr944Pede;gr944Pede=function(k,de){try{QG1062.pede={q:String(k),de:de||'jogador'};
+          if(QG1062.cad&&(de||'jogador')==='jogador'&&String(k)===qg1062Atual())qg1062Para('cancelada',qg1062T('Subida cancelada: fica no modo '+qg1062Nome(String(k))+'.','Going up cancelled: staying on '+qg1062Nome(String(k))+'.','Subida cancelada: te quedas en el modo '+qg1062Nome(String(k))+'.'));
+          else if(QG1062.cad&&(de||'jogador')!=='jogador')qg1062Para('auto',qg1062T('O jogo baixou a qualidade para '+qg1062Nome(String(k))+' para manter a fluidez: a subida parou.','The game lowered quality to '+qg1062Nome(String(k))+' to keep things smooth, so going up stopped.','El juego bajó la calidad a '+qg1062Nome(String(k))+' para mantener la fluidez: la subida se detuvo.'));}catch(e){qg1062Erro('gr944Pede',e);}
+        return p0.apply(this,arguments);};}}catch(e){qg1062Erro('embrulho gr944Pede',e);}
+    try{if(typeof gr944Bomba==='function'){const b0=gr944Bomba;gr944Bomba=function(){const a=QG1062.naBomba;QG1062.naBomba=true;try{return b0.apply(this,arguments);}finally{QG1062.naBomba=a;}};}}catch(e){qg1062Erro('embrulho gr944Bomba',e);}
+    try{const cnv=(typeof renderer!=='undefined'&&renderer&&renderer.domElement)||(typeof cv!=='undefined'?cv:null);
+      if(cnv)cnv.addEventListener('webglcontextlost',()=>{try{if(QG1062.cad)qg1062Para('contexto',qg1062T('A placa de vídeo reiniciou: a subida parou no modo '+qg1062Nome(qg1062Atual())+'.','The graphics card restarted: going up stopped at '+qg1062Nome(qg1062Atual())+'.','La tarjeta gráfica se reinició: la subida se detuvo en el modo '+qg1062Nome(qg1062Atual())+'.'));}catch(e){qg1062Erro('contexto',e);}});}catch(e){qg1062Erro('contexto0',e);}
+    try{addEventListener('resize',()=>{try{if(QG1062.ui&&!QG1062.ui.hidden)qg1062Posiciona(QG1062.ui);}catch(e){}});}catch(e){}
+  }
+}
+window.__gradual1062={
+  get estado(){return QG1062.on?(QG1062.cad?'subindo':'ligado'):'desligado (?gradual1062=0)';},
+  get cadeia(){const C=QG1062.cad;if(!C)return null;const A=QG1062.am;
+    return JSON.parse(JSON.stringify({id:C.id,inicio:C.inicio,alvo:C.alvo,alvos:C.alvos,atual:qg1062Atual(),desce:C.desce,fase:C.fase,feitos:C.feitos,
+      passo:C.passo?{de:C.passo.de,para:C.passo.para,aplicado:C.passo.aplicado,tent:C.passo.tent,ms:Math.round(performance.now()-C.passo.t0)}:null,
+      livre:qg1062Livre(!!C.desce)||'sim',calma:{ms:Math.round(performance.now()-A.calmaDesde),quadros:A.calmaQ,limiteMs:Math.round(A.lim)},ms:qg1062Rel(C),passos:C.passos,trocas:C.trocas}));},
+  get stats(){return JSON.parse(JSON.stringify(QG1062.stats));},
+  get erros(){return QG1062.erros.slice();},
+  get historico(){return JSON.parse(JSON.stringify(QG1062.hist));},
+  get aviso(){const el=QG1062.ui;if(!el||el.hidden)return '';const a=el.firstChild?el.firstChild.textContent:'',b=el.lastChild&&!el.lastChild.hidden?el.lastChild.textContent:'';return b?a+' · '+b:a;},
+  cfg:QG1062.cfg,ordem:QG1062.ordem.slice(),
+  pedir(modo){try{if(typeof qb==='undefined'||!qb[modo])return 'modo desconhecido';QG1062.origemTeste='teste';try{qb[modo].click();}finally{QG1062.origemTeste=null;}}catch(e){qg1062Erro('pedir',e);}return this.cadeia||this.estado;},
+  cancelar(){if(QG1062.cad)qg1062Para('manual','');return this.estado;},
+  livre(desce){return qg1062Livre(!!desce)||'sim';}};
 
 window.__build434={revision:434,family:"web",edition:"en"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
