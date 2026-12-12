@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1064</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1065</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -157507,6 +157507,114 @@ window.__tartaruga1064={get estado(){return TT1064.on?(TT1064.P?'ligado · tarta
   pausa(v){TT1064.pausa=!!v;return TT1064.pausa;},
   pose(t){try{if(TT1064.P)tt1064Anima(TT1064.P,+t||0,TT1064.tg);return 'ok';}catch(e){return 'erro '+e.message;}},
   montar(T){T=T||THREE;const it=tt1064Gera(T);let r;do{r=it.next();}while(!r.done);const P=tt1064Monta(T,r.value);P.anima=(t)=>tt1064Anima(P,t,null);P.ms=r.value.ms0;return P;}};
+
+/* ===================== v1065 · O PAPAGAIO NÃO FICA MAIS PARADO NO AR (bloco `PP1065`) =====================
+   PEDIDO (Luiz, 10/12, 17h05): «O papagaio às vezes trava no ar.»
+   COMO ERA: (1) o Louro, o papagaio do galeão da Aventura (`build_adv`, `advTick`; o estado dele fica preso dentro do gerador da sala),
+   voa entre 10 poleiros de coordenadas fixas, escritas para o galeão antigo. No galeão de hoje (28 m de boca) 4 deles ficam no vazio:
+   (−6,9; 1,25; −2,0) e (6,9; 1,25; 4,4) a 1,25 m do convés (a amurada antiga em x ±6,9), (−5,1; 0,52; 1,5) a 0,52 m (um caixote que
+   não está mais lá) e o tombadilho (−6,7; 3,26; 16,0) a 1,06 m. Ele chega, fecha as asas e fica 3,5 a 8,5 s parado no ar — em 300 s
+   simulados, 11 dos 33 pousos foram assim (1 em cada 3). Os outros 6 poleiros (trave do sino da proa, enfeite da popa, cesto da
+   gávea, verga, um móvel do tombadilho, corrimão junto ao mastro) estão apoiados. (2) Com uma conversa aberta o tick da sala para
+   (`npcRegister`, v127): se o Louro estava voando, fica
+   congelado no ar com as asas no meio da batida até a conversa fechar. (3) A Cacatua da Aurora, companheira do Capitão Barba-Negra no
+   duelo da Aventura (v549), voa de asas imóveis: o tick do duelo (`rv532Tick`) só bate as asas da coruja. (4) Com a Cacatua como pet,
+   qualquer painel aberto (conversa, loja, mapa, Diário…) para o `comp400Tick` e ela fica parada no ar ao lado do leitor.
+   AGORA (só uma camada depois do tick, no embrulho do `polishTick`; o jogo continua escrevendo a posição e as asas do Louro a cada
+   quadro e o bloco só soma por cima — nada muda nos poleiros, nas rotas, nos tempos nem na conversa): (1) ao pousar, o bloco mede o
+   apoio embaixo do ponto (um raio de cima para baixo, uma vez por poleiro, que enxerga também as peças fundidas do modo Leve e as peças
+   miúdas e médias que o acabamento põe nas camadas 2, 3 e 4, como a trave do sino; o cordame fica de fora; pouso no chão do jogo,
+   `floorAt`, como os pousos junto ao leitor, dispensa o raio); no vazio
+   até 3,5 m acima de algo, o Louro desce batendo as asas e pousa na superfície de baixo (convés, castelo de proa, tombadilho); quando
+   o jogo o faz decolar, a diferença some em meio segundo, na subida. Sobre a água ou sem nada embaixo, ele fica pairando, de asas
+   batendo. (2) Com o tick parado e o Louro em voo, ele fica pairando: asas batendo e um sobe-e-desce de 3 cm; fechada a conversa, o voo
+   segue de onde estava. (3) No duelo, a cacatua (ou um periquito) bate as asas com a animação do próprio jogo (`comp400Animate`, a
+   mesma dos companheiros e dos selvagens da v966), sem mexer na posição. (4) A Cacatua pet segue batendo as asas com painel aberto
+   (só a animação; o ataque e o resto do `comp400Tick` continuam parados como antes).
+   Chave: ?papagaio1065=0. Gancho: window.__papagaio1065. */
+const PP1065_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const PP1065={on:!/[?&#]papagaio1065=0/i.test(PP1065_Q),erros:[],
+  louro:{g:null,asas:[],sx:[],cauda:null,dentro:false,esc:null,base:null,off:0,alvo:0,modo:'',chave:'',voando:true,cache:new Map(),ultimo:null,lista:null,listaSc:null,listaT:0},
+  stats:{achado:0,pousos:0,pousosNoAr:0,noChao:0,descidas:0,pairaPouso:0,pairaParado:0,quadrosParados:0,raios:0,msRaios:0,listas:0,msListas:0,pecas:0,maiorVao:0,duelo:0,dueloQuadros:0,petPainel:0}};
+function pp1065Erro(k,e){try{if(PP1065.erros.length<20)PP1065.erros.push(k+': '+String(e&&e.message||e).slice(0,200));}catch(x){}}
+const PP1065_RC=new THREE.Raycaster(),PP1065_O=new THREE.Vector3(),PP1065_D=new THREE.Vector3(0,-1,0),PP1065_H=[];
+const PP1065_AVE=/(cacatua|arara|papagaio|periquito)/;
+function pp1065Vis(o){const v=o.__fusaoVis;return v!==undefined?!!v:o.visible;}
+function pp1065Pula(o,G){if(o===G)return true;const u=o.userData;if(u&&(u.fx||u.npc127||u.aiCharacter||u.npc||u.pet||u.bicho||u.companheiro||u.comp400||u.comp530||u.rival530||u.coin||u.fusao||u.portalFineRigging))return true;
+  return typeof READER!=='undefined'&&READER&&o===READER.g;}
+function pp1065Solido(o){if(o.isSkinnedMesh||(o.layers&&(o.layers.mask&29)===0))return false;if(o.isInstancedMesh&&o.count>2000)return false;
+  const m=Array.isArray(o.material)?o.material[0]:o.material;if(!m||m.visible===false||m.colorWrite===false)return false;if(m.transparent&&m.opacity<0.25)return false;return m.blending!==THREE.AdditiveBlending;}
+function pp1065Lista(sc,G){const t0=performance.now();const out=[],S=new THREE.Sphere();
+  const visita=o=>{if(pp1065Pula(o,G))return;
+    if((o.isMesh||o.isInstancedMesh)&&o.geometry&&!o.isSkinnedMesh){
+      if(o.isInstancedMesh){if(o.count<=2000)out.push({o,x:0,y:0,z:0,r:Infinity});}
+      else{const g=o.geometry;try{if(!g.boundingSphere)g.computeBoundingSphere();S.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);out.push({o,x:S.center.x,y:S.center.y,z:S.center.z,r:S.radius});}catch(e){}}}
+    const c=o.children;for(let i=0;i<c.length;i++)visita(c[i]);};
+  try{visita(sc);}catch(e){pp1065Erro('lista',e);}PP1065.stats.listas++;PP1065.stats.msListas+=performance.now()-t0;PP1065.stats.pecas=out.length;return out;}
+function pp1065Apoio(sc,G,x,y,z){const L=PP1065.louro;const agora=performance.now();
+  if(!L.lista||L.listaSc!==sc||agora-L.listaT>90000){L.lista=pp1065Lista(sc,G);L.listaSc=sc;L.listaT=performance.now();}
+  const t0=performance.now();PP1065.stats.raios++;let r=null;
+  try{PP1065_O.set(x,y+0.5,z);PP1065_RC.set(PP1065_O,PP1065_D);PP1065_RC.near=0;PP1065_RC.far=40;const H=PP1065_H,top=y+0.5,fundo=y-40;
+    for(const e of L.lista){if(e.r!==Infinity&&(Math.abs(x-e.x)>e.r||Math.abs(z-e.z)>e.r||e.y-e.r>top||e.y+e.r<fundo))continue;const o=e.o;
+      let ok=pp1065Solido(o);for(let p=o;ok&&p;p=p.parent){if(!pp1065Vis(p)||(p!==o&&pp1065Pula(p,G)))ok=false;}if(!ok)continue;
+      H.length=0;try{(o.isInstancedMesh?THREE.InstancedMesh:THREE.Mesh).prototype.raycast.call(o,PP1065_RC,H);}catch(e2){}
+      for(let i=0;i<H.length;i++){const h=H[i];if(!r||h.distance<r.d)r={d:h.distance,y:h.point.y,nome:String(o.name||(o.parent&&o.parent.name)||o.type).slice(0,60)};}}}catch(e){pp1065Erro('raio',e);}
+  PP1065.stats.msRaios+=performance.now()-t0;return r;}
+function pp1065AchaLouro(R){const L=PP1065.louro;let g=null;
+  try{R.scene.traverse(o=>{if(!g&&o.isGroup&&o.userData&&typeof o.userData.talkName127==='string'&&/^(Louro|Polly|Parrot)/i.test(o.userData.talkName127))g=o;});}catch(e){pp1065Erro('acha',e);}
+  if(!g)return false;const asas=g.children.filter(o=>o.isGroup&&!(o.userData&&o.userData.bi923)&&Math.abs(Math.abs(o.position.x)-0.05)<1e-3&&Math.abs(o.position.y-0.17)<1e-3);
+  if(asas.length!==2)return false;L.g=g;L.asas=asas;L.sx=asas.map(a=>a.position.x>0?1:-1);
+  L.cauda=g.children.find(o=>o.isMesh&&Math.abs(o.position.z+0.06)<1e-3&&Math.abs(o.position.y)<1e-3)||null;L.esc=null;L.base=null;L.off=0;L.alvo=0;L.modo='';PP1065.stats.achado++;return true;}
+function pp1065Decide(R,B){const L=PP1065.louro;const ch=Math.round(B.x*20)+','+Math.round(B.y*10)+','+Math.round(B.z*20);let d=L.cache.get(ch);
+  if(!d){let chao=NaN;try{if(typeof floorAt==='function')chao=floorAt(B.x,B.z);}catch(e){}
+    if(Math.abs(B.y-chao)<0.012){PP1065.stats.noChao++;d={modo:'ok',vao:+(B.y-chao).toFixed(3),em:[+B.x.toFixed(2),+B.y.toFixed(2),+B.z.toFixed(2)],sob:'chao do jogo'};}
+    else{const a=pp1065Apoio(R.scene,L.g,B.x,B.y,B.z);let modo='ok',vao=0;
+    if(!a||a.y<-1.0){modo='paira';vao=a?B.y-a.y:99;}
+    else{vao=B.y-a.y;if(vao>3.5)modo='paira';else if(vao>0.12)modo='desce';}
+    d={modo,vao:+vao.toFixed(3),em:[+B.x.toFixed(2),+B.y.toFixed(2),+B.z.toFixed(2)],sob:a?a.nome:'nada'};}
+    if(L.cache.size>200)L.cache.clear();L.cache.set(ch,d);}
+  return d;}
+function pp1065Louro(dt){const L=PP1065.louro;const R=(typeof ROOMS!=='undefined')?ROOMS.adv:null;
+  if(!R||!R.scene||CUR!=='room'||ROOM!==R){if(L.dentro){L.dentro=false;L.esc=null;L.base=null;L.off=0;L.alvo=0;L.modo='';L.lista=null;}return;}
+  if(!L.g||L.g.parent!==R.scene){if(!pp1065AchaLouro(R))return;}
+  if(!L.dentro){L.dentro=true;L.esc=null;L.base=null;L.cache.clear();L.lista=null;}
+  const G=L.g,p=G.position,A=L.asas,E=L.esc;
+  const escreveu=!E||p.x!==E.x||p.y!==E.y||p.z!==E.z||A[0].rotation.z!==E.w;
+  if(escreveu){const B=L.base||(L.base={});B.x=p.x;B.y=p.y;B.z=p.z;B.w0=A[0].rotation.z;B.w1=A[1].rotation.z;B.cauda=L.cauda?L.cauda.rotation.x:0;}
+  else PP1065.stats.quadrosParados++;
+  const B=L.base;if(!B)return;const pousado=Math.abs(B.w0)>1.2;
+  if(escreveu){
+    if(pousado){if(L.voando){L.voando=false;const d=pp1065Decide(R,B);L.modo=d.modo;L.ultimo=d;PP1065.stats.pousos++;
+        if(d.modo==='desce'){L.alvo=-d.vao;PP1065.stats.pousosNoAr++;PP1065.stats.descidas++;if(d.vao>PP1065.stats.maiorVao)PP1065.stats.maiorVao=d.vao;}
+        else{L.alvo=0;if(d.modo==='paira')PP1065.stats.pairaPouso++;}}}
+    else{if(!L.voando){L.voando=true;L.modo='voo';L.alvo=0;}}}
+  const dl=Math.min(0.1,Math.max(0,dt||0.016));
+  if(L.voando){L.off*=Math.exp(-dl*5);if(Math.abs(L.off)<0.002)L.off=0;}
+  else{const d=L.alvo-L.off;if(d!==0){const v=dl*(0.7+2.3*Math.min(1,Math.abs(d)));L.off=Math.abs(d)<=v?L.alvo:L.off+Math.sign(d)*v;}}
+  const tt=(typeof t==='number')?t:performance.now()/1000;
+  const pairando=(!L.voando&&L.modo==='paira')||(L.voando&&!escreveu);
+  const descendo=!L.voando&&Math.abs(L.alvo-L.off)>0.004;
+  if(L.voando&&!escreveu)PP1065.stats.pairaParado++;
+  const mexe=pairando||descendo||L.off!==0||!escreveu;
+  if(mexe){p.set(B.x,B.y+L.off+(pairando?0.03*Math.sin(tt*3.1):0),B.z);
+    if(pairando||descendo){const f=Math.sin(tt*22)*0.9;A[0].rotation.z=L.sx[0]*f;A[1].rotation.z=L.sx[1]*f;if(L.cauda)L.cauda.rotation.x=0.9;}
+    else if(!escreveu){A[0].rotation.z=B.w0;A[1].rotation.z=B.w1;if(L.cauda)L.cauda.rotation.x=B.cauda;}}
+  const e=L.esc||(L.esc={});e.x=p.x;e.y=p.y;e.z=p.z;e.w=A[0].rotation.z;}
+function pp1065Duelo(dt){if(typeof RV530==='undefined'||!RV530.on||!RV530.rivais||CUR!=='room'||typeof ROOMS==='undefined')return;
+  for(const key in RV530.rivais){const r=RV530.rivais[key];if(!r||!r.k2||!r.k2.g||ROOMS[key]!==ROOM)continue;const k2=r.k2,g=k2.g;if(!k2.viva||!g.visible||!g.parent)continue;
+    const C=g.userData.comp530;if(!C||!C.voa||!C.modelo)continue;const m=C.modelo,c4=m.userData.comp400,pq=m.userData.periquito;
+    try{if(c4&&c4.s&&PP1065_AVE.test(String(c4.s.id))&&typeof comp400Animate==='function'){const x0=m.position.x,y0=m.position.y,z0=m.position.z;comp400Animate(m,Math.min(0.05,dt||0.016),0,false);m.position.set(x0,y0,z0);PP1065.stats.dueloQuadros++;}
+      else if(pq&&pq.asas){const tt=(typeof t==='number')?t:performance.now()/1000;const s=Math.sin(tt*13);for(const a of pq.asas)a.piv.rotation.set(0,-a.sx*0.2,a.sx*(0.25+0.85*s));if(pq.pes)pq.pes.visible=false;PP1065.stats.dueloQuadros++;}}catch(e){pp1065Erro('duelo '+key,e);}}}
+function pp1065Pet(dt){if(typeof GEAR==='undefined'||!GEAR.pet)return;const g=GEAR.pet,c4=g.userData&&g.userData.comp400;if(!c4||!c4.s||c4.s.slot!=='pet'||!PP1065_AVE.test(String(c4.s.id)))return;
+  if(!g.parent||document.hidden||typeof comp400Animate!=='function'||(typeof COMP400!=='undefined'&&COMP400.round<44))return;
+  let bloq=false;try{bloq=typeof uiBlocked==='function'&&uiBlocked();}catch(e){}if(!bloq||(typeof CAV!=='undefined'&&CAV.morto))return;
+  for(let p=g;p;p=p.parent)if(!pp1065Vis(p))return;
+  comp400Animate(g,Math.min(0.05,dt||0.016),0,false);PP1065.stats.petPainel++;}
+function pp1065Quadro(dt){if(!PP1065.on)return;try{pp1065Louro(dt);}catch(e){pp1065Erro('louro',e);}try{pp1065Duelo(dt);}catch(e){pp1065Erro('duelo',e);}try{pp1065Pet(dt);}catch(e){pp1065Erro('pet',e);}}
+if(PP1065.on){try{const pt0=polishTick;polishTick=function(dt){const r=pt0.apply(this,arguments);try{pp1065Quadro(dt);}catch(e){pp1065Erro('quadro',e);}return r;};}catch(e){pp1065Erro('instalar',e);}}
+window.__papagaio1065={get estado(){return PP1065.on?'ligado':'desligado (?papagaio1065=0)';},get stats(){return JSON.parse(JSON.stringify(PP1065.stats));},get erros(){return PP1065.erros.slice();},
+  get louro(){const L=PP1065.louro;return {achado:!!L.g,modo:L.modo,voando:L.voando,off:+L.off.toFixed(3),alvo:+L.alvo.toFixed(3),ultimo:L.ultimo,pos:L.g?L.g.position.toArray().map(v=>+v.toFixed(3)):null,base:L.base?Object.assign({},L.base):null};},
+  get pousos(){return Array.from(PP1065.louro.cache.values());}};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
