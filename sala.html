@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1069</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1070</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -158266,6 +158266,159 @@ window.__coracoes1069={get estado(){return CR1069.on?'ligado':'desligado (?corac
   mover(id,x,z){const s=CR1069.novos.find(o=>o.id===id);if(!s||!Number.isFinite(+x)||!Number.isFinite(+z))return false;s.x=+x;s.z=+z;try{const it=C449.itens[id];if(it){if(it.g&&it.g.parent)it.g.parent.remove(it.g);delete C449.itens[id];}}catch(e){cr1069Erro('mover',e);}return true;},
   dar(id){try{return window.__coracoes449.dar(id);}catch(e){cr1069Erro('dar',e);return false;}},
   tira(id){try{if(!C449.save.achados[id])return false;delete C449.save.achados[id];c449Grava();c449Recalc(false);return true;}catch(e){cr1069Erro('tira',e);return false;}}};
+
+/* ===================== v1070 · LIRA, A BRUXINHA, FICA NO HALL DO 2.º ANDAR E ENTRA COM O LEITOR NO PARANORMAL (bloco `LR1070`) =====================
+   PEDIDO (Luiz, 12/12/2026): «a bruxinha Lira, aliada contra o mestre do Paranormal, deve ficar no Hall para eu falar com ela, e ela entra se vc entrar».
+   COMO ERA: a Lira (peça `bruxinha` da galeria, esculpida no NP1002) ficava parada num posto DENTRO do Paranormal (`G232.postos.outono`), com as
+   falas dela (`GENTE347`) e o pedido das 5 poções 🧪 do dia (`FL541`: «Dar 5 poções 🧪 a Lira»). Quando os inimigos comuns da sala morriam, o
+   Mestre do Paranormal acordava (`PARA318`) e o mesmo boneco virava a aliada (`PARA318.ally`, 1200 de vida): paga, andava até o mestre e atirava a
+   cada 0,85 s; sem pagar, ficava no posto. No Hall 2 ela não aparecia desde a v1012 (saíram as figuras sobre a base redonda).
+   AGORA: (1) uma Lira mora no Hall do 2.º andar, de pé (sem base), ao lado da porta do Paranormal, num lugar procurado como o dos antigos
+   guardiões das portas (fora do corredor das portas e das escadas, longe dos obstáculos, das peças, dos outros NPCs e das poções e flores do
+   Hall, com folga de teto e paredes); dá para conversar com ela (as falas dela) e pagar ali as 5 poções do dia, pelo mesmo caminho e com as mesmas
+   regras do FL541. (2) Ela entra se o leitor entrar: ao entrar no Paranormal, a Lira da sala sai do posto antigo, aparece atrás do leitor, vinda
+   da porta, caminha até o lado dele e passa a acompanhá-lo pela sala (anda mais depressa quando fica para trás; se ficar muito longe, reaparece
+   ao lado; se o leitor cai, o jogo o leva ao Hall e ela fica no lugar dela). Quando o mestre acorda e ela está paga, luta como antes (o tique do PARA318 é que a move e atira); sem pagar, fica onde está e ainda
+   dá para pagar ali. Na arena do rival ela espera do lado de fora. Ao sair do Paranormal para o Hall 2, ela sai pela porta junto e volta andando
+   ao lugar dela. (3) Na 1.ª vez que o leitor a vê no Hall (ou chega perto), uma linha curta diz quem ela é e o preço — uma vez só (fica guardado).
+   O obstáculo do posto antigo dentro da sala sai (ela não está mais lá); a sombra redonda da v462 acompanha os pés dela.
+   Chave: ?lira1070=0 (tudo como na v1069: a Lira no posto da sala, nada no Hall).
+   Gancho: window.__lira1070 — `estado`, `stats`, `erros`, `info()`, `lugar()`, `perto(d)`, `avisoDeNovo()`. */
+const LR1070_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const LR1070={on:!/[?&#]lira1070=0/i.test(LR1070_Q),erros:[],instalado:false,ALT:1.74,RAIO:.42,
+  hall:{m:null,x:0,z:0,rot:0,ob:null,npc:null,lugar:null,falhou:'',tent:0,prox:0,desde:0,anda:null,gira:0,geo:null,sombra462:null,minY:(typeof WeakMap==='function')?new WeakMap():null},
+  sala:{dentro:false,pend:false,modo:'',t:0,lado:1,andando:false,solto:false},
+  aviso:{visto:false,prox:0,v:null},
+  stats:{montadaHall:0,entradas:0,chegadas:0,voltas:0,voltaDireta:0,teleportes:0,avisos:0,resets:0,esperaArena:0}};
+const LR1070_KEY=(function(){try{return SKEY('mundo.lira1070.v1');}catch(e){return 'mundo.lira1070.v1';}})();
+function lr1070Erro(k,e){try{if(LR1070.erros.length<20)LR1070.erros.push(k+': '+String(e&&e.message||e).slice(0,200));}catch(x){}}
+function lr1070T(pt,en,es){try{if(typeof text428==='function')return text428(pt,en,es);}catch(e){}return pt;}
+function lr1070Le(){try{const d=JSON.parse(localStorage.getItem(LR1070_KEY)||'null');if(d&&d.aviso)LR1070.aviso.visto=true;}catch(e){}}
+function lr1070Grava(){try{localStorage.setItem(LR1070_KEY,JSON.stringify({aviso:LR1070.aviso.visto?1:0}));}catch(e){}}
+function lr1070Porta(){try{const H=HALLS[2];for(const g of ((H&&H.doors)||[]))if(g&&g.userData&&g.userData.genre==='outono')return g;}catch(e){}return null;}
+function lr1070Celula(W,x,z){try{const nv=navFor(W);const i=Math.floor((x+nv.H)/nv.S),j=Math.floor((z+nv.H)/nv.S);if(i<0||j<0||i>=nv.N||j>=nv.N)return false;return !!nv.walk[j*nv.N+i];}catch(e){return true;}}
+function lr1070Livre(W,x,z,r,fora){try{const c0=W.clamp(x,z,r);const c=Array.isArray(c0)?c0:[c0.x,c0.z];if(Math.hypot(c[0]-x,c[1]-z)>.02)return false;
+    for(const o of (W.obst||[])){if(o===fora)continue;if(Math.hypot(x-o[0],z-o[1])<o[2]+r)return false;}return true;}catch(e){return false;}}
+function lr1070MinY(geo){if(!geo)return 0;const C=LR1070.hall.minY;let v=C?C.get(geo):undefined;if(v===undefined){try{if(!geo.boundingBox)geo.computeBoundingBox();v=geo.boundingBox?geo.boundingBox.min.y:0;}catch(e){v=0;}if(!isFinite(v))v=0;if(C)C.set(geo,v);}return v;}
+
+/* ---- 1) o lugar no Hall 2: ao lado da porta do Paranormal, como os guardiões da v236 (sem a base), sem fechar porta, escada, peça, NPC ou item ---- */
+function lr1070Lugar(){const H=HALLS[2],g=lr1070Porta();if(!H||!H.scene||!g||HALLN!==2)return null;
+  const HRn=hallRadius(2),th=g.userData.angle,obst=HOBST2,stairs=(H.X&&H.X.stairs)||[],portas=H.doors||[],raio=LR1070.RAIO,L=LR1070.hall;
+  const P236=(typeof H236!=='undefined'&&H236.postos&&H236.postos[2])||[];
+  const npcs=[];try{for(const n of ((typeof NPC127!=='undefined'&&NPC127.rooms.hall2)||[]))if(n&&n.g&&n.g!==L.m){const v=npcPosition(n);npcs.push([v.x,v.z]);}}catch(e){}
+  const itens=[];try{const G=FL541.itens['hall:2'];if(G)for(const it of G.lista)itens.push([it.x,it.z]);}catch(e){}
+  const cheg=[Math.cos(th)*(HRn-3.4),Math.sin(th)*(HRn-3.4)];
+  let sol=null;try{if(typeof g232Solidos==='function')sol=g232Solidos({scene:H.scene});}catch(e){sol=null;}
+  const rs=[HRn-1.0,HRn-1.3,HRn-1.6,HRn-1.9,HRn-2.4,HRn-2.9],lats=[2.45,2.75,3.1,3.5,4.0];const mot={};const nota=k=>{mot[k]=(mot[k]||0)+1;};let best=null;
+  busca:for(const r of rs)for(const lat of lats){if(lat>=r-.2)continue;const d=Math.asin(lat/r);for(const s of [-1,1]){const a=th+s*d,x=Math.cos(a)*r,z=Math.sin(a)*r;let ok=true;
+      if(r<3.9+raio){nota('centro');continue;}
+      for(const ob of obst){if(ob===L.ob)continue;if(Math.hypot(x-ob[0],z-ob[1])<ob[2]+raio+.3){ok=false;break;}}if(!ok){nota('obst');continue;}
+      for(const p of portas){const f=p.userData.angle,cf=Math.cos(f),sf=Math.sin(f);const al=HRn-(x*cf+z*sf),ac=-x*sf+z*cf;if(al<3.3&&Math.abs(ac)<1.62+.25+raio){ok=false;break;}}if(!ok){nota('porta');continue;}
+      for(const S of stairs){const A=S.angle,ca=Math.cos(A),sa=Math.sin(A);const al=HRn-(x*ca+z*sa),ac=-x*sa+z*ca;if(al<3.2&&Math.abs(ac)<1.75+.3+raio){ok=false;break;}}if(!ok){nota('escada');continue;}
+      for(const o of P236)if(Math.hypot(x-o.x,z-o.z)<(o.raio||.5)+raio+.6){ok=false;break;}if(!ok){nota('peça');continue;}
+      for(const q of npcs)if(Math.hypot(x-q[0],z-q[1])<1.4){ok=false;break;}if(!ok){nota('npc');continue;}
+      for(const q of itens)if(Math.hypot(x-q[0],z-q[1])<1.2){ok=false;break;}if(!ok){nota('item');continue;}
+      if(Math.hypot(x-cheg[0],z-cheg[1])<1.8){nota('chegada');continue;}
+      if(!lr1070Celula(HALL_WORLD,x,z)){nota('grade');continue;}
+      let f=1;if(sol)try{f=g232Folga(sol,x,0,z,LR1070.ALT,.5);}catch(e){f=1;}if(!(f>=.9)){nota('folga');continue;}
+      if(!best||f>best.f+.02)best={x:+x.toFixed(3),z:+z.toFixed(3),a,r:+r.toFixed(2),lat,s,f:+f.toFixed(3)};if(f>=.99)break busca;}}
+  return {best,mot};}
+function lr1070MontaHall(){const L=LR1070.hall;if(L.m||L.falhou)return;
+  if(typeof a232Tem!=='function'||typeof a232Malha!=='function'||typeof a232Geo!=='function'){L.falhou='galeria ausente';return;}
+  if((typeof A232!=='undefined'&&A232.pronto===false)||!a232Tem('bruxinha'))return;
+  const R=lr1070Lugar();L.lugar=R;if(!R||!R.best){if(++L.tent>=6)L.falhou='sem lugar '+JSON.stringify((R&&R.mot)||{});return;}
+  const geo=a232Geo('bruxinha');if(!geo){L.falhou='sem geometria';return;}if(!geo.boundingBox)geo.computeBoundingBox();const h0=geo.boundingBox.max.y-geo.boundingBox.min.y;if(!(h0>.05)){L.falhou='geometria vazia';return;}
+  const m=a232Malha('bruxinha');if(!m){L.falhou='sem malha';return;}
+  const p=R.best,es=LR1070.ALT/h0;L.x=p.x;L.z=p.z;L.rot=Math.atan2(-p.x,-p.z);
+  m.scale.setScalar(es);m.rotation.set(0,L.rot,0);m.position.set(p.x,-lr1070MinY(m.geometry)*es,p.z);L.geo=m.geometry;
+  m.name='Lira, a bruxinha · Hall 2 (v1070)';m.userData.galeria232='bruxinha';m.userData.lira1070=true;m.userData.placed=true;m.__fusaoMoveu=9;
+  HALLS[2].scene.add(m);L.m=m;
+  try{if(typeof Q!=='undefined'&&Q.papel&&typeof papelApply==='function')papelApply(m);}catch(e){lr1070Erro('papel',e);}
+  const ob=[p.x,p.z,LR1070.RAIO];HOBST2.push(ob);L.ob=ob;
+  try{if(typeof t462Sombra==='function')t462Sombra(L,HALLS[2].scene,p.x,0,p.z,.62);}catch(e){lr1070Erro('sombra',e);}
+  try{if(typeof conversa347Add==='function')conversa347Add('hall2',m,'bruxinha',{genre:'outono',hall347:2});L.npc=((NPC127.rooms.hall2)||[]).find(n=>n.g===m)||null;}catch(e){lr1070Erro('conversa',e);}
+  LR1070.stats.montadaHall++;}
+
+/* ---- 2) no Hall: volta andando da porta ao lugar dela; o chão certo quando a malha troca de versão; o aviso da 1.ª vez ---- */
+function lr1070Volta(){const L=LR1070.hall;if(!L.m)return;const g=lr1070Porta();if(!g)return;
+  const HRn=hallRadius(2),th=g.userData.angle,cf=Math.cos(th),sf=Math.sin(th);const lado=Math.sign(-L.x*sf+L.z*cf)||1;
+  const r0=HRn-2.3,x0=cf*r0-sf*lado*1.0,z0=sf*r0+cf*lado*1.0;const d=Math.hypot(L.x-x0,L.z-z0);if(d<.6)return;
+  for(let i=0;i<=14;i++){const u=i/14,x=x0+(L.x-x0)*u,z=z0+(L.z-z0)*u;for(const o of HOBST2){if(o===L.ob)continue;if(Math.hypot(x-o[0],z-o[1])<o[2]+.3){LR1070.stats.voltaDireta++;return;}}}
+  L.anda={x0,z0,x1:L.x,z1:L.z,t:0,dur:Math.max(.8,d/2.3)};L.gira=0;L.m.position.x=x0;L.m.position.z=z0;L.m.rotation.set(0,Math.atan2(L.x-x0,L.z-z0),0);
+  if(L.sombra462)L.sombra462.position.set(x0,.012,z0);LR1070.stats.voltas++;}
+function lr1070Aviso(agora){const A=LR1070.aviso,L=LR1070.hall;if(A.visto||!L.m||agora<A.prox)return;A.prox=agora+300;
+  if(uiBlocked())return;const p=cavPos();const d=Math.hypot(p.x-L.m.position.x,p.z-L.m.position.z);if(d>12)return;
+  let ve=d<=3.5;if(!ve){try{const v=A.v||(A.v=new THREE.Vector3());L.m.getWorldPosition(v);v.y+=1.0;v.project(camera);ve=v.z<1&&Math.abs(v.x)<.8&&Math.abs(v.y)<.85;}catch(e){ve=false;}}
+  if(!ve)return;A.visto=true;lr1070Grava();LR1070.stats.avisos++;
+  let P=5;try{P=(FL541.PRECO&&FL541.PRECO.bruxa)||5;}catch(e){}
+  try{showToast(lr1070T('🧙 Lira, a bruxinha: por '+P+' poções 🧪 por dia ela entra com você no Paranormal e luta contra o mestre.','🧙 Lira the witch: for '+P+' potions 🧪 a day she goes into the Paranormal room with you and fights the master.','🧙 Lira, la brujita: por '+P+' pociones 🧪 al día entra contigo en Paranormal y lucha contra el maestro.'),{ms:7000});}catch(e){lr1070Erro('aviso',e);}}
+function lr1070HallTick(dt){const L=LR1070.hall;if(CUR!=='hall'||HALLN!==2){L.desde=0;return;}const agora=performance.now();if(!L.desde)L.desde=agora;
+  if(!L.m){if(L.falhou||agora<L.prox)return;L.prox=agora+600;if(typeof PERF130!=='undefined'&&PERF130.busy)return;
+    let fila=false;try{fila=typeof H236!=='undefined'&&Array.isArray(H236.fila)&&H236.fila.some(j=>j&&j.n===2);}catch(e){}
+    if(fila&&agora-L.desde<5000)return;lr1070MontaHall();return;}
+  dt=Math.min(.05,Math.max(0,dt||0));const m=L.m,base=()=>-lr1070MinY(m.geometry)*m.scale.y;
+  if(L.anda){const A=L.anda;if(!uiBlocked())A.t+=dt;const u=Math.min(1,A.t/A.dur),x=A.x0+(A.x1-A.x0)*u,z=A.z0+(A.z1-A.z0)*u,fim=u>=1;
+    m.position.x=x;m.position.z=z;m.rotation.z=fim?0:Math.sin(A.t*7)*.035;m.position.y=base()+(fim?0:Math.abs(Math.sin(A.t*7))*.045);L.geo=m.geometry;
+    if(L.sombra462)L.sombra462.position.set(x,.012,z);if(fim){L.anda=null;L.gira=.6;}}
+  else{if(m.geometry!==L.geo){L.geo=m.geometry;m.position.y=base();}
+    if(L.gira>0){L.gira-=dt;m.rotation.y=lerpAng(m.rotation.y,L.rot,Math.min(1,dt*7));}}
+  lr1070Aviso(agora);}
+
+/* ---- 3) na sala: entra atrás do leitor, vinda da porta, e o acompanha; na luta paga o PARA318 manda; sem pagar ela espera ---- */
+function lr1070Aliada(){try{const a=PARA318.ally;return (a&&a.g)?a:null;}catch(e){return null;}}
+function lr1070Aqui(){try{return CUR==='room'&&!!ROOM&&ROOM===ROOMS.outono;}catch(e){return false;}}
+function lr1070Base(a,x,z){a.x=x;a.z=z;a.path=null;a.tPath=0;a.pi=0;if(a.knock){a.knock.x=0;a.knock.z=0;}a.g.position.set(x,para318Floor(x,z),z);a.g.rotation.z=0;a.g.rotation.x=0;}
+function lr1070Ponto(W,lista){for(const q of lista)if(lr1070Livre(W,q[0],q[1],.32)&&lr1070Celula(W,q[0],q[1]))return q;return null;}
+function lr1070Sombra(a){try{const o=PARA318.displays&&PARA318.displays[1];const s=o&&o.sombra462;if(s){s.position.x=a.g.position.x;s.position.z=a.g.position.z;s.position.y=para318Floor(a.g.position.x,a.g.position.z)+.012;}}catch(e){}}
+function lr1070Entra(a){const W=ROOMS.outono.world,pl=cavPos(),S=LR1070.sala,fx=Math.sin(pl.dir),fz=Math.cos(pl.dir);const c=[];
+  for(const tras of [1.9,1.5,1.1,.7])for(const s of [1,-1])c.push([pl.x-fx*tras+fz*s*.8,pl.z-fz*tras-fx*s*.8,s]);for(const s of [1,-1])c.push([pl.x+fz*s*1.2,pl.z-fx*s*1.2,s]);
+  const q=lr1070Ponto(W,c)||[pl.x+fz*1.2,pl.z-fx*1.2,1];S.lado=q[2];lr1070Base(a,q[0],q[1]);a.g.rotation.y=Math.atan2(fx,fz);a.g.visible=true;
+  S.modo='chegando';S.t=0;S.andando=true;LR1070.stats.chegadas++;lr1070Sombra(a);}
+function lr1070Perto(a){const W=ROOMS.outono.world,pl=cavPos(),S=LR1070.sala,fx=Math.sin(pl.dir),fz=Math.cos(pl.dir);
+  const q=lr1070Ponto(W,[[pl.x+fz*1.3,pl.z-fx*1.3],[pl.x-fz*1.3,pl.z+fx*1.3],[pl.x-fx*1.4,pl.z-fz*1.4],[pl.x+fx*1.4,pl.z+fz*1.4],[pl.x+fz*2.2,pl.z-fx*2.2],[pl.x-fz*2.2,pl.z+fx*2.2]]);
+  if(!q)return false;lr1070Base(a,q[0],q[1]);a.g.rotation.y=Math.atan2(pl.x-q[0],pl.z-q[1]);S.modo='segue';S.andando=false;lr1070Sombra(a);return true;}
+function lr1070NaArena(pl){try{return typeof fl541ForaArena==='function'&&typeof RV530!=='undefined'&&!!RV530.campos.outono&&!fl541ForaArena('outono',pl.x,pl.z);}catch(e){return false;}}
+function lr1070Segue(a,dt){const S=LR1070.sala,pl=cavPos(),W=ROOMS.outono.world,fx=Math.sin(pl.dir),fz=Math.cos(pl.dir);const d=Math.hypot(pl.x-a.x,pl.z-a.z);
+  if(d>18){if(lr1070Perto(a))LR1070.stats.teleportes++;return;}
+  let tx=pl.x,tz=pl.z,stop;
+  if(S.modo==='chegando'){S.t+=dt;tx=pl.x+fx*.4+fz*S.lado*1.3;tz=pl.z+fz*.4-fx*S.lado*1.3;stop=.25;if(!lr1070Livre(W,tx,tz,.3)){tx=pl.x;tz=pl.z;stop=1.6;}
+    if(S.t>3.2||Math.hypot(tx-a.x,tz-a.z)<=stop+.05){S.modo='segue';S.andando=false;tx=pl.x;tz=pl.z;stop=2.4;}}
+  else stop=S.andando?1.7:2.4;
+  S.andando=Math.hypot(tx-a.x,tz-a.z)>stop;const v0=a.vel;a.vel=S.modo==='chegando'?2.3:Math.min(7,2.3+Math.max(0,d-2.4)*1.25);
+  try{para318Move(a,tx,tz,dt,stop);}finally{a.vel=v0;}}
+function lr1070Sala(dt){const S=LR1070.sala;if(!lr1070Aqui()){S.dentro=false;return;}const B=PARA318,a=lr1070Aliada();if(!a)return;
+  if(!S.dentro){S.dentro=true;S.pend=true;}
+  if(!S.solto){S.solto=true;try{const o=B.displays&&B.displays[1];if(o&&typeof para318FreeDisplay==='function')para318FreeDisplay(o);}catch(e){lr1070Erro('posto',e);}a.g.__fusaoMoveu=9;}
+  if(S.pend){S.pend=false;lr1070Entra(a);}
+  if(!(uiBlocked()||CH.sitting||CAV.morto)){dt=Math.min(.05,Math.max(0,dt||0));const paga=(typeof fl541Paga!=='function'||fl541Paga('bruxa'));
+    if(B.phase==='active')S.modo='luta';
+    else if(B.phase==='warning'&&!paga)S.modo='espera';
+    else if(lr1070NaArena(cavPos())){if(S.modo!=='arena')LR1070.stats.esperaArena++;S.modo='arena';}
+    else{if(S.modo!=='segue'&&S.modo!=='chegando'){S.modo='segue';S.andando=false;}lr1070Segue(a,dt);}}
+  lr1070Sombra(a);}
+
+/* ---- 4) instalação: embrulhos por fora de todos (hallTick, placeHall, cavEntrar, para318Reset, para318Tick, fl541Ajudante) ---- */
+if(LR1070.on){lr1070Le();
+  try{const h0=hallTick;hallTick=function(dt){const r=h0.apply(this,arguments);try{lr1070HallTick(dt);}catch(e){lr1070Erro('hall',e);}return r;};}catch(e){lr1070Erro('hallTick',e);}
+  try{const p0=placeHall;placeHall=function(genre){const r=p0.apply(this,arguments);try{LR1070.sala.dentro=false;if(HALLN===2&&genre==='outono')lr1070Volta();}catch(e){lr1070Erro('volta',e);}return r;};}catch(e){lr1070Erro('placeHall',e);}
+  try{if(typeof PARA318!=='undefined'&&typeof para318Tick==='function'&&typeof para318Reset==='function'&&typeof para318Move==='function'){
+      const c0=cavEntrar;cavEntrar=function(room){const r=c0.apply(this,arguments);try{if(room==='outono'){const S=LR1070.sala;S.dentro=true;S.pend=true;LR1070.stats.entradas++;
+            const a=lr1070Aliada();if(a&&S.solto&&lr1070Aqui()){S.pend=false;lr1070Entra(a);}}}catch(e){lr1070Erro('entrar',e);}return r;};
+      try{if(window.__cav)Object.assign(window.__cav,{entrar:cavEntrar});}catch(e){}
+      const r0=para318Reset;para318Reset=function(){const r=r0.apply(this,arguments);try{LR1070.stats.resets++;const a=lr1070Aliada();if(a&&LR1070.sala.solto&&lr1070Aqui())lr1070Perto(a);}catch(e){lr1070Erro('reset',e);}return r;};
+      const t0=para318Tick;para318Tick=function(dt){const r=t0.apply(this,arguments);try{lr1070Sala(dt);}catch(e){lr1070Erro('sala',e);}return r;};
+      try{if(window.__para318)Object.assign(window.__para318,{reset:para318Reset,tick:para318Tick});}catch(e){}
+      LR1070.instalado=true;}else lr1070Erro('instalar','PARA318 ausente');}catch(e){lr1070Erro('sala',e);}
+  try{if(typeof fl541Ajudante==='function'){const a0=fl541Ajudante;fl541Ajudante=function(){try{if(CUR==='hall'&&HALLN===2){const m=LR1070.hall.m;if(m&&m.parent&&m.visible)return {quem:'bruxa',g:m,nome:'Lira'};}}catch(e){}return a0.apply(this,arguments);};}}catch(e){lr1070Erro('fl541',e);}
+}
+window.__lira1070={get estado(){return LR1070.on?(LR1070.instalado?'ligado':'ligado com falha (ver erros)'):'desligado (?lira1070=0)';},get stats(){return JSON.parse(JSON.stringify(LR1070.stats));},get erros(){return LR1070.erros.slice();},
+  info:function(){const L=LR1070.hall,S=LR1070.sala,o={};try{o.hall={montada:!!L.m,x:L.x,z:L.z,rot:+L.rot.toFixed(3),falhou:L.falhou,tent:L.tent,anda:!!L.anda,npc:L.npc?L.npc.name:null,obst:!!L.ob&&HOBST2.indexOf(L.ob)>=0,
+        pos:L.m?[+L.m.position.x.toFixed(2),+L.m.position.y.toFixed(3),+L.m.position.z.toFixed(2)]:null,escala:L.m?+L.m.scale.x.toFixed(4):null,np1002:L.m?(L.m.geometry&&L.m.geometry.userData&&L.m.geometry.userData.np1002)||!!(L.m.userData&&L.m.userData.np1002):null,mot:L.lugar&&L.lugar.mot};
+      const a=lr1070Aliada(),pl=cavPos();o.sala={aqui:lr1070Aqui(),modo:S.modo,solto:S.solto,fase:(typeof PARA318!=='undefined')?PARA318.phase:null,aliada:a?[+a.x.toFixed(2),+a.z.toFixed(2),a.viva,+a.hp]:null,
+        dist:a?+Math.hypot(pl.x-a.x,pl.z-a.z).toFixed(2):null,leitor:[+pl.x.toFixed(2),+pl.z.toFixed(2),+pl.dir.toFixed(2)]};o.aviso=LR1070.aviso.visto;}catch(e){o.erro=String(e&&e.message||e);}return o;},
+  lugar:function(){try{return lr1070Lugar();}catch(e){return String(e&&e.message||e);}},
+  perto:function(d){try{const m=LR1070.hall.m;if(!m||CUR!=='hall'||HALLN!==2)return false;const x=m.position.x,z=m.position.z,r=Math.hypot(x,z)||1,k=d||1.8;CH.x=x-x/r*k;CH.z=z-z/r*k;CH.dir=Math.atan2(x-CH.x,z-CH.z);CH.target=null;syncP();return [+CH.x.toFixed(2),+CH.z.toFixed(2)];}catch(e){return String(e&&e.message||e);}},
+  avisoDeNovo:function(){LR1070.aviso.visto=false;lr1070Grava();return true;}};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
