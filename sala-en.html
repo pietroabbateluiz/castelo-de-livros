@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1065</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1066</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -157617,6 +157617,48 @@ if(PP1065.on){try{const pt0=polishTick;polishTick=function(dt){const r=pt0.apply
 window.__papagaio1065={get estado(){return PP1065.on?'ligado':'desligado (?papagaio1065=0)';},get stats(){return JSON.parse(JSON.stringify(PP1065.stats));},get erros(){return PP1065.erros.slice();},
   get louro(){const L=PP1065.louro;return {achado:!!L.g,modo:L.modo,voando:L.voando,off:+L.off.toFixed(3),alvo:+L.alvo.toFixed(3),ultimo:L.ultimo,pos:L.g?L.g.position.toArray().map(v=>+v.toFixed(3)):null,base:L.base?Object.assign({},L.base):null};},
   get pousos(){return Array.from(PP1065.louro.cache.values());}};
+
+/* ===================== v1066 · AVENTURA: QUEM ANDA NO TOMBADILHO NÃO É MAIS TRAGADO PELA PORTA (bloco `CV1066`) =====================
+   PEDIDO (Luiz, 10/12, 17h05, na Aventura): «Eu estava na parte de cima do barco e fui tragado para a porta....»
+   COMO ERA: cada porta de sala é um corredor (v222) com o portal no meio. Na Aventura a porta fica na antepara da popa, em
+   (−1,1; 12,58), e o corredor segue para trás dela, POR BAIXO do tombadilho (o convés de cima, a 2,2 m, de z 12,6 até a popa).
+   O teste «o leitor está no corredor?» (`v222Onde`) olha só x e z, nunca a altura. Quem anda no tombadilho por cima do corredor
+   (x −2,8…0,6; z 10,4…17,7) era tratado como se estivesse dentro dele. Desde a v1034 (embrulho do `v222Cruzar`), quem está
+   «depois do plano do portal» dentro do corredor tem a travessia refeita na hora: no tombadilho isso vale para o retângulo
+   x −2,4…0,2, z 13,2…17,7 (em volta do mastro da mezena, entre a escada e o leme). Um passo ali e o jogo levava o leitor pela
+   porta até o Hall (a troca contínua `v222Trocar`, ou o `goHall` com o livro de carregamento). Antes da v1034 bastava cruzar a
+   linha z 13,2 nessa faixa. O mesmo teste também armava a «rede» da v978 (andar sozinho até a porta depois de 8 s parado
+   virado para a popa, ou ser devolvido para a frente da porta, lá embaixo, se a viagem falhasse), preparava o Hall nos bastidores,
+   mudava a exposição e encurtava a câmera de 3.ª pessoa como se o leitor estivesse dentro do corredor.
+   AGORA: o leitor que pisa um chão 0,6 m ou mais acima do chão do corredor (o tombadilho, um voo das asas por cima da porta)
+   não está no corredor: `v222Onde` não o acha ali, e a preparação do Hall «por intenção» (`pt978Intencao`) não corre. A regra
+   é a mesma que as asas já usam para as portas (v251/v253: «em cima, as portas ficam por baixo»). Quem está no convés
+   principal, na frente da porta ou dentro do corredor continua a atravessar como antes, e a correção da v1034 continua a
+   valer lá embaixo. Vale em toda sala com corredor (só muda algo onde há chão alto por cima dele); o Hall não muda.
+   Chave: ?conves1066=0. Gancho: window.__conves1066. */
+const CV1066_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const CV1066={on:!/[?&#]conves1066=0/i.test(CV1066_Q),ativo:true,ALTURA:0.6,PERTO:3,instalado:{onde:false,intencao:false},erros:[],
+  stats:{ignorados:0,intencoes:0,ultimo:null,salas:{}}};
+function cv1066Erro(k,e){try{if(CV1066.erros.length<20)CV1066.erros.push(k+': '+String(e&&e.message||e).slice(0,200));}catch(x){}}
+function cv1066Leitor(){try{if(MODE==='fp')return {x:P.x,z:P.z,h:camera.position.y-EYE};return {x:CH.x,z:CH.z,h:CH.fy||0};}catch(e){return null;}}
+function cv1066ChaoPorta(T){try{if(typeof T.__cv1066y==='number')return T.__cv1066y;let y=0;const R=ROOMS[T.key],q=R&&R.portalQuad;
+    if(q&&q.matrixWorld){q.updateMatrixWorld(true);const e=q.matrixWorld.elements;if(Number.isFinite(e[13])&&Math.abs(e[13])<5)y=e[13];}
+    T.__cv1066y=y;return y;}catch(e){cv1066Erro('chão da porta',e);return 0;}}
+function cv1066Acima(T){try{if(!CV1066.on||!CV1066.ativo||!T||CUR!=='room'||!ROOM||ROOM.vest222!==T)return false;
+    const L=cv1066Leitor();if(!L||!Number.isFinite(L.h))return false;return L.h>cv1066ChaoPorta(T)+CV1066.ALTURA;}catch(e){cv1066Erro('acima',e);return false;}}
+function cv1066Perto(x,z){try{const L=cv1066Leitor();return !!L&&Math.hypot(x-L.x,z-L.z)<CV1066.PERTO;}catch(e){return false;}}
+function cv1066Conta(T){try{const S=CV1066.stats;S.ignorados++;const k=String(T.key||'?');S.salas[k]=(S.salas[k]||0)+1;const L=cv1066Leitor();
+    if(L)S.ultimo={sala:k,x:+L.x.toFixed(2),z:+L.z.toFixed(2),altura:+L.h.toFixed(2)};}catch(e){}}
+if(CV1066.on){
+  try{if(typeof v222Onde==='function'){const cv1066Onde0=v222Onde;v222Onde=function(x,z){const o=cv1066Onde0.apply(this,arguments);
+      if(!o)return o;try{if(cv1066Acima(o.T)&&cv1066Perto(x,z)){cv1066Conta(o.T);return null;}}catch(e){cv1066Erro('onde',e);}return o;};CV1066.instalado.onde=true;}}catch(e){cv1066Erro('instalar onde',e);}
+  try{if(typeof pt978Intencao==='function'){const cv1066Int0=pt978Intencao;pt978Intencao=function(){try{if(CUR==='room'&&ROOM&&ROOM.vest222&&cv1066Acima(ROOM.vest222)){CV1066.stats.intencoes++;return;}}catch(e){cv1066Erro('intenção',e);}
+      return cv1066Int0.apply(this,arguments);};CV1066.instalado.intencao=true;}}catch(e){cv1066Erro('instalar intenção',e);}
+}
+window.__conves1066={get estado(){return !CV1066.on?'desligado (?conves1066=0)':(CV1066.ativo?'ligado':'pausado (teste)');},get stats(){return JSON.parse(JSON.stringify(CV1066.stats));},get erros(){return CV1066.erros.slice();},
+  get instalado(){return Object.assign({},CV1066.instalado);},acima:()=>{try{return !!(ROOM&&ROOM.vest222&&cv1066Acima(ROOM.vest222));}catch(e){return false;}},
+  leitor:()=>cv1066Leitor(),chaoPorta:()=>{try{return ROOM&&ROOM.vest222?cv1066ChaoPorta(ROOM.vest222):null;}catch(e){return null;}},
+  desliga:()=>{CV1066.ativo=false;return 'pausado';},liga:()=>{CV1066.ativo=true;return 'ligado';}};
 
 window.__build434={revision:434,family:"web",edition:"en"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
