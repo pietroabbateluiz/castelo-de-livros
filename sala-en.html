@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1078</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1079</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -160274,6 +160274,57 @@ window.__sereia1078={get on(){return SR1078G.on;},get estado(){return SR1078.est
   nivel:n=>{SR1078G.forca=n||null;for(const r of SR1078G.regs)if(r.velho&&n&&SR1078G.M&&SR1078G.M[n]){r.nivel=n;r.m.geometry=SR1078G.M[n];}return SR1078G.regs.map(r=>r.nivel);},
   vida:on=>{SR1078G.uV.value=(on===undefined?!SR1078G.uV.value:!!on)?1:0;return SR1078G.uV.value;},monta:()=>{sr1078Busca();sr1078Monta();return SR1078.estado;},M:()=>SR1078G.M,
   tempo:(t,parar)=>{if(typeof t==='number'){SR1078G.t0=performance.now()-t*1000;SR1078G.fixo=parar?t:null;SR1078G.uT.value=t;}else SR1078G.fixo=null;return SR1078G.uT.value;}};
+
+/* ===================== v1079 · A AMURADA DO GALEÃO (E OS RODAPÉS) SEM TREMELICAR DE NOVO (bloco `AM1079`) =====================
+   PEDIDO (Luiz, 14/12, 07h16, com foto do galeão da Aventura no Leve): «E voltou o bug de ficar tremelicando na amurada do navio».
+   COMO ERA: o tremular é a briga de profundidade da v465 — o topo da antepara do tombadilho (madeira escura, 26 m × 0,3 m) fica
+   exatamente no plano do piso do tombadilho (y 2,2) e aparece em riscos através das tábuas, ao pé da balaustrada; o mesmo no
+   castelo de proa (y 1,4), nos rodapés da mansão e do moinho, na placa da Utopia etc. Quem afasta essas faces é a varredura
+   automática da v465/v471/ZF879/ZF880 (`c465Tick` → `c465Varre`), que só começa quando a montagem de salas está parada:
+   `buildBusy || buildIt || BUILD_Q.length`. A fila `BUILD_Q` recebe na abertura as salas do 1.º andar; o que não fica pronto
+   antes da liberação da qualidade só sai dela quando a sala é montada (pelos bastidores, v523, ou ao entrar nela). Desde a
+   v1048 (memória em placa fraca), no Leve e no Papel com placa integrada — o PC do Luiz, Intel UHD — os bastidores só montam a
+   sala cuja porta o leitor se aproxima; as outras ficam na fila para sempre e a varredura NUNCA corre: nem no Hall, nem na
+   Aventura, nem em sala nenhuma. Medido no navegador de testes (Leve, placa fraca): a fila fica em [sci, cat, adv], o c465
+   com 0 cenas varridas; com `?memoria1048=0` os bastidores montam tudo, a fila esvazia e a varredura começa no Hall.
+   AGORA: o portão da varredura olha a obra de verdade, não a lista de espera — espera enquanto uma sala está SENDO montada (o
+   passo do gerador `buildIt` andou há menos de 2 s, ou a montagem síncrona/assíncrona da porta marca `buildBusy`), e não
+   espera por salas que estão só na fila nem por uma montagem parada (na abertura, antes da liberação da qualidade, o portão
+   continua o antigo: a fila ali é a montagem inicial, que anda a cada quadro). O resto é o mesmo da v465: a contagem de malhas da cena
+   estável, 3 ms por quadro, uma vez por cena (de novo se a cena ganhar ≥ 25 malhas). A v1048 continua a valer (a memória da
+   placa não muda) e as correções antigas também: a antepara desce 1,2 cm como na v465. Vale em todas as cenas (Hall, salas,
+   rodapés), em qualquer modo; só mudava algo onde a fila ficava presa (Leve/Papel em placa fraca).
+   Chave: ?amurada1079=0. Gancho: window.__amurada1079. */
+const AM1079_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const AM1079={on:!/[?&#]amurada1079=0/i.test(AM1079_Q),PASSO_MS:2000,itVisto:null,ultPasso:0,instalado:false,erros:[],
+  stats:{checagens:0,abertura:0,esperouObra:0,esperouPorta:0,liberouFila:0,liberouParada:0,obras:0,varreduras:0,cenas:{},ultima:null}};
+function am1079Erro(k,e){try{if(AM1079.erros.length<20)AM1079.erros.push(k+': '+String(e&&e.message||e).slice(0,200));}catch(x){}}
+function am1079Marca(it){const A=AM1079,agora=performance.now();if(it===A.itVisto)return;A.itVisto=it;A.ultPasso=agora;A.stats.obras++;
+  try{if(it&&typeof it.next==='function'&&!Object.prototype.hasOwnProperty.call(it,'__am1079')){const n0=it.next;
+      Object.defineProperty(it,'next',{configurable:true,writable:true,enumerable:false,value:function(){A.ultPasso=performance.now();return n0.apply(it,arguments);}});
+      Object.defineProperty(it,'__am1079',{value:true,enumerable:false});}}catch(e){am1079Erro('marca',e);}}
+function am1079Ocupado(){const A=AM1079,S=A.stats;S.checagens++;const fila=BUILD_Q.length>0;
+  if(typeof AQ!=='undefined'&&AQ&&!AQ.liberado){S.abertura++;return !!(buildBusy||buildIt||fila);}
+  if(buildIt){am1079Marca(buildIt);if(performance.now()-A.ultPasso<A.PASSO_MS){S.esperouObra++;return true;}S.liberouParada++;return false;}
+  if(buildBusy){S.esperouPorta++;return true;}
+  if(fila)S.liberouFila++;return false;}
+function am1079Nome(sc){try{if(typeof CUR!=='undefined'&&CUR==='hall')return 'hall'+HALLN;if(typeof CUR!=='undefined'&&CUR==='room')return String(CUR_GENRE);}catch(e){}return (sc&&sc.name)||'?';}
+if(AM1079.on){
+  try{if(typeof c465Tick==='function'&&typeof C465!=='undefined'&&typeof c465Conta==='function'){const am1079Tk0=c465Tick;
+      c465Tick=function(){try{if(!C465.on||C465.job)return am1079Tk0.apply(this,arguments);
+          const sc=(typeof ACTIVE!=='undefined')?ACTIVE:null;if(!sc)return;const u=sc.userData;const st=u.c465||(u.c465={n:-1,quieto:0,feito:-1,t:0});if(++st.t%15!==0)return;
+          let ocupado=false;try{ocupado=am1079Ocupado();}catch(e){am1079Erro('portão',e);try{ocupado=!!(buildBusy||buildIt||BUILD_Q.length);}catch(x){}}if(ocupado){st.quieto=0;return;}
+          const n=c465Conta(sc),d=Math.abs(n-st.n);st.n=n;if(d>2){st.quieto=0;return;}st.quieto++;st.ciclos=(st.ciclos||0)+1;
+          if(st.feito>=0&&Math.abs(n-st.feito)<25)return;
+          if(st.quieto>=C465.QUIETO||st.ciclos>=40){C465.job={sc,n,it:c465Varre(sc)};st.ciclos=0;
+            try{const S=AM1079.stats,k=am1079Nome(sc);S.varreduras++;S.cenas[k]=(S.cenas[k]||0)+1;S.ultima={cena:k,malhas:n,fila:BUILD_Q.slice(0,8),t:Math.round(performance.now()/1000)};}catch(e){}}
+        }catch(e){am1079Erro('tick',e);try{return am1079Tk0.apply(this,arguments);}catch(x){}}};
+      AM1079.instalado=true;}}catch(e){am1079Erro('instalar',e);}
+}
+window.__amurada1079={get estado(){return !AM1079.on?'desligado (?amurada1079=0)':(AM1079.instalado?'ligado':'sem c465Tick (nada feito)');},
+  get stats(){return JSON.parse(JSON.stringify(AM1079.stats));},get erros(){return AM1079.erros.slice();},
+  portao:()=>{try{const u=ACTIVE&&ACTIVE.userData.c465;return {antigo:!!(buildBusy||buildIt||BUILD_Q.length),buildBusy:!!buildBusy,buildIt:!!buildIt,buildKey:buildKey||null,fila:BUILD_Q.slice(0,12),
+      passoHaMs:AM1079.itVisto&&AM1079.itVisto===buildIt?Math.round(performance.now()-AM1079.ultPasso):null,c465:u?{n:u.n,feito:u.feito,quieto:u.quieto}:null,job:!!(typeof C465!=='undefined'&&C465.job),cenasVarridas:(typeof C465!=='undefined')?C465.stats.cenas:null};}catch(e){return {erro:String(e.message)};}}};
 
 window.__build434={revision:434,family:"web",edition:"en"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
