@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1115</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1116</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -180079,6 +180079,445 @@ if(JF1115.on){
   try{const jfHt0=hallTick;hallTick=function(dt){const r=jfHt0.apply(this,arguments);try{if(CUR==='hall'&&HALLN===6)jf1115Tick(dt);}catch(e){if(!JF1115.avisou){JF1115.avisou=1;jf1115Erro('tick',e);}}return r;};}catch(e){jf1115Erro('hallTick',e);}
   try{if(typeof travel434Prepare==='function'){const jfTp0=travel434Prepare;travel434Prepare=async function(sc,rev){try{if(sc&&typeof HALLS!=='undefined'&&HALLS[6]&&sc===HALLS[6].scene&&!JF1115.feito)await jf1115AntesDeEntrar(rev);}catch(e){jf1115Erro('caminho',e);}return jfTp0.apply(this,arguments);};}}catch(e){jf1115Erro('travel434Prepare',e);}
   try{setTimeout(jf1115Vigia,3000);}catch(e){}}
+
+/* ===================== v1116 · PENA MÁGICA: AS INSCRIÇÕES ANTIGAS NO LUGAR NOVO, EDITÁVEIS, NAS SALAS QUE MUDARAM DE FORMA (bloco `PE1116`) =====================
+   PEDIDO (Luiz, 21/12/2026): «Verifique o que faz sentido aprimorar com o Fable, registre e me diga» — e, com a lista na mão, «Pode seguir com todos.»
+   O item 6 da lista: «Inscrições antigas da Pena Mágica editáveis no lugar novo. Hoje, no Cordel e na Colmeia, elas só podem ser apagadas.»
+   COMO ERA: onze salas mudaram de forma (redondas: Ciência v1083, Mistério v1084, Humor v1086, Mitologia v1087, Cordel v1088, Filosofia v1089; hexagonais:
+   Babel v1092, Colmeia v1093, Casa de Máquinas v1094, Estufa v1095, Deck v1096). O que o leitor escreveu nelas ANTES, com a Pena Mágica (v413/v745), está
+   guardado com o lugar da sala retangular. No Cordel e na Colmeia o bloco da sala leva o DESENHO para o lugar novo, mas editar é recusado («não cabe nesta
+   parede»): o jogo confere o espaço no lugar guardado, que é a parede velha escondida. Nas outras nove salas o grupo das inscrições fica fora da mudança
+   (o laço da sala o pula): a inscrição antiga continua no lugar guardado — a flutuar no ar onde era a parede velha, ou escondida atrás da parede nova —
+   e também não pode ser editada.
+   AGORA, nas onze salas, igual:
+   · LUGAR: a inscrição antiga que ficou sem superfície (a parede velha saiu, o conjunto mudou de sítio) vai para o lugar novo — a que estava num conjunto
+     vai com ele (o mesmo movimento rígido da região); a da parede velha vai para a parede nova mais perto do ponto correspondente, num pano LIVRE (liso,
+     sem nada à frente, sem outra inscrição por cima), virada para o centro, e acompanha a curva da parede. A que continua sobre a superfície dela (o Campo
+     dos Rivais, a zona da porta, o que foi escrito já na sala nova) não se mexe. No Cordel e na Colmeia vale o lugar que o bloco da sala já dava; só é
+     corrigido se tiver ficado no ar.
+   · EDITAR: o texto, a pena, a cor e o tamanho de uma inscrição antiga mudam no lugar onde ela está à vista (o espaço é conferido ali, não na parede
+     velha). Apagar e «Mover para outra parede» continuam como sempre.
+   · O QUE ESTÁ GUARDADO: `pos` e `normal` (o lugar da sala retangular) NUNCA são reescritos. Só a inscrição EDITADA, e só no momento da edição, ganha um
+     campo a mais, `pe1116:{v,pos,normal}`, com o lugar novo congelado (assim ela não muda de sítio se a sala for retocada). Antes de gravar, o registro
+     como estava vai para a chave de reserva `mundo.pena1116.reserva.<ambiente>` (uma cópia por inscrição, a mais antiga fica; conferida depois de gravada);
+     se a reserva ou a gravação falhar, nada muda. Com `?pena1116=0`, ou com a chave `=0` da sala, o jogo lê `pos`/`normal` de sempre: nada se perde.
+     As escritas já na sala nova levam a marca `pe1116n` (nas nove salas que não tinham marca própria) para nunca serem tomadas por antigas.
+   · NUVEM E VISITA: a nuvem leva as chaves `mundo.*` como texto (o campo novo e a reserva vão juntos); em visita o bloco não faz nada.
+   Sem geometria nova (só a folha da inscrição ganha colunas para dobrar na parede curva), sem luz, sem obstáculo; nada por quadro (o trabalho corre em
+   fatias de 6 ms, só para quem tem inscrição antiga numa dessas salas).
+   Chave: ?pena1116=0 (tudo como na v1101). Gancho: window.__pena1116 (estado, stats, erros, salas, lugares, reserva, passa, ensaio). */
+const PE1116_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const PE1116={on:!/[?&#]pena1116=0/i.test(PE1116_Q),erros:[],lugar:new Map(),sup:{},pedaco:null,jobs:{},vigias:{},velas:{},geo:new WeakMap(),agendado:false,lista:null,rc:null,
+  stats:{passadas:0,vistas:0,nativas:0,ficam:0,fora:0,comConjunto:0,paraParede:0,semFolga:0,doBloco:0,congeladas:0,semLugar:0,dobras:0,edicoes:0,recusas:0,reservas:0,marcas:0,raios:0,recortes:0,ms:0,maxPasso:0,vigias:0,reconferidas:0,planas:0,faixas:0,atras:0,repostas:0,embrulhos:[],salas:{}}};
+function pe1116Erro(onde,e){try{if(PE1116.erros.length<40)PE1116.erros.push(onde+': '+String(e&&e.message||e).slice(0,200));}catch(x){}}
+function pe1116T(pt,en,es){try{if(typeof text428==='function')return text428(pt,en,es);}catch(e){}return pt;}
+/* ---------- as onze salas: o estado do bloco de cada uma e as funções da mudança (região de um ponto, movimento da região, chão sem região, dentro da sala nova) ---------- */
+/* por sala (decidido em 22/12/2026, depois das fotos): `ymax` — o centro da inscrição levada para a parede fica no máximo a essa altura (a Ciência: 3,2 m; se não
+   couber, vai mais para os lados); `so` — só as malhas da casca com esse nome servem de parede (a Babel: só o damasco do vestíbulo; nas estantes as
+   tábuas e os pilares cortam as letras) */
+const PE1116_SALAS={
+  ciencia:function(){return {S:RO1083,qual:ro1083Qual,xf:ro1083Xf,livre:ro1083Livre,dentro:ro1083Dentro,ymax:3.2};},
+  mys:function(){return {S:MI1084,qual:mi1084Qual,xf:mi1084Xf,livre:mi1084Livre,dentro:mi1084Dentro};},
+  fazenda:function(){return {S:CI1086,qual:ci1086Qual,xf:ci1086Xf,livre:ci1086Livre,dentro:ci1086Dentro};},
+  mitologia:function(){return {S:OL1087,qual:ol1087Qual,xf:ol1087Xf,livre:ol1087Livre,dentro:ol1087Dentro};},
+  cordel:function(){return {S:AR1088,qual:ar1088Qual,xf:ar1088Xf,livre:ar1088Livre,dentro:ar1088Dentro,tinta:ar1088Tinta,marcas:['ar1088','ar1089'],mt:'ar1088t'};},
+  filosofia:function(){return {S:PA1089,qual:pa1089Qual,xf:pa1089Xf,livre:pa1089Livre,dentro:pa1089Dentro};},
+  classicos:function(){return {S:BA1092,qual:ba1092Qual,xf:ba1092Xf,livre:ba1092Livre,dentro:ba1092Dentro,so:/damasco/i};},
+  infantil:function(){return {S:CO1093,qual:co1093Qual,xf:co1093Xf,livre:co1093Livre,dentro:co1093Dentro,tinta:co1093Tinta,marcas:['co1093','co1095'],mt:'co1093t'};},
+  steampunk:function(){return {S:MQ1094,qual:mq1094Qual,xf:mq1094Xf,livre:mq1094Livre,dentro:mq1094Dentro};},
+  solarpunk:function(){return {S:EF1095,qual:ef1095Qual,xf:ef1095Xf,livre:ef1095Livre,dentro:ef1095Dentro};},
+  sci:function(){return {S:DK1096,qual:dk1096Qual,xf:dk1096Xf,livre:dk1096Livre,dentro:dk1096Dentro};}};
+function pe1116Bloco(key){try{const f=PE1116_SALAS[key];if(!f)return null;const d=f();return (d&&d.S)?d:null;}catch(e){return null;}}
+function pe1116Chave(scope){return (typeof scope==='string'&&scope.indexOf('room:')===0&&Object.prototype.hasOwnProperty.call(PE1116_SALAS,scope.slice(5)))?scope.slice(5):null;}
+/* a sala só conta quando o bloco dela está ligado e a forma nova já está montada */
+function pe1116Sala(key){try{const d=pe1116Bloco(key);if(!d)return null;const S=d.S;if(!S.on||!S.feito||!S.P||!S.G||!isFinite(S.P.cx)||!isFinite(S.P.cz))return null;
+    const R=ROOMS[key];if(!R||!R.scene)return null;d.key=key;d.R=R;d.P=S.P;let W0=S.P.W0,D0=S.P.D0;
+    try{const dm=AREA350.rooms[key];if(dm&&dm.width>0&&dm.depth>0){W0=dm.width/2;D0=dm.depth/2;}}catch(e){}
+    d.W0=isFinite(W0)?W0:19.8;d.D0=isFinite(D0)?D0:42.43;return d;}catch(e){pe1116Erro('sala '+key,e);return null;}}
+function pe1116Grupo(scope){try{return QUILL413.groups.get(scope)||null;}catch(e){return null;}}
+function pe1116Tem3(a){return Array.isArray(a)&&a.length===3&&a.every(Number.isFinite);}
+/* o tipo de um registro: com o lugar novo congelado (editado depois da mudança), escrito já na sala nova, ou antigo */
+function pe1116Tipo(d,r){if(!r)return 'nativa';if(r.pe1116&&pe1116Tem3(r.pe1116.pos)&&pe1116Tem3(r.pe1116.normal))return 'congelada';if(r.pe1116n)return 'nativa';
+  if(d.marcas)for(const m of d.marcas)if(r[m])return 'nativa';return 'antiga';}
+function pe1116Sig(r){try{return JSON.stringify([r.pos,r.normal,r.width,r.font,r.text,(r.pe1116&&r.pe1116.pos)||0,(r.pe1116&&r.pe1116.normal)||0]);}catch(e){return '?';}}
+function pe1116Colunas(w){return Math.max(5,Math.min(11,Math.ceil(w/.4)+1));}
+/* ---------- a lista das malhas da sala que contam como superfície. Cada uma leva duas marcas: `casca` (é da casca nova da sala — as `XX.novas` do bloco de
+   forma), `mudo` (não recebe os raios do jogo — `raycast` trocado —: a Pena nunca escreveu nela) e `arte` (relevo que um passe de arte, da v1102 em
+   diante, pôs por cima da casca: malha muda com o número da versão no nome, fora das `XX.novas`) ---------- */
+function pe1116Arte(o,u){const m=/^(\d{4}) /.exec(String(o.name||''));return !!m&&+m[1]>=1102&&!!u.papelKeepGeo;}
+function pe1116Novas(sc){try{for(const key of Object.keys(PE1116_SALAS)){const R=ROOMS[key];if(!R||R.scene!==sc)continue;const b=pe1116Bloco(key);if(!b||!Array.isArray(b.S.novas)||!b.S.novas.length)return null;
+      const N=new Set();for(const o of b.S.novas){try{if(o&&o.isObject3D)o.traverse(q=>{N.add(q);});}catch(e){}}return N;}}catch(e){}return null;}
+function pe1116Lista(sc){const agora=performance.now(),c=PE1116.lista;if(c&&c.sc===sc&&agora-c.t<8000&&c.nf===sc.children.length)return c.L;
+  const T=THREE,L=[],e=new T.Sphere(),im=new T.Matrix4(),v=new T.Vector3();sc.updateMatrixWorld(true);const novas=pe1116Novas(sc);
+  /* o que a v199 esconde por distância continua a ser superfície */
+  let longe=null;try{if(typeof DES199!=='undefined'&&DES199.cenas){const E=DES199.cenas.get(sc);if(E&&E.lista){longe=new Set();for(const it of E.lista)if(it.oculto)longe.add(it.o);}}}catch(x){}
+  const gente=new Set();try{if(typeof READER!=='undefined'&&READER.g)gente.add(READER.g);}catch(x){}
+  try{if(typeof CAV!=='undefined'&&CAV.salas)for(const S of Object.values(CAV.salas))if(S&&S.lista)for(const k of S.lista)if(k&&k.g)gente.add(k.g);}catch(x){}
+  const anda=o=>{const u=o.userData||{};if(gente.has(o)||u.npc||u.aiCharacter||u.wing399||u.coin)return;
+    const dsc=Object.getOwnPropertyDescriptor(o,'visible');const vv=(dsc&&dsc.get&&o.__fusaoVis!==undefined)?o.__fusaoVis:o.visible;if(!vv&&!(longe&&longe.has(o)))return;
+    if(o.isMesh&&!o.isSprite&&!o.isSkinnedMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position&&o.material&&!(u.quill413||u.fx||u.hitProxy||u.portal||u.fusao)&&!/^Fusão/.test(String(o.name||''))){
+      try{const mudo=o.raycast!==(o.isInstancedMesh?T.InstancedMesh.prototype.raycast:T.Mesh.prototype.raycast),casca=novas?novas.has(o):mudo,arte=mudo&&!casca&&pe1116Arte(o,u);const m=Array.isArray(o.material)?o.material[0]:o.material;
+        /* do que não recebe raios não contam os clarões, fachos e fumos (mistura aditiva ou quase invisíveis); o vidro de verdade conta. Da casca nova, o que é
+           desenhado antes de tudo (o céu do Arraial, o panorama atrás do vidro da Estufa: ordem negativa) não é parede; dos conjuntos da v160, o que é
+           desenhado «antes» (ordem −1, opaco) conta: o arco-íris pintado na parede da Colmeia tapava a inscrição (rodada c9) */
+        const fora=(casca||mudo)&&m&&((m.blending!==undefined&&m.blending!==T.NormalBlending)||(m.transparent&&m.opacity<.5&&!(m.isMeshStandardMaterial&&m.opacity>=.1))||(o.renderOrder<0&&(casca||m.transparent||m.depthWrite===false)));
+        if(!fora){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const bs=g.boundingSphere;
+          if(bs&&isFinite(bs.radius)){if(o.isInstancedMesh){let R=0,cx=0,cy=0,cz=0,n=0;const cs=[];for(let q=0;q<o.count;q++){o.getMatrixAt(q,im);v.copy(bs.center).applyMatrix4(im).applyMatrix4(o.matrixWorld);cs.push(v.x,v.y,v.z);cx+=v.x;cy+=v.y;cz+=v.z;n++;}
+              if(n){cx/=n;cy/=n;cz/=n;for(let q=0;q<n;q++)R=Math.max(R,Math.hypot(cs[q*3]-cx,cs[q*3+1]-cy,cs[q*3+2]-cz));e.copy(bs).applyMatrix4(o.matrixWorld);L.push({o,casca,mudo,arte,x:cx,y:cy,z:cz,r:R+e.radius*4});}}
+            else{e.copy(bs).applyMatrix4(o.matrixWorld);L.push({o,casca,mudo,arte,x:e.center.x,y:e.center.y,z:e.center.z,r:e.radius});}}}}catch(x){}}
+    const ch=o.children;for(let i=0;i<ch.length;i++)anda(ch[i]);};
+  const ch=sc.children;for(let i=0;i<ch.length;i++)anda(ch[i]);
+  PE1116.lista={sc,t:agora,nf:sc.children.length,L};return L;}
+/* ---------- o recorte: os triângulos (em coordenadas da sala) de tudo o que passa a menos de `raio` de um ponto — os raios curtos correm só neles ---------- */
+function pe1116Recorte(M,cx,cy,cz,raio){let U=PE1116.pedaco;
+  /* os pontos que se tentam a seguir estão perto: percorrem-se as malhas uma vez (raio + 4 m) e os recortes seguintes saem desse pedaço */
+  if(!U||U.M!==M||Math.hypot(cx-U.x,cy-U.y,cz-U.z)+raio>U.r){U=pe1116RecorteM(M,cx,cy,cz,raio+4);U.M=M;U.x=cx;U.y=cy;U.z=cz;U.r=raio+4;PE1116.pedaco=U;}
+  const v=U.v,V=[],F=[],K=[],x0=cx-raio,x1=cx+raio,y0=cy-raio,y1=cy+raio,z0=cz-raio,z1=cz+raio;
+  for(let i=0,j=0;i<U.f.length;i++,j+=9){const ax=v[j],ay=v[j+1],az=v[j+2],bx=v[j+3],by=v[j+4],bz=v[j+5],dx=v[j+6],dy=v[j+7],dz=v[j+8];
+    if((ax<x0&&bx<x0&&dx<x0)||(ax>x1&&bx>x1&&dx>x1)||(ay<y0&&by<y0&&dy<y0)||(ay>y1&&by>y1&&dy>y1)||(az<z0&&bz<z0&&dz<z0)||(az>z1&&bz>z1&&dz>z1))continue;
+    V.push(ax,ay,az,bx,by,bz,dx,dy,dz);F.push(U.f[i]);K.push(U.k[i]);}
+  return {v:V,f:F,k:K,mats:U.mats};}
+function pe1116RecorteM(M,cx,cy,cz,raio){const T=THREE,V=[],F=[],K=[],mats=[];const inv=new T.Matrix4(),mw=new T.Matrix4(),im=new T.Matrix4(),c=new T.Vector3(),sv=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),cc=new T.Vector3();
+  PE1116.stats.recortes++;
+  for(const it of M){const ex=it.x-cx,ey=it.y-cy,ez=it.z-cz,lim=raio+it.r;if(ex*ex+ey*ey+ez*ez>lim*lim)continue;const o=it.o,g=o.geometry,pa=g.attributes.position,ix=g.index;if(!pa||!pa.count)continue;
+    const direto=pa.isBufferAttribute&&!pa.isInterleavedBufferAttribute&&pa.itemSize===3,arr=pa.array,ia=ix?ix.array:null;const tot=ix?ix.count:pa.count;
+    const dr=g.drawRange||{start:0,count:Infinity},ini=Math.max(0,dr.start||0),fim=Math.min(tot,(dr.start||0)+(dr.count===undefined?Infinity:dr.count));
+    const lm=Array.isArray(o.material)?o.material:null;const grupos=(lm&&g.groups&&g.groups.length)?g.groups:[{start:ini,count:fim-ini,materialIndex:0}];const ni=o.isInstancedMesh?o.count:1;
+    for(let q=0;q<ni;q++){if(o.isInstancedMesh){o.getMatrixAt(q,im);mw.multiplyMatrices(o.matrixWorld,im);}else mw.copy(o.matrixWorld);
+      sv.setFromMatrixScale(mw);const sm=Math.min(Math.abs(sv.x),Math.abs(sv.y),Math.abs(sv.z));if(!(sm>1e-6))continue;
+      if(g.boundingSphere){c.copy(g.boundingSphere.center).applyMatrix4(mw);const lr=raio+g.boundingSphere.radius*Math.max(Math.abs(sv.x),Math.abs(sv.y),Math.abs(sv.z));if((c.x-cx)*(c.x-cx)+(c.y-cy)*(c.y-cy)+(c.z-cz)*(c.z-cz)>lr*lr)continue;}
+      const det=mw.determinant();if(!det||!isFinite(det))continue;
+      inv.copy(mw).invert();c.set(cx,cy,cz).applyMatrix4(inv);const rl=raio/sm;
+      const x0=c.x-rl,x1=c.x+rl,y0=c.y-rl,y1=c.y+rl,z0=c.z-rl,z1=c.z+rl;
+      for(const gr of grupos){const mat=lm?lm[gr.materialIndex]:o.material;if(!mat||mat.visible===false||mat.opacity===0)continue;
+        let lado=mat.side===T.DoubleSide?2:(mat.side===T.BackSide?1:0);let mi=mats.indexOf(mat);if(mi<0){mi=mats.length;mats.push(mat);}
+        const t0=Math.max(gr.start,ini),t1=Math.min(gr.start+gr.count,fim);
+        for(let t=t0;t+2<t1;t+=3){const i0=ia?ia[t]:t,i1=ia?ia[t+1]:t+1,i2=ia?ia[t+2]:t+2;let ax,ay,az,bx,by,bz,dx,dy,dz;
+          if(direto){ax=arr[i0*3];ay=arr[i0*3+1];az=arr[i0*3+2];bx=arr[i1*3];by=arr[i1*3+1];bz=arr[i1*3+2];dx=arr[i2*3];dy=arr[i2*3+1];dz=arr[i2*3+2];}
+          else{ax=pa.getX(i0);ay=pa.getY(i0);az=pa.getZ(i0);bx=pa.getX(i1);by=pa.getY(i1);bz=pa.getZ(i1);dx=pa.getX(i2);dy=pa.getY(i2);dz=pa.getZ(i2);}
+          if((ax<x0&&bx<x0&&dx<x0)||(ax>x1&&bx>x1&&dx>x1)||(ay<y0&&by<y0&&dy<y0)||(ay>y1&&by>y1&&dy>y1)||(az<z0&&bz<z0&&dz<z0)||(az>z1&&bz>z1&&dz>z1))continue;
+          a.set(ax,ay,az).applyMatrix4(mw);b.set(bx,by,bz).applyMatrix4(mw);cc.set(dx,dy,dz).applyMatrix4(mw);
+          if(det<0)V.push(a.x,a.y,a.z,cc.x,cc.y,cc.z,b.x,b.y,b.z);else V.push(a.x,a.y,a.z,b.x,b.y,b.z,cc.x,cc.y,cc.z);
+          F.push(lado|(it.casca?4:0)|(it.mudo?8:0)|(it.arte?16:0));K.push(mi);}}}}
+  return {v:V,f:F,k:K,mats};}
+/* um raio no recorte (Möller–Trumbore, respeitando o lado do material): o toque mais perto com a distância entre t0 e t1 */
+function pe1116Tiro(S,ox,oy,oz,dx,dy,dz,t0,t1){const v=S.v,f=S.f;let bt=Infinity,bi=-1;PE1116.stats.raios++;
+  for(let i=0,j=0;i<f.length;i++,j+=9){const ax=v[j],ay=v[j+1],az=v[j+2],e1x=v[j+3]-ax,e1y=v[j+4]-ay,e1z=v[j+5]-az,e2x=v[j+6]-ax,e2y=v[j+7]-ay,e2z=v[j+8]-az;
+    const px=dy*e2z-dz*e2y,py=dz*e2x-dx*e2z,pz=dx*e2y-dy*e2x,det=e1x*px+e1y*py+e1z*pz;const lado=f[i]&3;
+    if(lado===0){if(det<1e-10)continue;}else if(lado===1){if(det>-1e-10)continue;}else if(det>-1e-10&&det<1e-10)continue;
+    const id=1/det,tx=ox-ax,ty=oy-ay,tz=oz-az,u=(tx*px+ty*py+tz*pz)*id;if(u<-1e-6||u>1+1e-6)continue;
+    const qx=ty*e1z-tz*e1y,qy=tz*e1x-tx*e1z,qz=tx*e1y-ty*e1x,w=(dx*qx+dy*qy+dz*qz)*id;if(w<-1e-6||u+w>1+2e-6)continue;
+    const t=(e2x*qx+e2y*qy+e2z*qz)*id;if(t<t0||t>t1||t>=bt)continue;
+    const mat=S.mats[S.k[i]],pl=mat&&mat.clippingPlanes;if(pl&&pl.length){const hx=ox+dx*t,hy=oy+dy*t,hz=oz+dz*t;const corta=p=>p.normal.x*hx+p.normal.y*hy+p.normal.z*hz+p.constant<-.0001;if(mat.clipIntersection?pl.every(corta):pl.some(corta))continue;}
+    bt=t;bi=i;}
+  if(bi<0)return null;const j=bi*9;const e1x=v[j+3]-v[j],e1y=v[j+4]-v[j+1],e1z=v[j+5]-v[j+2],e2x=v[j+6]-v[j],e2y=v[j+7]-v[j+1],e2z=v[j+8]-v[j+2];
+  let nx=e1y*e2z-e1z*e2y,ny=e1z*e2x-e1x*e2z,nz=e1x*e2y-e1y*e2x;const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;if(nx*dx+ny*dy+nz*dz>0){nx=-nx;ny=-ny;nz=-nz;}
+  return {t:bt,casca:!!(f[bi]&4),mudo:!!(f[bi]&8),arte:!!(f[bi]&16),n:[nx,ny,nz]};}
+/* há superfície debaixo da inscrição? (o mesmo teste do jogo ao editar: um raio de 10 cm à frente, para trás) */
+function pe1116Ancora(M,p,n,tol){const tl=tol||.045;const S=pe1116Recorte(M,p[0],p[1],p[2],.8);return pe1116Tiro(S,p[0]+n[0]*.10,p[1]+n[1]*.10,p[2]+n[2]*.10,-n[0],-n[1],-n[2],.10-tl,.10+tl);}
+function pe1116Eixos(n){const T=THREE,q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(n[0],n[1],n[2]).normalize());return {r:new T.Vector3(1,0,0).applyQuaternion(q),u:new T.Vector3(0,1,0).applyQuaternion(q)};}
+/* a grade de fundos: a que distância (para a frente +, para trás −) a superfície está do plano da inscrição, coluna a coluna */
+function pe1116Grade(S,c,n,w,h,nc,linhas,E){E=E||pe1116Eixos(n);const A=[];A.objeto=0;A.arte=0;for(const ly of linhas){const l=[];for(let i=0;i<nc;i++){const x=(-.5+i/(nc-1))*w*.98,y=ly*h;
+      const px=c[0]+E.r.x*x+E.u.x*y,py=c[1]+E.r.y*x+E.u.y*y,pz=c[2]+E.r.z*x+E.u.z*y;const hh=pe1116Tiro(S,px+n[0]*.30,py+n[1]*.30,pz+n[2]*.30,-n[0],-n[1],-n[2],0,.75);if(hh&&!hh.casca){if(hh.arte)A.arte++;else A.objeto++;}l.push(hh?.30-hh.t:null);}A.push(l);}return A;}
+/* liso (a regra da v745 para paredes curvas) ou rugoso (sem buraco nem degrau: a folha fica à frente do relevo) */
+function pe1116Liso(A){for(const l of A){for(const dd of l)if(dd===null||Math.abs(dd)>.14)return false;for(let i=1;i<l.length;i++){if(Math.abs(l[i]-l[i-1])>.09)return false;if(i<l.length-1&&Math.abs(l[i-1]-2*l[i]+l[i+1])>.03)return false;}}
+  for(let i=0;i<A[0].length;i++){let a=9,b=-9;for(const l of A){a=Math.min(a,l[i]);b=Math.max(b,l[i]);}if(b-a>.04)return false;}return true;}
+function pe1116Rugoso(A){for(const l of A){for(const dd of l)if(dd===null||Math.abs(dd)>.2)return false;for(let i=1;i<l.length;i++)if(Math.abs(l[i]-l[i-1])>.06)return false;}
+  for(let i=0;i<A[0].length;i++){let a=9,b=-9;for(const l of A){a=Math.min(a,l[i]);b=Math.max(b,l[i]);}if(b-a>.08)return false;}return true;}
+/* outra inscrição no mesmo pano? */
+function pe1116Pisa(G,idSelf,c,n,w,h,E){try{if(!G)return false;const T=THREE,p=new T.Vector3();for(const m of G.children){if(!m||!m.isMesh||m.userData.quill413===idSelf||!m.userData.pe1116)continue;const P=m.geometry&&m.geometry.parameters;if(!P||!P.width)continue;
+      m.getWorldPosition(p);const dx=p.x-c[0],dy=p.y-c[1],dz=p.z-c[2];if(Math.abs(dx*n[0]+dy*n[1]+dz*n[2])>.5)continue;
+      if(Math.abs(dx*E.r.x+dy*E.r.y+dz*E.r.z)<(w+P.width)/2+.12&&Math.abs(dx*E.u.x+dy*E.u.y+dz*E.u.z)<(h+P.height)/2+.12)return true;}}catch(e){}return false;}
+/* cabe aqui? devolve {ok, meio (a linha do meio, para dobrar), folga (quanto a folha sai para ficar à frente do relevo), pura (tudo sobre a casca nova), limpa (casca e relevo de arte, nenhum objeto), porque};
+   nas recusas por degrau: frente (até onde o relevo vem) e cobre (a parte da folha com parede por baixo) */
+function pe1116Cabe(M,c,n,w,h,G,idSelf){const E=pe1116Eixos(n);if(pe1116Pisa(G,idSelf,c,n,w,h,E))return {ok:false,porque:'outra inscrição'};
+  const S=pe1116Recorte(M,c[0],c[1],c[2],Math.hypot(w,h)/2+1.3);const L3=[.46,0,-.46];
+  const A3=pe1116Grade(S,c,n,w,h,3,L3,E);for(const l of A3)for(const dd of l)if(dd===null||Math.abs(dd)>.2)return {ok:false,porque:'sem parede',meio:null};
+  const nc=pe1116Colunas(w),A=pe1116Grade(S,c,n,w,h,nc,L3,E);let folga=0;const liso=pe1116Liso(A),pura=!A.objeto&&!A.arte,limpa=!A.objeto;
+  let frente=-9,tem=0,tot=0;for(const l of A)for(const dd of l){tot++;if(dd!==null){tem++;if(dd>frente)frente=dd;}}const cobre=tot?tem/tot:0;if(frente<-8)frente=0;
+  if(!liso){if(!pe1116Rugoso(A))return {ok:false,porque:'degrau',meio:A[1],pura,limpa,frente,cobre};for(let i=0;i<nc;i++)for(const l of A)folga=Math.max(folga,l[i]-A[1][i]);}
+  /* nada a menos de 90 cm à frente (nove pontos) */
+  for(let li=0;li<3;li++)for(const i of [0,(nc-1)>>1,nc-1]){const x=(-.5+i/(nc-1))*w*.98,y=L3[li]*h,dd=A[li][i]+.05;
+    const px=c[0]+E.r.x*x+E.u.x*y+n[0]*dd,py=c[1]+E.r.y*x+E.u.y*y+n[1]*dd,pz=c[2]+E.r.z*x+E.u.z*y+n[2]*dd;if(pe1116Tiro(S,px,py,pz,n[0],n[1],n[2],0,.9))return {ok:false,porque:'tapada',meio:A[1],pura,limpa,frente,cobre};}
+  return {ok:true,meio:A[1],folga:+folga.toFixed(3),rugosa:!liso,pura,limpa};}
+/* um raio comprido, horizontal, pelas malhas inteiras (as da casca têm `raycast` vazio: chama-se o do three) — devolve os toques por ordem; quais: 1 só a casca, 2 só o resto */
+function pe1116Longe(M,ox,oy,oz,dx,dz,far,quais){const T=THREE,rc=PE1116.rc||(PE1116.rc=new T.Raycaster());rc.ray.origin.set(ox,oy,oz);rc.ray.direction.set(dx,0,dz);rc.near=0;rc.far=far;try{rc.camera=camera;}catch(e){}
+  const hits=[],out=[],nm=new T.Matrix3(),mw=new T.Matrix4(),im=new T.Matrix4();PE1116.stats.raios++;
+  for(const it of M){if(typeof quais==='function'){if(!quais(it))continue;}else if(quais===1?!it.casca:(quais===2&&it.casca))continue;const ex=it.x-ox,ey=it.y-oy,ez=it.z-oz,t=ex*dx+ez*dz;if(t<-it.r||t>far+it.r)continue;if(ex*ex+ey*ey+ez*ez-t*t>it.r*it.r)continue;
+    const n0=hits.length;try{(it.o.isInstancedMesh?T.InstancedMesh.prototype.raycast:T.Mesh.prototype.raycast).call(it.o,rc,hits);}catch(e){}
+    for(let i=n0;i<hits.length;i++)hits[i].pe=it.casca;}
+  for(const hh of hits){const o=hh.object;if(!hh.face||!o)continue;const m=Array.isArray(o.material)?o.material[hh.face.materialIndex||0]:o.material;if(!m||m.visible===false||m.opacity===0)continue;
+    mw.copy(o.matrixWorld);if(o.isInstancedMesh&&Number.isInteger(hh.instanceId)){o.getMatrixAt(hh.instanceId,im);mw.multiply(im);}
+    const n=hh.face.normal.clone().applyMatrix3(nm.getNormalMatrix(mw)).normalize();if(n.x*dx+n.z*dz>0)n.negate();out.push({t:hh.distance,p:[hh.point.x,hh.point.y,hh.point.z],n:[n.x,n.y,n.z],casca:!!hh.pe,o:o});}
+  out.sort((a,b)=>a.t-b.t);return out;}
+/* o que a grade larga não vê (um montante de janela, folhas de hera, um cordão, as tábuas das estantes da Babel): quanto alguma coisa fina passa à frente
+   da folha já assente (7 em 7 cm, na largura e na altura) */
+function pe1116Fino(M,c,n,w,h,meio,folga){const E=pe1116Eixos(n),S=pe1116Recorte(M,c[0],c[1],c[2],Math.hypot(w,h)/2+.6);const nc=Math.max(9,Math.min(58,Math.ceil(w/.07)+1)),nl=Math.max(5,Math.min(21,Math.ceil(h*.9/.07)+1)),LL=[];for(let i=0;i<nl;i++)LL.push(.45-.9*i/(nl-1));const A=pe1116Grade(S,c,n,w,h,nc,LL,E);let mx=0,mn=9;PE1116.faixa=0;
+  for(const l of A)for(let i=0;i<nc;i++){if(l[i]===null)continue;let b=0;if(meio&&meio.length>1){const x=i/(nc-1)*(meio.length-1),k=Math.min(meio.length-2,Math.floor(x));b=(meio[k]||0)+((meio[k+1]||0)-(meio[k]||0))*(x-k);}const r=l[i]-b-(folga||0);if(r>mx)mx=r;if(r<mn)mn=r;}PE1116.faixa=mx>mn?mx-mn:0;return mx;}
+/* que parte da folha fica tapada para quem a lê: raios dos olhos do leitor (3,4 m à frente dela, a 1,65 m do chão da sala) até uma grade de pontos da folha.
+   Do leitor para a parede, e não ao contrário: um móvel encostado à parede costuma não ter fundo, e da parede para a sala o raio atravessava-o. Uma segunda
+   leva, direita, de frente, apanha o que está à altura da escrita (0 = tudo à vista, 1 = nada) */
+function pe1116Tapa(M,c,n,w,h,folga,meio){const E=pe1116Eixos(n),l=Math.hypot(n[0],n[2])||1,nx=n[0]/l,nz=n[2]/l,D=3.4,f0=(folga||0)+.03;/* a folha acompanha a curva da parede: os pontos também */const curva=u=>{if(!meio||meio.length<2)return 0;const x=Math.max(0,Math.min(1,u))*(meio.length-1),k=Math.min(meio.length-2,Math.floor(x));return (meio[k]||0)+((meio[k+1]||0)-(meio[k]||0))*(x-k);};const S=pe1116Recorte(M,c[0]+nx*D/2,c[1],c[2]+nz*D/2,Math.hypot(D/2,w/2,Math.max(h/2,Math.abs(c[1]-1.65)))+.3);
+  const nc=Math.max(5,Math.min(15,Math.ceil(w/.28)+1));let t=0,tot=0;const olho=[c[0]+nx*D,1.65,c[2]+nz*D];
+  for(let i=0;i<nc;i++)for(const ly of [.3,0,-.3]){const v=-.46+.92*i/(nc-1),x=v*w,y=ly*h,f=f0+curva(v+.5);const px=c[0]+E.r.x*x+E.u.x*y+n[0]*f,py=c[1]+E.r.y*x+E.u.y*y+n[1]*f,pz=c[2]+E.r.z*x+E.u.z*y+n[2]*f;
+    let dx=px-olho[0],dy=py-olho[1],dz=pz-olho[2];const d=Math.hypot(dx,dy,dz);dx/=d;dy/=d;dz/=d;tot++;
+    if(pe1116Tiro(S,olho[0],olho[1],olho[2],dx,dy,dz,.25,d-.02)||pe1116Tiro(S,px+nx*(D-f),py,pz+nz*(D-f),-nx,0,-nz,.05,D-f-.02))t++;}
+  return tot?t/tot:0;}
+/* a folha plana no plano da parede (onde não há pano liso: molduras, caixilhos, vidro): até onde o relevo vem (grade fina de fundos), se há por baixo
+   alguma peça que não é da casca nova, que parte da folha tem parede por baixo e se há alguma coisa a menos de 90 cm à frente */
+function pe1116Plano(M,c,n,w,h){const E=pe1116Eixos(n),S=pe1116Recorte(M,c[0],c[1],c[2],Math.hypot(w,h)/2+1.3);const nc=Math.max(9,Math.min(58,Math.ceil(w/.07)+1));
+  const A=pe1116Grade(S,c,n,w,h,nc,[.46,.23,0,-.23,-.46],E);let fr=-9,tem=0,tot=0;for(const l of A)for(const dd of l){tot++;if(dd!==null){tem++;if(dd>fr)fr=dd;}}
+  const frente=fr>-8?Math.max(0,fr):0,f0=frente+.05;let tapada=false;
+  for(const ly of [.42,0,-.42])for(const lx of [-.46,-.23,0,.23,.46]){if(tapada)break;const x=lx*w,y=ly*h;
+    if(pe1116Tiro(S,c[0]+E.r.x*x+E.u.x*y+n[0]*f0,c[1]+E.r.y*x+E.u.y*y+n[1]*f0,c[2]+E.r.z*x+E.u.z*y+n[2]*f0,n[0],n[1],n[2],0,.9))tapada=true;}
+  return {frente,objeto:A.objeto||0,cobre:tot?tem/tot:0,tapada};}
+/* ---------- a parede nova mais perto de um ponto: parte do ponto correspondente e anda pelo arco e pela altura, do mais perto para o mais longe (andar 1 m de
+   lado custa menos do que subir ou descer 1 m; subir acima de 4,2 m custa mais: fora do alcance dos olhos e da tecla E). Procura-se na sala inteira, só na CASCA NOVA (não em quadros, lousas ou armários) e do lado de dentro:
+   1) um pano limpo — liso ou rugoso sem degrau, só casca por baixo, nada a menos de 90 cm à frente, nenhuma outra inscrição;
+   2) sem pano limpo por perto (molduras, caixilhos, paredes de vidro): a folha fica PLANA no plano da parede, à frente do relevo — onde não houver peça
+      nenhuma por baixo nem à frente; nas paredes de vidro o plano acha-se pelo pé da parede (um raio a 45 cm do chão), como escrita no vidro;
+   3) a face lisa de uma peça que esteja à vista (uma lousa): antes ali do que escondida atrás dela ---------- */
+function* pe1116ParedeG(d,M,qx,qz,y0,w,h,nv,G,idSelf){const P=d.P;const ex=qx-P.cx,ez=qz-P.cz;let R0=Math.hypot(ex,ez),th0;
+  if(R0<2){th0=Math.atan2(-nv[2],-nv[0]);if(!isFinite(th0))th0=0;}else th0=Math.atan2(ez,ex);
+  const so=d.so||null,serve=so?(it=>it.casca&&so.test(String(it.o.name||''))):1;
+  const ymin=.85+h/2,ymax=Math.max(ymin,Math.min(6.6-h/2,d.ymax>0?d.ymax:99)),yb=Math.max(ymin,Math.min(ymax,y0)),arco=Math.max(8,R0+2.5);
+  /* do lado de dentro: o ponto à frente dela está na área da sala nova, ou ela não fica mais de 1,2 m para lá do pé da parede (o mesmo raio, a 45 cm do chão)
+     — um cenário pintado atrás do vidro e o que há para lá de um vão não são parede */
+  const pes=new Map();const pe=s=>{if(!pes.has(s))pes.set(s,raio(s,.45)[0]||null);return pes.get(s);};
+  const dentro=(q,n,s)=>{try{if(typeof d.dentro!=='function'||d.dentro(q.p[0]+n[0]*.6,q.p[2]+n[2]*.6,0))return true;}catch(e){}const b=pe(s);return !!b&&q.t<=b.t+1.2;};
+  const deitada=n=>{if(Math.abs(n[1])<.2){const l=Math.hypot(n[0],n[2])||1;return [n[0]/l,0,n[2]/l];}return n;};
+  const comb=[],volta=Math.PI*arco;for(let i=0;;i++){const s=i===0?0:((i%2)?1:-1)*Math.ceil(i/2)*.7;if(Math.abs(s)>volta)break;for(const dy of [0,-.6,.6,-1.2,1.2,1.8,2.4,3,3.6]){const y=yb+dy;if(y<ymin||y>ymax)continue;comb.push([Math.abs(s)+1.6*Math.abs(dy)+(dy>0?2*Math.max(0,y-Math.max(4.2,yb)):0),s,y]);}}
+  comb.sort((a,b)=>a[0]-b[0]);if(comb.length>(so?6000:1300))comb.length=so?6000:1300;
+  /* com `so`, o raio sai do centro (as paredes que servem podem estar mais perto do centro do que o ponto de origem) e só toca nelas */
+  const raio=(s,y)=>{const th=th0+s/arco,dx=Math.cos(th),dz=Math.sin(th),r1=so?0:Math.max(0,R0-1.5);const ox=P.cx+dx*r1,oz=P.cz+dz*r1;
+    return pe1116Longe(M,ox,y,oz,dx,dz,so?110:70,serve).filter(q=>Math.abs(q.n[1])<=.45&&q.n[0]*dx+q.n[2]*dz<-.25);};
+  /* 1) o pano limpo (o que tem relevo de um passe de arte, um montante fino ou alguma letra tapada — um pilar estreito das estantes da Babel a meio da
+     escrita — fica de segunda escolha: só se não houver outro até 3 m mais longe; o que está
+     atrás de alguma coisa — não se vê da sala — só se não houver nenhum outro) */
+  let conta=0,segunda=null,terceira=null;
+  /* com altura máxima (a Ciência) o pano limpo procura-se na sala toda antes de aceitar a segunda escolha («se não couber, vai mais para os lados»),
+     e das segundas fica a mais rente à parede */
+  const larga=d.ymax>0;
+  for(const [custo,s,y] of comb){if(segunda&&!larga&&custo>segunda.custo+3)return segunda;const H=raio(s,y);
+    for(const q of H.slice(0,2)){const n=deitada(q.n);if(!dentro(q,n,s))continue;const cb=pe1116Cabe(M,q.p,n,w,h,G,idSelf);
+      if(cb.ok&&cb.limpa){yield 'fino';const fi=pe1116Fino(M,q.p,n,w,h,cb.meio,cb.folga);yield 'à vista';const res={pos:q.p,normal:n,curva:cb.meio,folga:cb.folga||0,como:'parede',desvio:+s.toFixed(1),custo:+custo.toFixed(2),rugosa:!!cb.rugosa,pura:!!cb.pura};
+        if(fi>.02){res.folga=+(res.folga+fi+.004).toFixed(3);res.pura=false;}
+        /* uma faixa, um friso ou um degrau baixo a atravessar a folha (mais de 1,2 cm de relevo no pano): segunda escolha */
+        if(PE1116.faixa>.012){res.pura=false;res.faixa=+PE1116.faixa.toFixed(3);PE1116.stats.faixas++;}
+        if(res.folga<=.2){res.tapa=+pe1116Tapa(M,q.p,n,w,h,res.folga,cb.meio).toFixed(3);if(res.tapa>.03){if(!terceira||res.tapa<terceira.tapa-.05)terceira=res;}else if(res.pura&&!(res.tapa>0))return res;else if(!segunda||(larga&&res.folga<segunda.folga-.02))segunda=res;}}
+      conta++;yield 'pano';}
+    if(conta>1100)break;yield 'parede';}
+  if(segunda)return segunda;
+  /* 2) a folha plana */
+  let vez=0,ultimo=null;
+  for(const [custo,s,y] of comb){if(custo>16||++vez>120)break;let B=raio(s,y)[0];if(B&&!dentro(B,deitada(B.n),s))B=null;
+    if(!B){const b=pe(s);if(b)B={p:[b.p[0],y,b.p[2]],n:b.n,t:b.t};}
+    yield 'plana';if(!B)continue;const n=deitada(B.n);if(Math.abs(n[1])>=.2)continue;const p=B.p;
+    if(!ultimo)ultimo={pos:p,normal:n,curva:null,folga:.02,como:'parede sem folga',desvio:+s.toFixed(1),custo:+custo.toFixed(2),pura:false};
+    if(pe1116Pisa(G,idSelf,p,n,w,h,pe1116Eixos(n)))continue;const pl=pe1116Plano(M,p,n,w,h);yield 'plana';if(pl.objeto||pl.tapada||pl.frente>.26||pe1116Tapa(M,p,n,w,h,pl.frente)>.03)continue;
+    return {pos:p,normal:n,curva:null,folga:+Math.max(.01,Math.min(.3,pl.frente+.004)).toFixed(3),como:pl.cobre>=.6?'parede sem folga':'parede',vidro:pl.cobre<.6?true:undefined,desvio:+s.toFixed(1),custo:+custo.toFixed(2),pura:false};}
+  if(terceira&&terceira.tapa<=.25)return terceira;
+  /* 3) nem isso: a face lisa de uma peça que esteja à vista (uma lousa, a lateral de um armário) — antes ali do que escondida atrás dela */
+  vez=0;for(const [custo,s,y] of comb){if(custo>12||++vez>90)break;const th=th0+s/arco,dx=Math.cos(th),dz=Math.sin(th),r1=Math.max(0,R0-6);
+    const q=pe1116Longe(M,P.cx+dx*r1,y,P.cz+dz*r1,dx,dz,30).find(x=>x.t>.3&&!(so&&x.casca&&!so.test(String(x.o&&x.o.name||''))));yield 'peça';if(!q||Math.abs(q.n[1])>.2||q.n[0]*dx+q.n[2]*dz>-.5)continue;const n=deitada(q.n),cb=pe1116Cabe(M,q.p,n,w,h,G,idSelf);yield 'peça';
+    if(cb.ok&&pe1116Tapa(M,q.p,n,w,h,cb.folga,cb.meio)<=.03)return {pos:q.p,normal:n,curva:cb.meio,folga:cb.folga||0,como:'peça à vista',desvio:+s.toFixed(1),custo:+custo.toFixed(2),pura:false};}
+  if(terceira)return terceira;
+  /* último recurso: o pé de parede mais perto pelo arco, à altura da escrita */
+  if(!ultimo)for(let i=0;i<=(so?Math.ceil(2*volta/.7)+2:44);i++){const s=i===0?0:((i%2)?1:-1)*Math.ceil(i/2)*.7,b=pe(s);yield 'pé';if(!b)continue;const n=deitada(b.n);if(Math.abs(n[1])>=.2)continue;
+      ultimo={pos:[b.p[0],yb,b.p[2]],normal:n,curva:null,folga:.02,como:'parede sem folga',desvio:+s.toFixed(1),custo:+Math.abs(s).toFixed(2),pura:false};break;}
+  return ultimo;}
+/* a linha do meio no lugar escolhido (para a folha acompanhar a curva) */
+function pe1116Curva(M,c,n,w,h){try{const S=pe1116Recorte(M,c[0],c[1],c[2],w/2+.9);const l=pe1116Grade(S,c,n,w,h,pe1116Colunas(w),[0])[0];return l.some(x=>x!==null&&Math.abs(x)>.004)?l:null;}catch(e){return null;}}
+/* ---------- onde fica uma inscrição: devolve {como, pos, normal, curva, folga} (sem `pos`: não se mexe) ---------- */
+function* pe1116AchaG(d,scope,r,m,tipo,G){const T=THREE,M=pe1116Lista(d.R.scene);const pr=(m.geometry&&m.geometry.parameters)||{};const w=pr.width||r.width,h=pr.height||r.width*.3;const id=r.id;
+  const nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];};
+  const parede=function*(x,z,y,nv){return yield* pe1116ParedeG(d,M,x,z,y,w,h,nv,G,id);};
+  if(tipo==='congelada'){const p=r.pe1116.pos.slice(),n=nrm(r.pe1116.normal);yield 'congelada';
+    const at=pe1116Ancora(M,p,n,.07),ar=!at||at.arte?pe1116Plano(M,p,n,w,h):null;
+    /* no vidro não há superfície à altura da escrita: fica onde foi editada, se nada a tapa */
+    if(!at&&r.pe1116.vidro&&!ar.objeto&&!ar.tapada)return {como:'congelada',pos:p,normal:n,curva:null,folga:+Math.max(+r.pe1116.folga||0,ar.frente+.004).toFixed(3),vidro:true};
+    /* um passe de arte pôs relevo por cima desse pano: a mesma inscrição, no mesmo lugar, à frente do relevo */
+    if(ar&&!ar.objeto&&!ar.tapada&&ar.frente>.004&&ar.frente<.3)return {como:'congelada',pos:p,normal:n,curva:null,folga:+(ar.frente+.004).toFixed(3)};
+    if(at)return {como:'congelada',pos:p,normal:n,curva:pe1116Curva(M,p,n,w,h),folga:+r.pe1116.folga||0};
+    /* a sala foi retocada e o pano saiu dali: procura outro perto (só o desenho; o guardado fica) */
+    const q=yield* parede(p[0],p[2],p[1],n);if(q&&q.como==='parede'){q.como='congelada, pano novo';return q;}return {como:'congelada',pos:p,normal:n,curva:null,folga:+r.pe1116.folga||0};}
+  const p0=r.pos,n0=nrm(r.normal);
+  /* no Cordel e na Colmeia o bloco da sala já levou o desenho: vale esse lugar, se tem superfície */
+  if(d.mt&&m.userData[d.mt]){const wp=m.getWorldPosition(new T.Vector3()),wn=new T.Vector3(0,0,1).applyQuaternion(m.getWorldQuaternion(new T.Quaternion())).normalize();
+    const p=[wp.x-wn.x*.012,wp.y-wn.y*.012,wp.z-wn.z*.012],n=[wn.x,wn.y,wn.z];
+    if(Math.hypot(p[0]-p0[0],p[1]-p0[1],p[2]-p0[2])>.02){yield 'bloco';const tem=pe1116Ancora(M,p,n,.07);
+      if(tem){const cb=pe1116Cabe(M,p,n,w,h,G,id);const visto=pe1116Tapa(M,p,n,w,h,cb.folga||0,cb.meio)<=.03,fi=cb.ok&&tem.casca?pe1116Fino(M,p,n,w,h,cb.meio,cb.folga):0;if(cb.ok&&(!tem.casca||(visto&&fi<=.02)))return {como:'bloco',pos:p,normal:n,curva:cb.meio,folga:cb.folga||0};
+        /* sobre um objeto (foi com o conjunto dela): fica com ele, a acompanhar a superfície */
+        if(!tem.casca&&!tem.arte)return {como:'bloco',pos:p,normal:n,curva:pe1116Curva(M,p,n,w,h),folga:0};
+        /* o lugar do bloco calha num degrau (pilastra, moldura, vão): um pano limpo a menos de 3 m, se houver; em cima de outra inscrição: a menos de 8 m */
+        const q=yield* parede(p[0],p[2],p[1],n);if(q&&q.como==='parede'&&q.pura&&q.custo<=(cb.porque==='outra inscrição'||!visto?14:3))return q;
+        if(cb.ok)return {como:'bloco',pos:p,normal:n,curva:cb.meio,folga:+((cb.folga||0)+(fi>.02?fi+.004:0)).toFixed(3)};
+        const pl=pe1116Plano(M,p,n,w,h);return {como:'bloco',pos:p,normal:n,curva:null,folga:+Math.max(0,Math.min(.3,pl.frente+.004)).toFixed(3)};}
+      /* ficou no ar (a parede velha dentro da caixa de uma região, a parede direita): para a parede nova */
+      const q=yield* parede(p[0],p[2],p[1],n);if(q&&q.como!=='parede sem folga')return q;return {como:'bloco',pos:p,normal:n,curva:null,folga:0};}}
+  /* fora da sala retangular de antes (o Campo dos Rivais, os anexos): não é comigo */
+  if(Math.abs(p0[0])>d.W0+.35||Math.abs(p0[2])>d.D0+.35)return {como:'fora'};
+  /* continua sobre a superfície dela? (uma peça do jogo, não a casca nova — a Pena não escreve na casca —, e à vista de dentro da sala nova) */
+  yield 'fica';{const hf=pe1116Ancora(M,p0,n0);let dentro=true;try{if(typeof d.dentro==='function')dentro=!!d.dentro(p0[0]+n0[0]*.3,p0[2]+n0[2]*.3,0);}catch(e){dentro=true;}if(hf&&!hf.casca&&!hf.arte&&dentro&&!pe1116Atras(d,M,p0,n0,w)){if(!hf.mudo)return {como:'fica'};
+      /* a superfície continua ali mas já não recebe os raios do jogo (peças que um bloco fundiu): fica onde está, e a edição passa por aqui */
+      return {como:'fica (sem raio)',pos:p0.slice(),normal:n0,curva:pe1116Curva(M,p0,n0,w,h),folga:0};}}
+  /* com o conjunto: o mesmo movimento rígido da região (a do ponto e, se não der, as vizinhas) */
+  const GG=d.S.G,ks=[];let k0=-1;try{k0=d.qual(p0[0],p0[2],.3,p0[1]);}catch(e){k0=-1;}if(k0>=0&&GG[k0])ks.push(k0);
+  for(let j=0;j<GG.length;j++){const b=GG[j]&&GG[j].b;if(j===k0||!b||GG[j].v)continue;if(p0[0]>=b[0]-1.5&&p0[0]<=b[1]+1.5&&p0[2]>=b[2]-1.5&&p0[2]<=b[3]+1.5)ks.push(j);}
+  const leva=k=>{const g=GG[k],q=d.xf(k,p0[0],p0[2]);return {p:[q[0],p0[1]+(g.dy||0),q[1]],n:nrm([n0[0]*g.co+n0[2]*g.si,n0[1],-n0[0]*g.si+n0[2]*g.co])};};
+  for(const k of ks){let c=null;try{c=leva(k);}catch(e){c=null;}if(!c||!c.p.every(Number.isFinite)||!c.n.every(Number.isFinite))continue;yield 'conjunto';
+    const hc=pe1116Ancora(M,c.p,c.n);if(hc&&!hc.casca&&!hc.arte)return {como:'conjunto',pos:c.p,normal:c.n,curva:pe1116Curva(M,c.p,c.n,w,h),folga:0,regiao:String(GG[k].n||k)};}
+  /* para a parede nova */
+  let q0=null,y0=p0[1],nv=n0;try{if(k0>=0){const c=leva(k0);q0=[c.p[0],c.p[2]];y0=c.p[1];nv=c.n;}else q0=d.livre(p0[0],p0[2]);}catch(e){q0=null;}
+  if(!q0||!isFinite(q0[0])||!isFinite(q0[1]))q0=[d.P.cx,d.P.cz];
+  const q=yield* parede(q0[0],q0[1],y0,nv);if(q)return q;return {como:'sem lugar'};}
+/* a peça dela continua lá, mas ficou ATRÁS da parede nova (a parede velha da porta, com a casca a passar-lhe à frente)? Raios de dentro da sala (1,5 m à
+   frente da folha) até ela, só pela casca: dois de três tapados = escondida, não «fica» */
+function pe1116Atras(d,M,p,n,w){try{if(Math.abs(n[1])>.3)return false;const l=Math.hypot(n[0],n[2])||1,nx=n[0]/l,nz=n[2]/l;let t=0;
+  for(const u of [-.35,0,.35]){const x=p[0]-nz*u*w+nx*1.5,z=p[2]+nx*u*w+nz*1.5;let den=true;try{if(typeof d.dentro==='function')den=!!d.dentro(x,z,0);}catch(e){den=true;}if(!den)continue;
+    if(pe1116Longe(M,x,p[1],z,-nx,-nz,1.47,1).length)t++;}if(t>=2){PE1116.stats.atras++;return true;}return false;}catch(e){return false;}}
+/* dobrar a folha pela linha do meio (como a v745) */
+function pe1116Dobra(mesh,meio,folga){const g=mesh.geometry,nc=meio.length;if(!g.parameters||g.parameters.widthSegments!==nc-1)return false;const pos=g.attributes.position,dd=meio.slice();
+  let u=null;for(let i=0;i<nc;i++){if(dd[i]===null)dd[i]=u;else u=dd[i];}u=null;for(let i=nc-1;i>=0;i--){if(dd[i]===null)dd[i]=u;else u=dd[i];}
+  for(let iy=0;iy<2;iy++)for(let ix=0;ix<nc;ix++)pos.setZ(iy*nc+ix,(dd[ix]===null?0:Math.max(-.2,Math.min(.2,dd[ix])))+(folga||0));pos.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();return true;}
+/* pôr o desenho no lugar (só o desenho: o que está guardado não muda) */
+function pe1116Poe(m,c){try{if(!m||!c||!c.pos)return false;const T=THREE,n=new T.Vector3(c.normal[0],c.normal[1],c.normal[2]).normalize();const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),n);
+    const p=new T.Vector3(c.pos[0],c.pos[1],c.pos[2]).addScaledVector(n,.012);const pai=m.parent;
+    if(pai){pai.updateMatrixWorld(true);const e=pai.matrixWorld.elements;if(!(e[0]===1&&e[5]===1&&e[10]===1&&e[12]===0&&e[13]===0&&e[14]===0&&e[1]===0&&e[2]===0&&e[4]===0&&e[6]===0&&e[8]===0&&e[9]===0)){pai.worldToLocal(p);q.premultiply(pai.getWorldQuaternion(new T.Quaternion()).invert());}}
+    m.position.copy(p);m.quaternion.copy(q);const P=m.geometry&&m.geometry.parameters;
+    if(P&&P.width&&((c.curva&&c.curva.length>=3)||c.folga>0)){const meio=(c.curva&&c.curva.length>=3)?c.curva:new Array(pe1116Colunas(P.width)).fill(0);const nc=meio.length;
+      if(P.widthSegments!==nc-1||P.heightSegments!==1){const ng=new T.PlaneGeometry(P.width,P.height,nc-1,1);m.geometry.dispose();m.geometry=ng;}
+      if(pe1116Dobra(m,meio,c.folga||0)&&!m.userData.pe1116)PE1116.stats.dobras++;}
+    /* lugar plano: se a folha vinha dobrada (pela v745, no lugar de antes), volta a ser plana */
+    else if(P&&P.width&&P.widthSegments>1){const pa=m.geometry.attributes.position;let torta=false;for(let i=0;i<pa.count;i++)if(pa.getZ(i)!==0){torta=true;break;}if(torta){for(let i=0;i<pa.count;i++)pa.setZ(i,0);pa.needsUpdate=true;m.geometry.computeBoundingBox();m.geometry.computeBoundingSphere();}}
+    pe1116Assina(m);m.userData.pe1116=c.como;m.updateMatrixWorld(true);return true;}catch(e){pe1116Erro('pôr',e);return false;}}
+/* a v745 dobra cada folha nova UMA vez, mais tarde (a fila dela corre quando a sala está ativa), pelos raios do jogo — que não veem a casca nova e podem
+   achar, logo atrás dela, a parede velha: a folha ia para trás do muro novo (a parede da porta da Tenda, rodada c6). Guarda-se como a folha ficou; umas
+   poucas conferências depois de cada passada e de cada entrada na sala repõem-na se alguém a dobrou de outro jeito (nada por quadro) */
+function pe1116Soma(m){const pa=m.geometry.attributes.position;let s=0;for(let i=0;i<pa.count;i++)s+=pa.getZ(i)*(i+1);return s;}
+function pe1116Assina(m){try{PE1116.geo.set(m,{g:m.geometry,s:pe1116Soma(m)});}catch(e){}}
+function pe1116Confere(key){let n=0;try{const d=pe1116Sala(key);if(!d)return 0;const scope='room:'+key,G=pe1116Grupo(scope);if(!G)return 0;
+    for(const m of G.children){if(!m||!m.isMesh||!m.userData.pe1116)continue;const a=PE1116.geo.get(m);if(!a)continue;const c=PE1116.lugar.get(scope+'|'+m.userData.quill413);if(!c||!c.pos)continue;
+      if(a.g===m.geometry&&Math.abs(pe1116Soma(m)-a.s)<1e-9)continue;pe1116Poe(m,c);n++;PE1116.stats.repostas++;}}catch(e){pe1116Erro('confere',e);}return n;}
+function pe1116Vela(key){try{const t=(PE1116.velas[key]||0)+1;PE1116.velas[key]=t;for(const ms of [150,700,2000,6000])setTimeout(function(){try{if(PE1116.velas[key]===t)pe1116Confere(key);}catch(e){}},ms);}catch(e){}}
+function pe1116Conta(key,como){const st=PE1116.stats;const S=st.salas[key]||(st.salas[key]={});S[como]=(S[como]||0)+1;
+  if(como==='fica')st.ficam++;else if(como==='fora')st.fora++;else if(como==='conjunto')st.comConjunto++;else if(como==='parede')st.paraParede++;else if(como==='parede sem folga'||como==='peça à vista')st.semFolga++;else if(como==='bloco')st.doBloco++;else if(/^congelada/.test(como))st.congeladas++;else if(como==='sem lugar')st.semLugar++;}
+/* ---------- a passada de uma sala (em fatias): cada inscrição antiga ganha o seu lugar; o resultado fica na memória desta sessão ---------- */
+function* pe1116SalaG(key){const d=pe1116Sala(key);if(!d)return 0;const scope='room:'+key,G=pe1116Grupo(scope);if(!G||!G.children.length)return 0;const L=quill413Data(scope)||[];let n=0;PE1116.stats.passadas++;PE1116.sup[key]=pe1116Sup(d.R.scene);yield 'superfícies';
+  /* o bloco do Cordel e o da Colmeia levam primeiro o desenho deles (se alguma malha chegou depois da vez deles) */
+  if(d.tinta&&d.mt){try{if(G.children.some(m=>m&&m.isMesh&&!m.userData[d.mt]))d.tinta();}catch(e){pe1116Erro('tinta do bloco',e);}}
+  for(const m of G.children.slice()){try{if(!m||!m.isMesh||!m.parent)continue;const id=m.userData.quill413,r=id&&L.find(x=>x&&x.id===id);if(!r)continue;const tipo=pe1116Tipo(d,r);
+      if(tipo==='nativa'){if(!m.userData.pe1116){m.userData.pe1116='nativa';PE1116.stats.nativas++;}continue;}
+      const ck=scope+'|'+id,sig=pe1116Sig(r);let c=PE1116.lugar.get(ck);
+      if(!c||c.sig!==sig){c=(yield* pe1116AchaG(d,scope,r,m,tipo,G))||{como:'sem lugar'};c.sig=sig;PE1116.lugar.set(ck,c);PE1116.stats.vistas++;pe1116Conta(key,c.como);}
+      const vivo=G.children.find(x=>x&&x.userData.quill413===id);if(vivo){if(c.pos)pe1116Poe(vivo,c);else vivo.userData.pe1116=c.como;}n++;}catch(e){pe1116Erro('inscrição',e);}
+    yield 'inscrição';}
+  return n;}
+/* o que já tem lugar sabido (congelado ou achado nesta sessão) vai na hora, sem raios; devolve quantas ainda faltam */
+function pe1116Rapida(key){const d=pe1116Sala(key);if(!d)return -1;const scope='room:'+key,G=pe1116Grupo(scope);if(!G||!G.children.length)return 0;const L=quill413Data(scope)||[];let falta=0;
+  for(const m of G.children){try{if(!m||!m.isMesh||m.userData.pe1116)continue;const id=m.userData.quill413,r=id&&L.find(x=>x&&x.id===id);if(!r)continue;const tipo=pe1116Tipo(d,r);
+      if(tipo==='nativa'){m.userData.pe1116='nativa';continue;}const c=PE1116.lugar.get(scope+'|'+id);
+      if(c&&c.sig===pe1116Sig(r)){if(c.pos)pe1116Poe(m,c);else m.userData.pe1116=c.como;continue;}
+      if(tipo==='congelada'){pe1116Poe(m,{como:'congelada',pos:r.pe1116.pos,normal:r.pe1116.normal,curva:null,folga:+r.pe1116.folga||0});m.userData.pe1116='';}
+      falta++;}catch(e){pe1116Erro('rápida',e);}}
+  return falta;}
+/* a assinatura das superfícies da sala (a casca nova e o relevo da arte): os passes de arte chegam depois da forma nova — ao entrar, se ela mudou, os
+   lugares são achados de novo (a mesma procura: sem mudança à volta, dá o mesmo lugar) */
+function pe1116Sup(sc){let n=0,v=0;try{for(const it of pe1116Lista(sc))if(it.casca||it.arte){n++;v+=it.o.geometry.attributes.position.count;}}catch(e){}return n+'|'+v;}
+function pe1116Reconfere(key){try{const d=pe1116Sala(key),scope='room:'+key,G=pe1116Grupo(scope);if(!d||!G||!G.children.length||PE1116.jobs[key])return false;PE1116.lista=null;const s=pe1116Sup(d.R.scene),a=PE1116.sup[key];if(!a||a===s)return false;
+    for(const k of [...PE1116.lugar.keys()])if(k.indexOf(scope+'|')===0)PE1116.lugar.delete(k);for(const m of G.children)if(m&&m.isMesh&&m.userData.pe1116!=='nativa')m.userData.pe1116='';PE1116.stats.reconferidas++;return true;}catch(e){pe1116Erro('reconfere '+key,e);return false;}}
+function pe1116Solta(){PE1116.pedaco=null;PE1116.lista=null;}
+function pe1116Passo(){PE1116.agendado=false;const t0=performance.now();
+  for(const key of Object.keys(PE1116.jobs)){const J=PE1116.jobs[key];try{let r;do{r=J.it.next();}while(!r.done&&performance.now()-t0<6);
+      if(r.done){delete PE1116.jobs[key];pe1116Vela(key);if(J.denovo)pe1116Pede(key,'de novo');}}catch(e){delete PE1116.jobs[key];pe1116Erro('passada '+key,e);}
+    if(performance.now()-t0>=6)break;}
+  const dt=performance.now()-t0;PE1116.stats.ms+=dt;if(dt>PE1116.stats.maxPasso)PE1116.stats.maxPasso=Math.round(dt*10)/10;
+  if(!Object.keys(PE1116.jobs).length)pe1116Solta();else if(!PE1116.agendado){PE1116.agendado=true;setTimeout(pe1116Passo,30);}}
+/* espera a forma nova ficar pronta (só enquanto houver inscrição nesta sala; 0,7 s, até 10 min) */
+function pe1116Vigia(key){if(PE1116.vigias[key])return;const b=pe1116Bloco(key);if(!b||!b.S.on)return;PE1116.vigias[key]=1;PE1116.stats.vigias++;let n=0;
+  const olha=()=>{try{n++;const G=pe1116Grupo('room:'+key);const bb=pe1116Bloco(key);if(!G||!G.children.length||!bb||!bb.S.on||n>860){delete PE1116.vigias[key];return;}
+      if(pe1116Sala(key)){delete PE1116.vigias[key];pe1116Pede(key,'forma nova pronta');return;}}catch(e){pe1116Erro('vigia',e);delete PE1116.vigias[key];return;}
+    setTimeout(olha,700);};setTimeout(olha,700);}
+function pe1116Pede(key,motivo){try{if(!PE1116.on||window.VISITA||!PE1116_SALAS[key])return 0;const G=pe1116Grupo('room:'+key);if(!G||!G.children.length)return 0;
+    if(!pe1116Sala(key)){pe1116Vigia(key);return -1;}
+    pe1116Vela(key);if(pe1116Rapida(key)<=0&&!PE1116.jobs[key])return 0;
+    if(PE1116.jobs[key]){PE1116.jobs[key].denovo=true;return 1;}
+    PE1116.jobs[key]={it:pe1116SalaG(key),denovo:false,motivo};if(!PE1116.agendado){PE1116.agendado=true;setTimeout(pe1116Passo,0);}return 1;}catch(e){pe1116Erro('pede '+key,e);return -2;}}
+/* até o fim, já (antes de editar); ao entrar na sala, até 350 ms — o resto segue em fatias */
+function pe1116Ja(key,limite){try{if(!PE1116.on||window.VISITA||!pe1116Sala(key))return 0;const t0=performance.now();let v=0;
+    for(let volta=0;volta<3;volta++){if(!PE1116.jobs[key]){const G=pe1116Grupo('room:'+key);if(!G||!G.children.length||pe1116Rapida(key)<=0)break;PE1116.jobs[key]={it:pe1116SalaG(key),denovo:false,motivo:'já'};}
+      const J=PE1116.jobs[key];let r;do{r=J.it.next();}while(!r.done&&!(limite&&performance.now()-t0>limite));
+      if(!r.done){if(!PE1116.agendado){PE1116.agendado=true;setTimeout(pe1116Passo,30);}break;}
+      delete PE1116.jobs[key];v+=r.value||0;if(!J.denovo)break;}
+    PE1116.stats.ja=Math.round(performance.now()-t0);if(!PE1116.jobs[key])pe1116Solta();pe1116Vela(key);return v;}catch(e){delete PE1116.jobs[key];pe1116Erro('já '+key,e);return -1;}}
+/* ---------- a cópia de reserva: o registro como estava antes da primeira edição (uma por inscrição; a mais antiga fica) ---------- */
+function pe1116ReservaChave(scope){return SKEY('mundo.pena1116.reserva.'+scope);}
+function pe1116ReservaLe(scope){try{const raw=localStorage.getItem(pe1116ReservaChave(scope));if(!raw)return [];const a=JSON.parse(raw);return Array.isArray(a)?a:[{bruto:raw}];}catch(e){return null;}}
+function pe1116Reserva(scope,old){try{const k=pe1116ReservaChave(scope),raw=localStorage.getItem(k);let a=[];if(raw){try{a=JSON.parse(raw);}catch(e){a=null;}if(!Array.isArray(a))a=[{bruto:raw,t:Date.now()}];}
+    if(a.some(x=>x&&x.id===old.id&&x.antes))return true;
+    a.push({id:old.id,t:Date.now(),antes:JSON.parse(JSON.stringify(old))});while(a.length>160)a.shift();const txt=JSON.stringify(a);localStorage.setItem(k,txt);
+    if(localStorage.getItem(k)!==txt)throw new Error('a cópia de reserva não conferiu');PE1116.stats.reservas++;return true;}catch(e){pe1116Erro('reserva',e);return false;}}
+/* ---------- editar uma inscrição antiga no lugar onde ela está à vista ---------- */
+function pe1116Edita(d,scope,id,values,old,c){const list=quill413Data(scope),index=list.findIndex(x=>x&&x.id===id);if(index<0||list[index]!==old)return false;
+  let bloqueado=false;try{bloqueado=typeof power421Blocked==='function'&&power421Blocked(true);}catch(e){}if(bloqueado)return false;
+  if(window.VISITA||!quill413Owned()||scope!==quill413Scope()||!quill413Valid(values))return false;
+  const G=pe1116Grupo(scope),m=G&&G.children.find(o=>o.userData.quill413===id);const pr=(m&&m.geometry&&m.geometry.parameters)||{};const w0=pr.width||old.width,h0=pr.height||Infinity;
+  const data={...old,...values};let hh=data.width*.3;try{const tx=quill413Texture(data);hh=data.width/tx.aspect;tx.tx.dispose();}catch(e){}
+  const pos=c.pos.slice(),normal=c.normal.slice();let curva=c.curva||null,folga=c.folga||0;const cresce=data.width>w0+1e-6||hh>h0+1e-6;
+  try{d.R.scene.updateMatrixWorld(true);const M=pe1116Lista(d.R.scene);const cb=pe1116Cabe(M,pos,normal,data.width,hh,G,id);let serve=cb.ok;
+    if(serve&&cresce&&!cb.limpa){const c0=pe1116Cabe(M,pos,normal,w0,isFinite(h0)?h0:hh,G,id);if(c0.limpa)serve=false;}
+    /* o lugar já era sem pano liso (vidro, molduras: a folha está plana à frente do relevo): cabe se nada a tapa, nada a pisa e não há peça por baixo */
+    let plana=false;if(!serve&&cresce&&cb.porque!=='outra inscrição'){const c0=pe1116Cabe(M,pos,normal,w0,isFinite(h0)?h0:hh,G,id);if(!c0.ok){const pl=pe1116Plano(M,pos,normal,data.width,hh);if(!pl.objeto&&!pl.tapada&&pl.frente<.3&&pos[1]-hh/2>.3){plana=true;curva=null;folga=Math.max(.01,+(pl.frente+.004).toFixed(3));}}}
+    if(serve){curva=cb.meio;folga=cb.folga||0;}
+    else if(plana){PE1116.stats.planas++;}
+    /* sem pano liso neste lugar: igual ou menor fica como estava (plana, à frente do relevo); maior não */
+    else if(cresce){PE1116.stats.recusas++;showToast(pe1116T('A nova escrita não cabe neste lugar. Reduza o tamanho ou use «Mover para outra parede».','The new writing does not fit here. Make it smaller or use «Move to another wall».','La nueva escritura no cabe en este lugar. Redúcela o usa «Mover a otra pared».'));return false;}}catch(e){pe1116Erro('cabe',e);if(cresce)return false;}
+  /* 1) a reserva; 2) a gravação (pos e normal de sempre + o lugar novo congelado); 3) a conferência do que ficou gravado */
+  if(!pe1116Reserva(scope,old)){showToast(pe1116T('Não foi possível salvar a inscrição neste navegador.','The inscription could not be saved in this browser.','No se pudo guardar la inscripción en este navegador.'));return false;}
+  const r4=a=>a.map(v=>+(+v).toFixed(4));data.pos=old.pos;data.normal=old.normal;data.pe1116={v:1,pos:r4(pos),normal:r4(normal)};if(folga>0)data.pe1116.folga=+folga.toFixed(3);if(c.vidro)data.pe1116.vidro=1;
+  const kk=SKEY('mundo.inscricoes413.'+scope);let antes=null;try{antes=localStorage.getItem(kk);}catch(e){}
+  list[index]=data;if(!quill413Save(scope)){list[index]=old;return false;}
+  let ok=false;try{const a=JSON.parse(localStorage.getItem(kk)||'[]');const g=Array.isArray(a)&&a.find(x=>x&&x.id===id);
+    ok=!!g&&a.length===list.length&&g.text===data.text&&JSON.stringify(g.pos)===JSON.stringify(old.pos)&&JSON.stringify(g.normal)===JSON.stringify(old.normal)&&!!g.pe1116;}catch(e){ok=false;}
+  if(!ok){list[index]=old;try{if(antes===null)localStorage.removeItem(kk);else localStorage.setItem(kk,antes);}catch(e){}pe1116Erro('conferência','a gravação não conferiu; desfeita');
+    showToast(pe1116T('Não foi possível salvar a inscrição neste navegador.','The inscription could not be saved in this browser.','No se pudo guardar la inscripción en este navegador.'));return false;}
+  PE1116.lugar.set(scope+'|'+id,{como:'congelada',pos:data.pe1116.pos,normal:data.pe1116.normal,curva,folga,vidro:c.vidro,sig:pe1116Sig(data)});
+  try{if(m){G.remove(m);m.geometry.dispose();if(m.material.map)m.material.map.dispose();m.material.dispose();}}catch(e){pe1116Erro('folha velha',e);}
+  quill413Restore(scope);PE1116.stats.edicoes++;return true;}
+/* o lugar à vista de uma inscrição que mudou de sítio (ou nada, se ela está onde foi escrita) */
+function pe1116LugarDe(key,scope,r){const ck=scope+'|'+r.id;let c=PE1116.lugar.get(ck);if(!c||c.sig!==pe1116Sig(r)){pe1116Ja(key);c=PE1116.lugar.get(ck);}return (c&&c.pos&&c.sig===pe1116Sig(r))?c:null;}
+if(PE1116.on){
+  /* as inscrições nascem sempre no `quill413Restore`: depois dele (e do bloco da sala), cada uma vai para o seu lugar */
+  try{if(typeof quill413Restore==='function'){const r0=quill413Restore;quill413Restore=function(scope){const r=r0.apply(this,arguments);
+      try{const key=pe1116Chave(scope);if(key&&!window.VISITA){pe1116Pede(key,'restore');
+          /* a letra de uma pena achada pode chegar depois: olha de novo */
+          const G=pe1116Grupo(scope),L=quill413Data(scope);if(L&&L.length&&(!G||G.children.length<L.length)&&!PE1116.vigias['t:'+key]){PE1116.vigias['t:'+key]=1;let n=0;const olha=()=>{try{n++;const g=pe1116Grupo(scope);if(g&&g.children.some(m=>m&&m.isMesh&&!m.userData.pe1116))pe1116Pede(key,'letra chegou');
+                if(n<6&&(!g||g.children.length<quill413Data(scope).length))setTimeout(olha,2500*n);else delete PE1116.vigias['t:'+key];}catch(e){delete PE1116.vigias['t:'+key];}};setTimeout(olha,1500);}}}catch(e){pe1116Erro('restore',e);}
+      return r;};PE1116.stats.embrulhos.push('restore');}}catch(e){pe1116Erro('quill413Restore',e);}
+  /* o que for escrito já na sala nova leva a marca (o Cordel e a Colmeia têm a deles) */
+  try{if(typeof quill413Place==='function'){const p0=quill413Place;quill413Place=function(){try{const pend=QUILL413.pending;if(pend&&!window.VISITA){const sc=quill413Scope(),key=pe1116Chave(sc);
+          if(key&&sc===pend.scope){const d=pe1116Sala(key);if(d&&!d.marcas&&!pend.pe1116n){pend.pe1116n=1;PE1116.stats.marcas++;}}}}catch(e){pe1116Erro('place',e);}
+      return p0.apply(this,arguments);};PE1116.stats.embrulhos.push('place');}}catch(e){pe1116Erro('quill413Place',e);}
+  /* editar: a inscrição que mudou de sítio é conferida onde está à vista; as outras seguem pelo caminho de sempre */
+  try{if(typeof quill413Edit==='function'){const e0=quill413Edit;quill413Edit=function(scope,id,values){let alvo=null;
+      try{const key=pe1116Chave(scope);if(key&&!window.VISITA){const d=pe1116Sala(key);if(d){const r=(quill413Data(scope)||[]).find(x=>x&&x.id===id);if(r&&pe1116Tipo(d,r)!=='nativa'){const c=pe1116LugarDe(key,scope,r);if(c)alvo={d,r,c};}}}}catch(e){pe1116Erro('editar',e);alvo=null;}
+      if(alvo){try{return pe1116Edita(alvo.d,scope,id,values,alvo.r,alvo.c);}catch(e){pe1116Erro('edita',e);return false;}}
+      return e0.apply(this,arguments);};PE1116.stats.embrulhos.push('edit');}}catch(e){pe1116Erro('quill413Edit',e);}
+  /* ao entrar na sala, o que faltar fica pronto atrás da cortina */
+  try{if(typeof ensureRoom130==='function'){const e1=ensureRoom130;ensureRoom130=function(key){const r=e1.apply(this,arguments);if(!PE1116_SALAS[key])return r;
+      const depois=R=>{try{if(R&&R.ready&&!window.VISITA){const G=pe1116Grupo('room:'+key);if(G&&G.children.length){if(pe1116Sala(key)){pe1116Reconfere(key);pe1116Ja(key,350);}else pe1116Vigia(key);}}}catch(e){pe1116Erro('ensureRoom130',e);}return R;};
+      if(r&&typeof r.then==='function')return r.then(depois);return depois(r);};PE1116.stats.embrulhos.push('ensureRoom130');}}catch(e){pe1116Erro('ensureRoom130',e);}
+  /* a fila de dobras da v745 só corre com a sala ATIVA: quando a cena de uma destas salas passa a ser a ativa, as conferências recomeçam dali */
+  try{if(typeof setActive==='function'){const a0=setActive;setActive=function(sc){const r=a0.apply(this,arguments);
+      try{if(sc&&!window.VISITA)for(const key of Object.keys(PE1116_SALAS)){const R=ROOMS[key];if(R&&R.scene===sc){pe1116Vela(key);break;}}}catch(e){pe1116Erro('setActive',e);}return r;};PE1116.stats.embrulhos.push('setActive');}}catch(e){pe1116Erro('setActive',e);}
+  /* as salas que já estavam prontas quando o bloco chegou */
+  try{setTimeout(()=>{try{for(const key of Object.keys(PE1116_SALAS))if(ROOMS[key]&&ROOMS[key].ready)pe1116Pede(key,'início');}catch(e){pe1116Erro('início',e);}},3000);}catch(e){}
+}
+window.__pena1116={get estado(){return PE1116.on?'ligado':'desligado (?pena1116=0)';},get stats(){try{return JSON.parse(JSON.stringify(PE1116.stats));}catch(e){return {};}},get erros(){return PE1116.erros.slice();},
+  salas(){const o={};for(const k of Object.keys(PE1116_SALAS)){const b=pe1116Bloco(k);o[k]=!b?'sem bloco':(!b.S.on?'bloco desligado':(pe1116Sala(k)?'forma nova':'à espera'));}return o;},
+  lugares(scope){const o={};for(const [k,c] of PE1116.lugar){if(scope&&k.indexOf(scope+'|')!==0)continue;o[k]={como:c.como,pos:c.pos||null,normal:c.normal||null,desvio:c.desvio,custo:c.custo,folga:c.folga||0,curva:!!c.curva,regiao:c.regiao,vidro:c.vidro,rugosa:c.rugosa,pura:c.pura,tapa:c.tapa};}return o;},
+  reserva(scope){return pe1116ReservaLe(scope);},passa(key){return pe1116Ja(key);},pede(key){return pe1116Pede(key,'gancho');},confere(key){return pe1116Confere(key);},
+  ensaio:{lista:pe1116Lista,recorte:pe1116Recorte,tiro:pe1116Tiro,ancora:pe1116Ancora,cabe:pe1116Cabe,tapa:typeof pe1116Tapa==='function'?pe1116Tapa:null,longe:pe1116Longe,tipo:pe1116Tipo,sala:pe1116Sala,estado:PE1116}};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
