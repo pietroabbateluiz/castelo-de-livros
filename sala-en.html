@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1107</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1108</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -174880,6 +174880,388 @@ function pi1107Confere(key){const S=pi1107Sala(key),sv=pi1107Salvo(key);const ou
     out.mats.push({n:String(b.name||''),tipo:b.type,cor:b.color.getHexString(),map:qual(b.map),emap:b.emissiveMap===undefined?undefined:(b.emissiveMap?(b.emissiveMap===b.map?'=map':qual(b.emissiveMap)):null),em:b.emissive&&b.emissive.isColor?b.emissive.getHexString():null,
       rep:b.map?[+b.map.repeat.x.toFixed(3),+b.map.repeat.y.toFixed(3)]:null,pintado:!!r.pintado,orig:r.orig?{cor:('00000'+r.orig.cor.toString(16)).slice(-6),map:!!r.orig.map,em:r.orig.em===null?null:('00000'+r.orig.em.toString(16)).slice(-6)}:null,clone:/ · parede$/.test(String(b.name||''))});}
   return out;}
+
+/* ===================== v1108 · ENGASGOS AO ENTRAR NAS SALAS: O TRABALHO DO PRÓPRIO JOGO EM FATIAS (bloco `FA1108`) =====================
+   PEDIDO (plano do Fable, item 4, aprovado pelo Luiz em 21/12: «Pode seguir com todos.»): «Engasgos ao entrar nas salas. Em todas
+   as medições, as fatias longas são do próprio jogo: o planejador de chaves (24–120 ms), o orçamento de luzes com `keyActivate`
+   (~108 ms) e o Papel (~40 ms). Pela regra do jogo, travamento vem antes do visual.»
+   COMO ERA: (1) CHAVES — desde a v1054 o gêmeo do planejador (`keyPlan.__gen`) chamava a chave dourada de uma vez (a busca a pé
+   pela sala inteira — `keyDistances` — mais o sorteio), e a busca da chave de prata corria inteira num passo só; os blocos das
+   salas redondas e hexagonais também pedem a dourada de uma vez no meio da sua montagem. A mesma busca era refeita 4 a 6 vezes
+   por sala (baú de prata, modelos da galeria, tesouros, sala nova). (2) LUZES — na edição de mesa (Steam) a camada de cima do
+   `lightBudget` (v945) é uma função comum, sem gêmeo: quem a chamava de dentro da fila (acabamentos das salas, fecho dos blocos
+   novos) corria o passe do Papel e o orçamento num passo só. (3) GRADE — os blocos das salas novas e a galeria apagam a máscara
+   da grade de caminhos quando mexem nos obstáculos, e a chegada do leitor refazia-a inteira no primeiro quadro da sala.
+   AGORA, sem mudar resultado nenhum: (1) a busca da chave é feita em fatias — o MESMO Dijkstra, com o mesmo monte na mesma
+   ordem (as células saem na mesma sequência; `clamp` e chão são perguntados na mesma ordem) — e fica guardada por 15 s: os
+   pedidos seguintes da mesma sala reaproveitam-na (mesma função `clamp`, mesma grade, mesma entrada; as células são perguntadas
+   de novo — todas, em fatias, no gêmeo; 1 em 8 em quem chama de uma vez — e qualquer diferença refaz tudo). O `keyPlan` de sempre (v1045 + v846 + v1054) continua a decidir o lugar: só recebe
+   a busca pronta. O sorteio da v1054 (`ch1054Escolhe`) e a nota da chave de prata também são feitos antes, em fatias, com a
+   mesma conta, e só valem se tudo o que entra neles (buscas, baús, conto, chave de prata, semente, grade) ainda for igual; a
+   nota de verdade é perguntada numa amostra. Depois de a grade de uma sala ser aquecida (`nv8AqueceG`), a busca e o sorteio da
+   dourada são aquecidos também — é assim que a chamada de uma vez dos blocos novos encontra o trabalho feito. Na carga, um
+   autoteste compara a busca do jogo com a do bloco num mundo de brinquedo: se uma versão futura mexer no `keyDistances`, o
+   bloco não se instala. (2) na edição de mesa o `lightBudget` volta a ter gêmeo: o passe do Papel corre em fatias (o gêmeo do
+   próprio jogo, `papelApply.__gen`) e o orçamento corre logo a seguir sem repetir o Papel (o truque do `pri6Orcamento` da
+   v206); no navegador o gêmeo já existe e nada muda. (3) uma vistoria leve (de 1,5 em 1,5 s, só com a fila vazia e fora das
+   viagens) reaquece em fatias, pela fila, a grade das salas prontas que ficaram sem máscara.
+   Qualquer imprevisto (erro, camada desconhecida por cima, sala de chave fixa, mundo que muda a meio) cai no caminho de sempre.
+   Nenhuma peça, luz, textura ou texto novo.
+   Chave: ?fatias1108=0 (tudo como na v1101); ?fatias1108=confere compara cada busca e cada sorteio com os originais (testes).
+   Gancho: window.__fatias1108 (estado, stats, erros, memoria()). */
+const FA1108_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const FA1108={on:!/[?&#]fatias1108=0/i.test(FA1108_Q),confere:/[?&#]fatias1108=confere/i.test(FA1108_Q),erros:[],
+  chaves:false,luzes:false,cap1054:false,servindo:0,dentro:false,memos:[],frescos:[],sorteio:null,relogio:0,aq0:null,
+  grade:false,gradeJob:null,gradeRelogio:0,gradeHist:new WeakMap(),MAXGRADE:2500000,
+  MAXMEMO:4,IDADE:15000,MAXCEL:700000,PASSO:127,plano:[],semSorteio:false,semPrata:false,
+  stats:{chaves:{estado:'desligado',planosEmFatias:0,planosSemBuscaNova:0,buscas:0,buscasEmFatias:0,passosBusca:0,msBusca:0,maiorPassoBusca:0,reusos:0,recusas:0,abortos:0,originais:0,aquecidasPelaGrade:0,sorteiosEmFatias:0,sorteiosAproveitados:0,msSorteio:0,maiorPassoSorteio:0,pratasEmFatias:0,pratasAproveitadas:0,pratasRecusadas:0,autoteste:'',conferidas:0,diferencas:[]},
+    luzes:{estado:'desligado',emFatias:0,deUmaVez:0,semPapel:0,adiadas:0,msPapel:0,msOrcamento:0,maiorOrcamento:0},
+    grade:{estado:'desligado',vistorias:0,aquecidas:0,adiadas:0,ms:0,salas:[]}}};
+const FA1108_ST=(function(){try{return window.setTimeout.bind(window);}catch(e){return null;}})();
+function fa1108Erro(k,e){try{if(FA1108.erros.length<24)FA1108.erros.push(k+': '+String(e&&e.message||e).slice(0,200));}catch(x){}}
+function fa1108Zero(f){try{return typeof f==='function'&&Function.prototype.toString.call(f)==='()=>0';}catch(e){return false;}}
+function fa1108Igual(a,b){return a===b||(a!==a&&b!==b);}
+function fa1108Fnv(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h>>>0;}
+const FA1108_ESCOLHE=3362232383;
+
+/* ---------- a busca da chave (o mesmo Dijkstra do `keyDistances`, na mesma ordem), em fatias e com memória ----------
+   Devolve a parte da busca que não depende da nota (`score`): distâncias, células candidatas na ordem em que saem do monte,
+   o chão de cada uma e o que o `clamp` respondeu. `fatiar`: rende quando o prazo da fatia (`fat8Fim`) acaba. */
+function* fa1108BuscaG(world,entry,floorY,offset,fatiar){
+  const nav=navFor(world);if(!nav||!nav.walk)return null;
+  const S=nav.S,N=nav.N,H=nav.H,walk=nav.walk,NN=walk.length,clamp=world.clamp;
+  if(!(NN>0)||NN>FA1108.MAXCEL||NN!==N*N)return null;
+  const start=keyNearestCell(nav,entry[0],entry[1]);if(!start||!(start.id>=0))return null;
+  const dist=new Float64Array(NN).fill(Infinity),est=new Uint8Array(NN),Y=new Float64Array(NN),cand=new Int32Array(NN);
+  let cap=Math.max(1024,NN>>1),hd=new Float64Array(cap),hi=new Int32Array(cap),n=0,nc=0,reached=0,conta=0,passos=0,bid=-1,bd=0;
+  const t0=performance.now();let ta=t0,maior=0;
+  dist[start.id]=offset+start.distance;hd[0]=dist[start.id];hi[0]=start.id;n=1;
+  while(n){
+    const d=hd[0],id=hi[0];n--;
+    if(n){const ld=hd[n],li=hi[n];let k=0;for(;;){let c=2*k+1;if(c>=n)break;if(c+1<n&&hd[c+1]<hd[c])c++;if(ld<=hd[c])break;hd[k]=hd[c];hi[k]=hi[c];k=c;}hd[k]=ld;hi[k]=li;}
+    if(d!==dist[id])continue;
+    reached++;
+    const i=id%N,j=Math.floor(id/N),x=-H+(i+.5)*S,z=-H+(j+.5)*S;
+    const c=world.clamp(x,z,1.05);if(!Array.isArray(c))return null;
+    const cx=c[0],cz=c[1];
+    if(Math.hypot(cx-x,cz-z)<.001){const y=floorY(x,z);Y[id]=y;est[id]=(cx===x&&cz===z)?3:1;if(Number.isFinite(y)){if(bid<0||d>bd+1e-8){bid=id;bd=d;}cand[nc++]=id;}}
+    else{const qx=cx-x,qz=cz-z;est[id]=(qx*qx+qz*qz>=1.0001e-6)?4:8;}
+    for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
+      if(!dx&&!dz)continue;const ni=i+dx,nj=j+dz;
+      if(ni<0||nj<0||ni>=N||nj>=N)continue;
+      const next=nj*N+ni;if(!walk[next]||(dx&&dz&&(!walk[j*N+ni]||!walk[nj*N+i])))continue;
+      const nd=d+S*(dx&&dz?Math.SQRT2:1);
+      if(nd<dist[next]-1e-10){dist[next]=nd;
+        if(n>=cap){cap*=2;const a=new Float64Array(cap),b=new Int32Array(cap);a.set(hd);b.set(hi);hd=a;hi=b;}
+        let k=n;n++;while(k){const p=(k-1)>>1;if(hd[p]<=nd)break;hd[k]=hd[p];hi[k]=hi[p];k=p;}hd[k]=nd;hi[k]=next;}
+    }
+    if(fatiar&&((++conta)&FA1108.PASSO)===0&&performance.now()>=fat8Fim){
+      const tb=performance.now();if(tb-ta>maior)maior=tb-ta;passos++;
+      FA1108.frescos.length=0;
+      yield 'busca da chave';
+      ta=performance.now();
+      if(world.clamp!==clamp||navFor(world)!==nav)return null;}
+  }
+  if(!nc)return null;
+  const tf=performance.now();if(fatiar){if(tf-ta>maior)maior=tf-ta;passos++;}
+  const M={world,clamp,nav,ex:entry[0],ez:entry[1],floorY,fyZero:fa1108Zero(floorY),offset,dist,est,Y,cand,nc,reached,t:tf,fase:0,pw:null,pf:null,ms:tf-t0,passos,maior,prata:null,bid,bd};
+  M.pw={clamp:function(x,z,r){try{if(r===1.05){const i=Math.floor((x+H)/S),j=Math.floor((z+H)/S);if(i>=0&&j>=0&&i<N&&j<N&&(est[j*N+i]&2)&&x===-H+(i+.5)*S&&z===-H+(j+.5)*S)return [x,z];}}catch(e){}return world.clamp(x,z,r);}};
+  M.pf=function(x,z){try{const i=Math.floor((x+H)/S),j=Math.floor((z+H)/S);if(i>=0&&j>=0&&i<N&&j<N&&(est[j*N+i]&1)&&x===-H+(i+.5)*S&&z===-H+(j+.5)*S)return Y[j*N+i];}catch(e){}return floorY(x,z);};
+  return M;}
+function fa1108Limpa(){const agora=performance.now();FA1108.memos=FA1108.memos.filter(M=>agora-M.t<FA1108.IDADE);
+  try{const P=FA1108.sorteio;if(P&&!P.caps.some(M=>FA1108.memos.indexOf(M)>=0))FA1108.sorteio=null;}catch(e){FA1108.sorteio=null;}
+  if(FA1108.memos.length&&!FA1108.relogio&&FA1108_ST){try{FA1108.relogio=FA1108_ST(function(){FA1108.relogio=0;fa1108Limpa();},FA1108.IDADE+500);}catch(e){FA1108.relogio=0;}}}
+function fa1108Guarda(M){const L=FA1108.memos;for(let k=L.length-1;k>=0;k--){const Q=L[k];if(Q.world===M.world&&Q.ex===M.ex&&Q.ez===M.ez&&Q.offset===M.offset)L.splice(k,1);}
+  L.push(M);while(L.length>FA1108.MAXMEMO)L.shift();
+  if(!FA1108.relogio&&FA1108_ST){try{FA1108.relogio=FA1108_ST(function(){FA1108.relogio=0;fa1108Limpa();},FA1108.IDADE+500);}catch(e){FA1108.relogio=0;}}}
+/* conferência de uma busca guardada: as células alcançadas são perguntadas de novo ao `clamp` e ao chão; qualquer diferença joga a busca fora.
+   Em fatias (no gêmeo do planejador) são TODAS; de uma vez (quem chama o `keyPlan` direto) é 1 em 8, com a fase a rodar — a mesma ideia da grade da v820. */
+function* fa1108ConfereG(M,fatiar,todas){const world=M.world,floorY=M.floorY,nav=M.nav,S=nav.S,N=nav.N,H=nav.H,est=M.est,Y=M.Y;
+  let fi=0,fj=0,pj=1,pi=1;if(!todas){const f=M.fase=(M.fase+1)&7;fi=f&3;fj=f>>2;pj=2;pi=4;}let n=0;
+  for(let j=fj;j<N;j+=pj){const z=-H+(j+.5)*S,o=j*N;for(let i=todas?0:((fi+2*(j>>1))&3);i<N;i+=pi){const e=est[o+i];if(!e)continue;const x=-H+(i+.5)*S;
+      const c=world.clamp(x,z,1.05);if(!Array.isArray(c))return false;
+      const ok=Math.hypot(c[0]-x,c[1]-z)<.001;if(ok!==!!(e&1))return false;
+      if(ok){if(((e&2)!==0)!==(c[0]===x&&c[1]===z))return false;if(!fa1108Igual(floorY(x,z),Y[o+i]))return false;}
+      if(fatiar&&((++n)&127)===0&&performance.now()>=fat8Fim){FA1108.frescos.length=0;yield 'conferência da busca';if(world.clamp!==M.clamp||navFor(world)!==nav)return false;}}}
+  return true;}
+function fa1108Confere(M){const it=fa1108ConfereG(M,false,false);let r;do{r=it.next();}while(!r.done);return r.value;}
+function fa1108Acha(world,entry,floorY,offset,semConferir){const L=FA1108.memos,agora=performance.now();
+  for(let k=L.length-1;k>=0;k--){const M=L[k];
+    if(M.world!==world||M.ex!==entry[0]||M.ez!==entry[1]||M.offset!==offset)continue;
+    if(agora-M.t>=FA1108.IDADE||M.clamp!==world.clamp||!(M.floorY===floorY||(M.fyZero&&fa1108Zero(floorY)))||navFor(world)!==M.nav){L.splice(k,1);continue;}
+    if(semConferir||FA1108.frescos.indexOf(M)>=0)return M;
+    let ok=false;try{ok=fa1108Confere(M);}catch(e){ok=false;}
+    if(!ok){L.splice(k,1);FA1108.stats.chaves.recusas++;return null;}
+    return M;}
+  return null;}
+function fa1108Serve(M,lvl,score){const nav=M.nav,S=nav.S,N=nav.N,H=nav.H,dist=M.dist,cand=M.cand,nc=M.nc,Y=M.Y;let best=null;
+  if(!score&&M.bid>=0){const id=M.bid,i=id%N,j=Math.floor(id/N);best={x:-H+(i+.5)*S,z:-H+(j+.5)*S,y:Y[id]+1,lvl,distance:M.bd,score:M.bd};}
+  else for(let k=0;k<nc;k++){const id=cand[k],i=id%N,j=Math.floor(id/N),x=-H+(i+.5)*S,z=-H+(j+.5)*S,d=dist[id];
+    const sc=score?score(x,z,d,lvl):d;
+    if(!best||sc>best.score+1e-8)best={x,z,y:Y[id]+1,lvl,distance:d,score:sc};}
+  return {nav,distances:dist,best,reached:M.reached,candidates:nc};}
+function fa1108Dist(world,entry,floorY,offset,lvl,score){
+  if(!world||typeof world.clamp!=='function'||!Array.isArray(entry)||typeof floorY!=='function'||typeof offset!=='number')return null;
+  const C=FA1108.stats.chaves;let M=fa1108Acha(world,entry,floorY,offset,false);
+  if(M)C.reusos++;
+  else{const it=fa1108BuscaG(world,entry,floorY,offset,false);let s;do{s=it.next();}while(!s.done);M=s.value;if(!M)return null;fa1108Guarda(M);C.buscas++;C.msBusca+=M.ms;}
+  let r=null;
+  if(score&&M.prata){let b=null;try{b=fa1108PrataServe(M,lvl,score);}catch(e){b=null;fa1108Erro('prata pronta',e);}
+    if(b){C.pratasAproveitadas++;r={nav:M.nav,distances:M.dist,best:b,reached:M.reached,candidates:M.nc};}else C.pratasRecusadas++;}
+  if(!r)r=fa1108Serve(M,lvl,score);
+  if(!r.best)return null;
+  return {r,M};}
+function fa1108Compara(r,r0,onde){const D=FA1108.stats.chaves.diferencas;const dif=q=>{if(D.length<12)D.push(onde+': '+q);};FA1108.stats.chaves.conferidas++;
+  try{if(!r0){dif('o original não devolveu nada');return;}
+    if(r.nav!==r0.nav)dif('grade');if(r.reached!==r0.reached)dif('alcançadas '+r.reached+'×'+r0.reached);if(r.candidates!==r0.candidates)dif('candidatas '+r.candidates+'×'+r0.candidates);
+    const a=r.best,b=r0.best;for(const k of ['x','z','y','lvl','distance','score'])if(!fa1108Igual(a[k],b[k])){dif('melhor.'+k+' '+a[k]+'×'+b[k]);break;}
+    const A=r.distances,B=r0.distances;if(A.length!==B.length)dif('tamanho');else{let n=0,p=-1;for(let k=0;k<A.length;k++)if(A[k]!==B[k]){n++;if(p<0)p=k;}if(n)dif(n+' distâncias (1.ª na célula '+p+': '+A[p]+'×'+B[p]+')');}
+  }catch(e){dif('erro '+(e&&e.message||e));}}
+/* aquece em fatias as buscas de que o planejador vai precisar (os mesmos pisos, entradas e ligações do `keyPlan`); errar aqui só custa tempo.
+   Devolve as buscas (uma por piso) ou nada. Não confere as que já estavam guardadas: quem as usa confere (`fa1108ConfereTudoG` ou o `fa1108Acha`). */
+function* fa1108AqueceChaveG(room,slot,planeja){
+  const PL=slot===2?KEY_PLANS2:KEY_PLANS,FIX=slot===2?KEY_FIXO2:KEY_FIXO;
+  if(PL[room])return null;let R=ROOMS[room];if(!R||!R.ready||!chestGenre(room)||FIX[room])return null;
+  if(slot===2){if(!planeja)return null;try{yield* fat8Call(keyPlan,[room,1]);}catch(e){return null;}if(PL[room])return null;R=ROOMS[room];if(!R||!R.ready)return null;}
+  const floors=R.keyFloors?R.keyFloors():[{lvl:0,world:R.world,floorY:R.floorY||(()=>0)}];
+  const C=FA1108.stats.chaves,searches=[],lvls=[];
+  for(const floor of floors){
+    let entry=[R.spawn.x,R.spawn.z],offset=0;
+    if(floor.link){const prev=searches[floor.link.from];if(!prev)return null;const near=keyNearestCell(prev.nav,floor.link.entry[0],floor.link.entry[1]);
+      if(near.id<0||!Number.isFinite(prev.dist[near.id]))continue;
+      entry=floor.link.exit;offset=prev.dist[near.id]+near.distance+floor.link.length;}
+    const W=floor.world;if(!W||typeof W.clamp!=='function'||typeof floor.floorY!=='function'||!Array.isArray(entry)||typeof offset!=='number')return null;
+    let M=fa1108Acha(W,entry,floor.floorY,offset,true);
+    if(!M){
+      if(FA1108.aq0&&typeof navFor.__gen==='function'){try{yield* FA1108.aq0(W);}catch(e){}}
+      M=fa1108Acha(W,entry,floor.floorY,offset,true);
+      if(!M){M=yield* fa1108BuscaG(W,entry,floor.floorY,offset,true);
+        if(!M){C.abortos++;return null;}
+        fa1108Guarda(M);C.buscas++;C.buscasEmFatias++;C.passosBusca+=M.passos;C.msBusca+=M.ms;if(M.maior>C.maiorPassoBusca)C.maiorPassoBusca=Math.round(M.maior*10)/10;}}
+    searches.push(M);lvls.push(floor.lvl===undefined?0:floor.lvl);}
+  if(!searches.length)return null;
+  return {searches,lvls};}
+/* a última fase em fatias antes de o `keyPlan` usar as buscas: conferência por amostra de cada uma; o último pedaço não rende, e só então elas
+   valem como frescas (o `keyPlan` corre no mesmo passo, sem nada no meio). Se o mundo mudou enquanto as fatias corriam, a busca vai fora. */
+function* fa1108ConfereTudoG(A){const C=FA1108.stats.chaves;FA1108.frescos.length=0;let ultima=null,todas=true;
+  if(performance.now()>=fat8Fim)yield 'conferência da busca';
+  for(const M of A.searches){let ok=false;ultima=null;try{ok=(FA1108.memos.indexOf(M)>=0)&&(yield* fa1108ConfereG(M,true,true));}catch(e){ok=false;}
+    if(ok&&FA1108.memos.indexOf(M)>=0&&M.clamp===M.world.clamp&&navFor(M.world)===M.nav)ultima=M;
+    else{todas=false;const k=FA1108.memos.indexOf(M);if(k>=0)FA1108.memos.splice(k,1);C.recusas++;}}
+  /* só a última conferida vale como fresca (nada rendeu depois dela); as dos outros pisos são conferidas de novo, de uma vez, por quem as usar */
+  FA1108.frescos.length=0;if(ultima)FA1108.frescos.push(ultima);
+  return todas;}
+/* ---------- a nota da chave de prata em fatias: a mesma conta da nota do `keyPlan(sala,2)` (longe da dourada e do baú de prata, de preferência
+   num recanto), feita antes sobre as candidatas da busca; na hora de usar, a nota de verdade é perguntada numa amostra e tem de dar igual ---------- */
+const FA1108_NOTA='(x,z,d,lvl)=>{let sc=d;if(k1)sc=Math.min(sc,1.15*Math.hypot(x-k1.x,z-k1.z)+(lvl!==k1.lvl?2.5:0));if(c2)sc=Math.min(sc,1.6*Math.hypot(x-c2.x,z-c2.z));if(!lvl&&!recanto(x,z))sc*=0.55;return sc;}';
+function fa1108Recanto(navG,x,z){if(!navG)return true;const S=navG.S,N=navG.N,H=navG.H,walk=navG.walk;const i=Math.floor((x+H)/S),j=Math.floor((z+H)/S);
+  for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const ni=i+dx,nj=j+dz;if(ni<0||nj<0||ni>=N||nj>=N||!walk[nj*N+ni])return true;}return false;}
+function fa1108Nota(P,x,z,d,lvl){let sc=d;if(P.temK1)sc=Math.min(sc,1.15*Math.hypot(x-P.k1x,z-P.k1z)+(lvl!==P.k1lvl?2.5:0));if(P.temC2)sc=Math.min(sc,1.6*Math.hypot(x-P.c2x,z-P.c2z));if(!lvl&&!fa1108Recanto(P.navG,x,z))sc*=0.55;return sc;}
+function* fa1108PrataG(room,A){const C=FA1108.stats.chaves,R=ROOMS[room];if(!R)return;
+  if(performance.now()>=fat8Fim){FA1108.frescos.length=0;yield 'nota da chave de prata';}
+  const k1=KEY_PLANS[room]||null,c2=CHESTS2[room]||null;let navG=null;try{navG=navFor(R.world);}catch(e){navG=null;}
+  for(let c=0;c<A.searches.length;c++){const M=A.searches[c],lvl=A.lvls[c];M.prata=null;
+    const P={room,lvl,temK1:!!k1,k1x:k1?k1.x:0,k1z:k1?k1.z:0,k1lvl:k1?k1.lvl:0,temC2:!!c2,c2x:c2?c2.x:0,c2z:c2?c2.z:0,navG,best:null};
+    const nav=M.nav,S=nav.S,N=nav.N,H=nav.H,dist=M.dist,cand=M.cand,nc=M.nc,Y=M.Y;let best=null;
+    for(let k=0;k<nc;k++){const id=cand[k],i=id%N,j=Math.floor(id/N),x=-H+(i+.5)*S,z=-H+(j+.5)*S,d=dist[id];
+      const sc=fa1108Nota(P,x,z,d,lvl);
+      if(!best||sc>best.score+1e-8)best={x,z,y:Y[id]+1,lvl,distance:d,score:sc};
+      if((k&127)===127&&performance.now()>=fat8Fim){FA1108.frescos.length=0;yield 'nota da chave de prata';}}
+    P.best=best;M.prata=P;C.pratasEmFatias++;}}
+function fa1108PrataServe(M,lvl,score){const P=M.prata,L=FA1108.plano,pl=L.length?L[L.length-1]:null;
+  if(!P||!P.best||!pl||pl.slot!==2||pl.room!==P.room||P.lvl!==lvl)return null;
+  if(Function.prototype.toString.call(score)!==FA1108_NOTA)return null;
+  const R=ROOMS[P.room];if(!R)return null;const k1=KEY_PLANS[P.room]||null,c2=CHESTS2[P.room]||null;
+  if(!!k1!==P.temK1||(k1&&(k1.x!==P.k1x||k1.z!==P.k1z||k1.lvl!==P.k1lvl)))return null;
+  if(!!c2!==P.temC2||(c2&&(c2.x!==P.c2x||c2.z!==P.c2z)))return null;
+  let navG=null;try{navG=navFor(R.world);}catch(e){navG=null;}if(navG!==P.navG)return null;
+  const nav=M.nav,S=nav.S,N=nav.N,H=nav.H,dist=M.dist,cand=M.cand,nc=M.nc,passo=Math.max(1,Math.floor(nc/48));
+  for(let k=0;k<nc;k+=passo){const id=cand[k],i=id%N,j=Math.floor(id/N),x=-H+(i+.5)*S,z=-H+(j+.5)*S,d=dist[id];if(!fa1108Igual(score(x,z,d,lvl),fa1108Nota(P,x,z,d,lvl)))return null;}
+  const b=P.best;if(!fa1108Igual(score(b.x,b.z,b.distance,lvl),b.score))return null;
+  return {x:b.x,z:b.z,y:b.y,lvl:b.lvl,distance:b.distance,score:b.score};}
+/* ---------- o sorteio da v1054 em fatias: a MESMA conta do `ch1054Escolhe` (mesma ordem das células, mesmas funções de semente, hash,
+   desempate e lugares a evitar), feita antes e guardada; o `ch1054Escolhe` só a aceita se tudo o que entra na conta ainda for igual ---------- */
+function fa1108EvitaIgual(a,b){if(!a||!b||a.length!==b.length)return false;for(let k=0;k<a.length;k++){const p=a[k],q=b[k];if(p.length!==q.length)return false;for(let i=0;i<p.length;i++)if(p[i]!==q[i])return false;}return true;}
+function* fa1108SorteioG(room,searches,lvls){
+  FA1108.sorteio=null;const genre=chestGenre(room);if(!genre)return;
+  let base=null;for(let c=0;c<searches.length;c++){const b=fa1108Serve(searches[c],lvls[c],null).best;if(!b)return;if(!base||b.score>base.score)base=b;}
+  if(!base)return;
+  const info={de:[+(+base.x).toFixed(2),+(+base.z).toFixed(2)],d0:+(+base.distance||0).toFixed(1)};
+  const C=FA1108.stats.chaves,t0=performance.now();let ta=t0,maior=0;
+  const rende=function*(){const tb=performance.now();if(tb-ta>maior)maior=tb-ta;FA1108.frescos.length=0;yield 'sorteio da chave';ta=performance.now();};
+  if(performance.now()>=fat8Fim)yield* rende();
+  let tot=0,dmax=0;
+  for(let c=0;c<searches.length;c++){const D=searches[c].dist;for(let id=0;id<D.length;id++){const d=D[id];if(d<1e300){tot++;if(d>dmax)dmax=d;}if((id&2047)===2047&&performance.now()>=fat8Fim)yield* rende();}}
+  const guarda=function(){const P={room,genre,px:base.x,pz:base.z,pd:base.distance,caps:searches.slice(),lvls:lvls.map(v=>v||0),ev:null,seed:0,info};
+    P.ev=ch1054Evita(room,genre);P.seed=ch1054Semente(room);return P;};
+  if(!tot||!(dmax>0)){info.motivo='sem células';FA1108.sorteio=guarda();return;}
+  const B=1024,hist=new Uint32Array(B);
+  for(let c=0;c<searches.length;c++){const D=searches[c].dist;for(let id=0;id<D.length;id++){const d=D[id];if(d<1e300)hist[Math.min(B-1,Math.floor(d/dmax*B))]++;if((id&2047)===2047&&performance.now()>=fat8Fim)yield* rende();}}
+  const alvo=Math.max(CH1054.MINPOOL,Math.ceil(CH1054.FRAC*tot));let acc=0,kb=B-1;for(;kb>0;kb--){acc+=hist[kb];if(acc>=alvo)break;}
+  const limiar=Math.max(kb/B*dmax,CH1054.PISO*dmax);let ev=ch1054Evita(room,genre);const seed=ch1054Semente(room);
+  const ox=+base.x,oz=+base.z,L2=CH1054.LONGE*CH1054.LONGE;let best=null,bestR=null,bestL=null,bestRL=null,pool=0,poolR=0,poolL=0,poolRL=0;
+  for(let c=0;c<searches.length;c++){const M=searches[c],D=M.dist,nav=M.nav,W=M.world,fy=M.floorY,est=M.est,Y=M.Y,lvl=lvls[c]||0;
+    const S=nav.S,N=nav.N,H=nav.H,walk=nav.walk;
+    for(let id=0;id<D.length;id++){
+      if((id&255)===255&&performance.now()>=fat8Fim){yield* rende();if(!fa1108EvitaIgual(ev,ch1054Evita(room,genre))||ch1054Semente(room)!==seed)return;}
+      const d=D[id];if(!(d<1e300)||!(d>=limiar))continue;
+      const i=id%N,j=(id/N)|0,x=-H+(i+.5)*S,z=-H+(j+.5)*S;
+      let mal=false;for(const a of ev){const dx=x-a[0],dz=z-a[1];if(dx*dx+dz*dz<a[2]*a[2]){mal=true;break;}}if(mal)continue;
+      const e=est[id];let y;
+      if(e&2){y=Y[id];}
+      else if(e&4)continue;
+      else{let q;try{q=ch1054Clamp(W,x,z,1.05);}catch(err){continue;}const qx=q[0]-x,qz=q[1]-z;if(qx*qx+qz*qz>=1e-6)continue;
+        if(e&1)y=Y[id];else{try{y=fy(x,z);}catch(err){continue;}}}
+      if(!Number.isFinite(y))continue;
+      let rec=true;if(!lvl){rec=false;for(let dz=-2;dz<=2&&!rec;dz++)for(let dx=-2;dx<=2;dx++){const ni=i+dx,nj=j+dz;if(ni<0||nj<0||ni>=N||nj>=N||!walk[nj*N+ni]){rec=true;break;}}}
+      const c0={x,z,y:y+1,lvl,d,rec,hb:ch1054Hash(Math.floor(x/1.5),Math.floor(z/1.5),lvl,seed),hf:ch1054Hash(Math.round(x*10),Math.round(z*10),lvl,(seed^0x5bd1e995)>>>0)};
+      const longe=(x-ox)*(x-ox)+(z-oz)*(z-oz)>=L2;pool++;if(!best||ch1054Melhor(c0,best))best=c0;if(rec){poolR++;if(!bestR||ch1054Melhor(c0,bestR))bestR=c0;}
+      if(longe){poolL++;if(!bestL||ch1054Melhor(c0,bestL))bestL=c0;if(rec){poolRL++;if(!bestRL||ch1054Melhor(c0,bestRL))bestRL=c0;}}}}
+  Object.assign(info,{limiar:+limiar.toFixed(1),dmax:+dmax.toFixed(1),celulas:tot,pool,poolRecanto:poolR,poolLonge:poolL,semente:seed});
+  const pick=(bestRL&&poolRL>=CH1054.MINREC)?bestRL:(bestL?bestL:((bestR&&poolR>=CH1054.MINREC)?bestR:best));
+  if(!pick){info.motivo='sem lugar';}
+  else{info.para=[+pick.x.toFixed(2),+pick.z.toFixed(2)];info.d=+pick.d.toFixed(1);info.recanto=pick.rec;info.lvl=pick.lvl;info.doCanto=+Math.hypot(pick.x-ox,pick.z-oz).toFixed(1);info.pick=pick;}
+  const P=guarda();if(!fa1108EvitaIgual(ev,P.ev)||P.seed!==seed)return;
+  FA1108.sorteio=P;C.sorteiosEmFatias++;const tf=performance.now();if(tf-ta>maior)maior=tf-ta;C.msSorteio+=tf-t0;if(maior>C.maiorPassoSorteio)C.maiorPassoSorteio=Math.round(maior*10)/10;}
+function fa1108SorteioServe(room,plan,cap){const P=FA1108.sorteio;if(!P||P.room!==room||!plan||!cap||cap.length!==P.caps.length)return null;
+  if(plan.x!==P.px||plan.z!==P.pz||plan.distance!==P.pd||plan.genre!==P.genre)return null;
+  for(let c=0;c<cap.length;c++){const s=cap[c],M=P.caps[c];if(!s||!s.r||s.r.distances!==M.dist||s.r.nav!==M.nav||(s.lvl||0)!==P.lvls[c]||s.world!==M.pw||s.floorY!==M.pf)return null;}
+  if(ch1054Semente(room)!==P.seed||!fa1108EvitaIgual(P.ev,ch1054Evita(room,plan.genre)))return null;
+  FA1108.sorteio=null;return P.info;}
+function* fa1108AposGradeG(world){
+  if(!FA1108.chaves||!world)return;let key=null;
+  for(const k in ROOMS){let R=null;try{R=ROOMS[k];}catch(e){}if(R&&R.world===world){key=k;break;}}
+  if(!key||KEY_PLANS[key])return;
+  try{const b0=FA1108.stats.chaves.buscasEmFatias;const A=yield* fa1108AqueceChaveG(key,1,false);if(FA1108.stats.chaves.buscasEmFatias>b0)FA1108.stats.chaves.aquecidasPelaGrade++;
+    if(A&&FA1108.cap1054&&!FA1108.semSorteio){try{yield* fa1108SorteioG(key,A.searches,A.lvls);}catch(e){FA1108.sorteio=null;fa1108Erro('sorteio '+key,e);}}}
+  finally{FA1108.frescos.length=0;}}
+function fa1108CadeiaChaves(){
+  const src=Function.prototype.toString.call(keyDistances);
+  if(typeof CH1054!=='undefined'&&CH1054&&CH1054.on){
+    if(src.indexOf('CH1054.cap.push({r,world:arguments[0],floorY:arguments[2],lvl:arguments[4]||0})')<0)return 'a camada de cima do keyDistances não é a da v1054';
+    FA1108.cap1054=true;return '';}
+  if(src.indexOf('rg846Cresce')>=0||/^function keyDistances\(world,entry,floorY,offset=0,lvl=0,score=null\)/.test(src))return '';
+  return 'camada de cima do keyDistances desconhecida';}
+/* autoteste na carga: a busca do jogo e a do bloco num mundo de brinquedo (47 × 47 células, um pilar, um buraco no chão), com e sem nota;
+   se uma versão futura mexer no `keyDistances`, as respostas deixam de bater e o bloco não se instala */
+function fa1108AutoTeste(kd0){const C=FA1108.stats.chaves,g=[C.buscas,C.msBusca,C.reusos,C.recusas];
+  const a=5.1,b=4.3,W={ext:7,obst:[[1.2,-.9,.7]],clamp:function(x,z,m){let cx=Math.max(-a+m,Math.min(a-m,x)),cz=Math.max(-b+m,Math.min(b-m,z));const dx=cx+1.5,dz=cz-1.1,d=Math.hypot(dx,dz),r=.9+m;if(d<r&&d>1e-9){cx=-1.5+dx/d*r;cz=1.1+dz/d*r;}return [cx,cz];}};
+  const fy=function(x,z){return (x>2&&z<-1.5)?NaN:.05*x;},nota=function(x,z,d,lvl){return Math.min(d,1.3*Math.hypot(x-1,z+1))*(lvl?1:.9);};
+  let msg='';
+  try{for(const t of [[0,0,null],[.75,1,nota],[0,0,nota]]){const r0=kd0(W,[0,b-1.6],fy,t[0],t[1],t[2]);let q=null;FA1108.dentro=true;try{q=fa1108Dist(W,[0,b-1.6],fy,t[0],t[1],t[2]);}finally{FA1108.dentro=false;}
+      if(!q||!r0){msg='sem resposta';break;}const r=q.r;
+      if(r.nav!==r0.nav||r.reached!==r0.reached||r.candidates!==r0.candidates||!(r.reached>200)){msg='contagens';break;}
+      for(const k of ['x','z','y','lvl','distance','score'])if(!fa1108Igual(r.best[k],r0.best[k])){msg='melhor.'+k;break;}
+      if(msg)break;const A=r.distances,B=r0.distances;if(A.length!==B.length){msg='tamanho';break;}for(let k=0;k<A.length;k++)if(A[k]!==B[k]){msg='distâncias';break;}
+      if(msg)break;}}
+  finally{FA1108.memos=FA1108.memos.filter(M=>M.world!==W);C.buscas=g[0];C.msBusca=g[1];C.reusos=g[2];C.recusas=g[3];}
+  return msg;}
+function fa1108InstalaChaves(){
+  const C=FA1108.stats.chaves;
+  if(typeof keyPlan!=='function'||typeof keyDistances!=='function'||typeof keyNearestCell!=='function'||typeof navFor!=='function'||typeof fat8Call!=='function'){C.estado='faltam funções do jogo';return;}
+  const porque=fa1108CadeiaChaves();if(porque){C.estado='desligado: '+porque;return;}
+  const kd0=keyDistances;
+  let at='';try{at=fa1108AutoTeste(kd0);}catch(e){at='erro: '+String(e&&e.message||e).slice(0,120);}
+  C.autoteste=at||'ok';if(at){C.estado='desligado: a busca do jogo não é a que o bloco conhece ('+at+')';return;}
+  keyDistances=function(world,entry,floorY,offset,lvl,score){
+    if(!FA1108.servindo||FA1108.dentro)return kd0.apply(this,arguments);
+    const off=offset===undefined?0:offset,lv=lvl===undefined?0:lvl,sc=score===undefined?null:score;
+    let q=null;FA1108.dentro=true;
+    try{q=fa1108Dist(world,entry,floorY,off,lv,sc);}catch(e){q=null;fa1108Erro('busca',e);}finally{FA1108.dentro=false;}
+    if(!q){C.originais++;return kd0.apply(this,arguments);}
+    if(FA1108.confere){let n0=-1;try{n0=(FA1108.cap1054&&CH1054.cap)?CH1054.cap.length:-1;}catch(e){}
+      let r0=null;FA1108.dentro=true;try{r0=kd0.apply(this,arguments);}catch(e){r0=null;}finally{FA1108.dentro=false;}
+      try{if(n0>=0&&CH1054.cap&&CH1054.cap.length===n0+1)CH1054.cap.pop();}catch(e){}
+      fa1108Compara(q.r,r0,'busca');}
+    try{if(FA1108.cap1054&&CH1054.cap)CH1054.cap.push({r:q.r,world:q.M.pw,floorY:q.M.pf,lvl:lv||0});}catch(e){}
+    return q.r;};
+  if(FA1108.cap1054&&typeof ch1054Escolhe==='function'&&typeof ch1054Evita==='function'&&typeof ch1054Semente==='function'&&typeof ch1054Hash==='function'&&typeof ch1054Melhor==='function'&&typeof ch1054Clamp==='function'){
+    const es0=ch1054Escolhe;
+    if(fa1108Fnv(Function.prototype.toString.call(es0))!==FA1108_ESCOLHE)FA1108.semSorteio=true;
+    else ch1054Escolhe=function(room,plan,cap){let info=null;
+      if(FA1108.servindo){try{info=fa1108SorteioServe(room,plan,cap);}catch(e){info=null;fa1108Erro('sorteio pronto',e);}}
+      if(!info)return es0.apply(this,arguments);
+      C.sorteiosAproveitados++;
+      if(FA1108.confere){C.conferidas++;try{const o=es0.apply(this,arguments);if(JSON.stringify(o)!==JSON.stringify(info)&&C.diferencas.length<12)C.diferencas.push('sorteio '+room+': '+JSON.stringify(info).slice(0,160)+' × '+JSON.stringify(o).slice(0,160));}catch(e){if(C.diferencas.length<12)C.diferencas.push('sorteio '+room+': erro '+(e&&e.message||e));}}
+      return info;};}
+  else FA1108.semSorteio=true;
+  const kp0=keyPlan;
+  keyPlan=function(room,slot){FA1108.servindo++;FA1108.plano.push({room,slot:slot===2?2:1});try{return kp0.apply(this,arguments);}finally{FA1108.servindo--;FA1108.plano.pop();}};
+  keyPlan.__gen=function*(room,slot){
+    let fatiou=false,faltava=false;const b0=C.buscasEmFatias,sl=slot===2?2:1;
+    try{faltava=!(sl===2?KEY_PLANS2:KEY_PLANS)[room];
+      const A=yield* fa1108AqueceChaveG(room,sl,true);fatiou=C.buscasEmFatias>b0;
+      if(A){
+        if(sl===1&&FA1108.cap1054&&!FA1108.semSorteio){try{yield* fa1108SorteioG(room,A.searches,A.lvls);}catch(e){FA1108.sorteio=null;fa1108Erro('sorteio '+room,e);}}
+        if(sl===2){try{const R=ROOMS[room];if(R&&R.world)yield* fat8Call(navFor,[R.world]);}catch(e){}}
+        if(sl===2&&!FA1108.semPrata){try{yield* fa1108PrataG(room,A);}catch(e){fa1108Erro('nota da prata '+room,e);}}
+        yield* fa1108ConfereTudoG(A);}
+    }catch(e){FA1108.frescos.length=0;fa1108Erro('aquece '+room,e);}
+    if(fatiou)C.planosEmFatias++;else if(faltava)C.planosSemBuscaNova++;
+    try{return keyPlan(room,slot);}finally{FA1108.frescos.length=0;}};
+  if(typeof nv8AqueceG==='function'){const aq0=nv8AqueceG;FA1108.aq0=aq0;
+    nv8AqueceG=function*(world){const r=yield* aq0.apply(this,arguments);try{yield* fa1108AposGradeG(world);}catch(e){fa1108Erro('depois da grade',e);}return r;};}
+  FA1108.chaves=true;C.estado=FA1108.confere?'ligado (a conferir cada busca com a original)':'ligado';}
+/* ---------- o orçamento de luzes volta a ter gerador: o passe do Papel em fatias (o gêmeo do jogo) e depois o resto, de uma vez, sem repetir o Papel ---------- */
+function fa1108Nada(){}
+function fa1108LuzesVale(sc){try{if(typeof mc881DaCena==='function'){const U=mc881DaCena(sc);if(U&&U.estado!=='montada'&&sc!==ACTIVE)return false;}}catch(e){}return true;}
+function* fa1108LuzesG(lb0,eu,args){const sc=args[0],L=FA1108.stats.luzes;let pre=false;
+  try{if(sc&&sc.isScene&&typeof papelApply==='function'&&typeof papelApply.__gen==='function'){
+      if(!fa1108LuzesVale(sc))L.adiadas++;
+      else{const papel0=!!Q.papel,lite0=!!Q.lite,ta=performance.now();
+        try{if(typeof AR945!=='undefined'&&AR945.mats&&AR945.mats.size&&!ar945Quer())ar945Retira('nível '+ar945Nivel());}catch(e){try{ar945Erro('lightBudget',e);}catch(x){}}
+        yield 'luzes: antes do papel';
+        yield* papelApply.__gen(sc);
+        L.msPapel+=performance.now()-ta;
+        pre=(!!Q.papel===papel0&&!!Q.lite===lite0);
+        yield 'luzes: papel';}}}catch(e){pre=false;fa1108Erro('papel em fatias',e);}
+  const tb=performance.now();
+  try{if(!pre){L.deUmaVez++;return lb0.apply(eu,args);}
+    L.emFatias++;const pa=papelApply;papelApply=fa1108Nada;
+    try{return lb0.apply(eu,args);}finally{papelApply=pa;}}
+  finally{const d=performance.now()-tb;L.msOrcamento+=d;if(d>L.maiorOrcamento)L.maiorOrcamento=Math.round(d*10)/10;}}
+function fa1108InstalaLuzes(){const L=FA1108.stats.luzes;
+  if(typeof lightBudget!=='function'||typeof papelApply!=='function'){L.estado='faltam funções do jogo';return;}
+  if(typeof lightBudget.__gen==='function'){L.estado='não foi preciso: o orçamento de luzes já tem gerador';return;}
+  if(typeof papelApply.__gen!=='function'){L.estado='desligado: o passe do Papel não tem gêmeo';return;}
+  const src=Function.prototype.toString.call(lightBudget);
+  if(src.indexOf('ar945Retira')<0||src.indexOf('return lb0.apply(this,arguments)')<0){L.estado='desligado: camada de cima do lightBudget desconhecida';return;}
+  const lb0=lightBudget;
+  lightBudget.__gen=function*(sc){return yield* fa1108LuzesG(lb0,this,arguments);};
+  FA1108.luzes=true;L.estado='ligado';}
+/* ---------- a grade de caminhos apagada por alguém volta a ser aquecida em fatias, no tempo livre ----------
+   Os blocos das salas novas e a galeria apagam a máscara da grade (`W.__nv8=null`, `W.__nv8m.clear()`) quando mexem nos obstáculos;
+   quem perguntava primeiro pela grade — quase sempre a chegada do leitor (inimigos, moedas) — refazia-a inteira de uma vez
+   (64–200 ms medidos no 1.º tique da sala). Uma vistoria leve (de 1,5 em 1,5 s, só com a fila vazia e fora das viagens) acha a sala pronta sem
+   máscara e põe na fila o aquecimento do próprio jogo (`nv8AqueceG`), que só guarda a máscara se nada mudou enquanto corria; no máximo 3 vezes
+   seguidas por sala e depois uma a cada 20 s (as salas cuja `navKey` muda com a posição do leitor não gastam a fila). */
+const FA1108_SI=(function(){try{return window.setInterval.bind(window);}catch(e){return null;}})();
+function fa1108GradeFalta(W){try{if(!W||typeof W.clamp!=='function')return null;const d=nv8Dim(W),nk=nv8Chave(W.navKey?W.navKey():'');if(nv8Guardada(W,d.N,nk))return null;if(d.N*d.N>FA1108.MAXGRADE)return null;return d.N+'|'+nk;}catch(e){return null;}}
+function fa1108Quieto(){try{return !!(FAT818.on&&LOADED&&AQ.liberado&&!FR819.atual&&!FAT818.atual&&!FAT818.fila.length&&!PERF130.busy&&!fadeOnAt&&!document.hidden&&!(typeof QUIET434!=='undefined'&&QUIET434&&QUIET434.job));}catch(e){return false;}}
+function fa1108Vigia(){const G=FA1108.stats.grade;try{G.vistorias++;if(FA1108.gradeJob||!fa1108Quieto())return;const agora=performance.now();
+    for(const k in ROOMS){let R=null;try{R=ROOMS[k];}catch(e){}if(!R||!R.ready||!R.world||R.__fr8===1)continue;const W=R.world,sig=fa1108GradeFalta(W);if(!sig)continue;
+      let H=FA1108.gradeHist.get(W);if(!H){H={sig:'',clamp:null,n:0,t:0,tot:0};FA1108.gradeHist.set(W,H);}
+      const mesmo=H.sig===sig&&H.clamp===W.clamp;if((mesmo&&(H.n>=4||agora-H.t<4000*H.n))||(H.tot>=3&&agora-H.t<20000)){G.adiadas++;continue;}
+      H.n=mesmo?H.n+1:1;H.sig=sig;H.clamp=W.clamp;H.t=agora;H.tot++;const t0=agora;
+      FA1108.gradeJob=fat8Go(FA1108.aq0(W),{nome:'grade em fatias 1108 · '+k,
+        fim:function(){FA1108.gradeJob=null;G.aquecidas++;G.ms+=Math.round(performance.now()-t0);if(G.salas.length<40)G.salas.push(k);},
+        erro:function(e){FA1108.gradeJob=null;fa1108Erro('grade '+k,e);}})||null;
+      return;}}catch(e){FA1108.gradeJob=null;fa1108Erro('vistoria da grade',e);}}
+function fa1108InstalaGrade(){const G=FA1108.stats.grade;
+  if(typeof nv8AqueceG!=='function'||typeof nv8Guardada!=='function'||typeof nv8Dim!=='function'||typeof nv8Chave!=='function'||typeof fat8Go!=='function'||typeof NV820==='undefined'||!NV820.on||typeof FAT818==='undefined'||!FAT818.on||typeof FR819==='undefined'){G.estado='desligado: sem a grade em fatias (v820) ou sem a fila (v818)';return;}
+  if(!FA1108_SI){G.estado='desligado: sem temporizador';return;}
+  if(!FA1108.aq0)FA1108.aq0=nv8AqueceG;
+  FA1108.gradeRelogio=FA1108_SI(fa1108Vigia,1500);FA1108.grade=true;G.estado='ligado';}
+if(FA1108.on){
+  try{fa1108InstalaChaves();}catch(e){fa1108Erro('instalar chaves',e);}
+  try{fa1108InstalaLuzes();}catch(e){fa1108Erro('instalar luzes',e);}
+  try{fa1108InstalaGrade();}catch(e){fa1108Erro('instalar grade',e);}
+}
+window.__fatias1108={get estado(){return FA1108.on?('ligado · chaves: '+FA1108.stats.chaves.estado+' · luzes: '+FA1108.stats.luzes.estado+' · grade: '+FA1108.stats.grade.estado):'desligado (?fatias1108=0)';},
+  get stats(){const s=JSON.parse(JSON.stringify(FA1108.stats));try{const c=s.chaves,l=s.luzes;c.msBusca=Math.round(c.msBusca);c.msSorteio=Math.round(c.msSorteio);l.msPapel=Math.round(l.msPapel);l.msOrcamento=Math.round(l.msOrcamento);}catch(e){}return s;},
+  get erros(){return FA1108.erros.slice();},
+  memoria:function(){const agora=performance.now();return FA1108.memos.map(function(M){let sala='?';try{for(const k in ROOMS){let R=null;try{R=ROOMS[k];}catch(e){}if(R&&R.world===M.world){sala=k;break;}}}catch(e){}
+    return {sala:sala,celulas:M.dist.length,alcancadas:M.reached,candidatas:M.nc,idade:Math.round(agora-M.t),ms:Math.round(M.ms),passos:M.passos,maiorPasso:Math.round(M.maior*10)/10};});}};
 
 window.__build434={revision:434,family:"web",edition:"en"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
