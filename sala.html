@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1103</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1104</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -173745,6 +173745,130 @@ if(CA1103.on){
   try{if(typeof ensureRoom130==='function'){const e1=ensureRoom130;ensureRoom130=function(key){const r=e1.apply(this,arguments);if(key!=='infantil')return r;
       const depois=R=>{try{if(R&&R.ready&&!CA1103.feito&&!CA1103.manual&&ca1103Sala()){if(CA1103.job&&CA1103.it){/* já na fila: termina agora, atrás da cortina */const f0=fat8Fim;fat8Fim=Infinity;try{let q;do{q=CA1103.it.next();}while(!q.done);}finally{fat8Fim=f0;}}else ca1103Ja('entrada');}}catch(e){ca1103Erro('ensureRoom130',e);}return R;};if(r&&typeof r.then==='function')return r.then(depois);return depois(r);};}}catch(e){ca1103Erro('ensureRoom130',e);}
   try{setTimeout(()=>ca1103Tenta(0),5000);}catch(e){}}
+
+/* ===================== v1104 · A PINTURA DO TÍTULO VOLTA A SE MEXER QUANDO ELE É REABERTO PELA PAUSA (bloco `PV1104`) =====================
+   PEDIDO (Luiz, 21/12/2026, 16:06): «Verifique o que faz sentido aprimorar com o Fable, registre e me diga; aí então irei mudar o
+   modelo» → plano, item 7: «Pintura animada no título reaberto pela pausa. Hoje fica parada.» → «Pode seguir com todos.»
+   COMO ERA (v1090/v1097): na edição de mesa, o «Menu inicial» da pausa reabre a tela de título com a pintura do castelo da abertura
+   (`#loadArte` + a camada animada `#loadVida`). Só que o laço que anima essa camada (abertura v220, `laco`) acaba DE VEZ quando o livro
+   de carregamento fecha (`display:none`): no título reaberto a pintura aparecia certa, mas parada — estrelas sem piscar, névoa sem
+   correr, janelas e lampiões sem tremer, vaga-lumes congelados. Na abertura do jogo tudo isso se mexe.
+   AGORA (só no título reaberto pela pausa; a abertura não muda): quando a v1090 traz a pintura de volta (`ti1090PinturaMostra`,
+   embrulhado), o bloco liga um laço próprio que redesenha a MESMA camada animada, no mesmo `#loadVida`, com o mesmo desenho da
+   abertura: as mesmas estrelas que piscam, as três faixas de névoa, as janelas das torres, os quatro lampiões do caminho e os
+   vaga-lumes dos pinheiros. As listas (onde fica cada estrela, janela e vaga-lume) são refeitas pela mesma conta da abertura —
+   semente 19991 e a mesma ordem de sorteios, para o tamanho com que a pintura foi desenhada (lido do próprio `#loadVida`) —, por isso
+   cada luz cai exatamente onde estava. O laço anda no ritmo da abertura (um quadro a cada 50 ms, no máximo), acompanha o
+   redimensionamento da janela (a abertura repinta; o bloco refaz as listas) e PARA quando a pintura sai: no Continuar ela ainda se
+   mexe enquanto se desfaz (0,7 s) e o laço acaba no `display:none`, como o da abertura. Fechado o título não sobra nada rodando: nem
+   laço, nem temporizador, nem ouvinte. Sem TROCA no script da abertura.
+   · Guarda: antes de ligar pela primeira vez o bloco confere a assinatura do trecho da abertura que ele repete (`rnd` … `vida`). Se
+     um dia a pintura da abertura mudar, a assinatura não bate e o bloco não liga (a pintura fica parada, como na v1101) em vez de
+     acender janelas no lugar errado; `estado().fonte` diz `igual`, `mudou` ou `ausente` (script não achado: liga assim mesmo).
+   · Nunca dois laços: só liga se o livro estava mesmo fechado (`display:none`) antes de a pintura voltar — é aí que o laço da
+     abertura já morreu; se já estiver ligado, continua o mesmo. E uma prova nos 10 primeiros quadros: se mais alguém estiver
+     limpando a mesma tela (o laço da abertura ainda vivo), o do bloco sai (`stats.fim` = `abertura viva`) e fica só o dela.
+   · Nada de cena 3D: nenhum triângulo, chamada de desenho, luz ou textura a mais; nenhum texto novo.
+   Chave: ?pinturaviva1104=0 (nada é embrulhado; tudo como na v1101). Gancho: window.__pinturaviva1104. */
+const PV1104_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const PV1104_ID='loadVida';
+const PV1104_ASS=2861424013;
+const PV1104={on:!/[?&#]pinturaviva1104=0/i.test(PV1104_Q),erros:[],
+  stats:{liga:0,desliga:0,quadros:0,listas:0,duvida:0,barrado:0,alheios:0,msUltimo:0,msMax:0,msSoma:0,motivo:'',fim:''},
+  instalado:false,vivo:false,raf:0,ultimo:0,chave:'',L:null,cv:null,ctx:null,fonte:'',assinatura:0,foraEm:0,falhas:0,mostra0:null,
+  prova:0,alheio:0,meu:false,sombra:false};
+function pv1104Erro(k,e){try{if(PV1104.erros.length<20)PV1104.erros.push(k+': '+String(e&&e.message||e).slice(0,200));}catch(x){}}
+/* o mesmo gerador da abertura (v220) */
+function pv1104Rnd(s){let a=s>>>0;return function(){a=(a*1664525+1013904223)>>>0;return a/4294967296;};}
+/* as listas da camada animada, pela mesma conta e na mesma ordem de sorteios do `pintar` da abertura (o que lá só é desenhado na
+   folha fixa aqui só gasta os sorteios) */
+function pv1104Listas(W,H){
+  const r=pv1104Rnd(19991),estrelas=[],janelas=[],vagalumes=[],nevoas=[];
+  const retrato=H>W*1.15,hor=retrato?H*0.74:H*0.71;
+  for(let i=0;i<260;i++){const sx=r()*W,sy=r()*hor*0.8,s=r()<0.9?0.5+r()*0.9:1.3+r()*1.3;const e={x:sx,y:sy,s:s,a:0.3+r()*0.6,ph:r()*6.28};if(s>1.2)estrelas.push(e);}
+  const cb=hor+H*0.03,cx0=W*0.5,esc=(retrato?W*1.05:Math.min(W,H*1.3))/(retrato?900:1450);
+  const torres=[[-265,58,200],[-150,42,150],[0,104,270],[140,46,170],[258,62,215],[-70,30,125],[70,34,135],[-200,26,110],[205,28,115]];
+  for(const q of torres){const cx=cx0+q[0]*esc,base=cb,larg=q[1]*esc,alt=q[2]*esc;
+    const cols=larg>40?2:1;for(let c=0;c<cols;c++){const wx=cx+(cols===1?0:(c?1:-1)*larg*0.22);
+      for(let yy=base-alt*0.2;yy>base-alt+alt*0.15;yy-=alt*0.22){if(r()<0.72)janelas.push({x:wx,y:yy,w:Math.max(2,larg*0.09),h:Math.max(3,larg*0.16),f:0.45+r()*0.55,ph:r()*6.28,arco:r()<.5});}}}
+  for(let i=1;i<=4;i++){const t=i/5;const lx=cx0-80*esc*2*t*(1-t)+(-30*esc)*t*t,ly=cb+(H-cb)*t*t+H*0.06*2*t*(1-t);janelas.push({x:lx+14*esc,y:ly,w:3*esc,h:4*esc,f:0.9,ph:i,lamp:true});}
+  for(let i=0;i<34;i++){r();r();r();}
+  for(let i=0;i<24;i++){const sx=r()*W,hh=H*(0.08+r()*0.11),bw=hh*0.42,by=H*1.02;
+    if(r()<.6)vagalumes.push({x:sx+(r()-.5)*bw*2,y:by-hh*(0.3+r()*0.8),ph:r()*6.28,v:4+r()*8,r:1.2+r()*1.4});}
+  for(let i=0;i<3;i++)nevoas.push({y:hor+H*(0.01+i*0.035),h:H*0.05,v:(i%2?1:-1)*(6+i*4),a:0.12+i*0.03,ph:i*2.1});
+  return {W:W,H:H,hor:hor,estrelas:estrelas,janelas:janelas,vagalumes:vagalumes,nevoas:nevoas};}
+/* um quadro da camada animada: o mesmo desenho do `vida(t)` da abertura */
+function pv1104Vida(y,L,t){const W=L.W,H=L.H;y.clearRect(0,0,W,H);
+  for(const e of L.estrelas){const a=e.a*(0.55+0.45*Math.sin(t*1.9+e.ph));y.fillStyle='rgba(255,246,228,'+a.toFixed(2)+')';y.beginPath();y.arc(e.x,e.y,e.s,0,7);y.fill();if(e.s>2){y.strokeStyle='rgba(255,246,228,'+(a*0.5).toFixed(2)+')';y.lineWidth=0.8;y.beginPath();y.moveTo(e.x-e.s*3,e.y);y.lineTo(e.x+e.s*3,e.y);y.moveTo(e.x,e.y-e.s*3);y.lineTo(e.x,e.y+e.s*3);y.stroke();}}
+  for(const n of L.nevoas){const off=Math.sin(t*0.07+n.ph)*W*0.08+t*n.v;const g=y.createLinearGradient(0,n.y-n.h,0,n.y+n.h);g.addColorStop(0,'rgba(200,175,185,0)');g.addColorStop(0.5,'rgba(200,175,185,'+n.a+')');g.addColorStop(1,'rgba(200,175,185,0)');y.fillStyle=g;
+    for(let k=-1;k<=1;k++){const bx=((off%W)+W)%W+k*W;y.beginPath();y.ellipse(bx+W*0.5,n.y,W*0.55,n.h,0,0,7);y.fill();}}
+  for(const j of L.janelas){const f=j.lamp?j.f*(0.85+0.15*Math.sin(t*2.3+j.ph)):j.f*(0.7+0.3*Math.sin(t*0.9+j.ph)+0.05*Math.sin(t*7+j.ph*3));
+    y.fillStyle='rgba(255,170,80,'+(f*0.22).toFixed(2)+')';y.beginPath();y.ellipse(j.x,j.y-j.h/2,j.w*2.2,j.h*1.4,0,0,7);y.fill();
+    y.fillStyle='rgba(255,200,120,'+f.toFixed(2)+')';if(j.arco){y.beginPath();y.moveTo(j.x-j.w/2,j.y);y.lineTo(j.x-j.w/2,j.y-j.h+j.w/2);y.arc(j.x,j.y-j.h+j.w/2,j.w/2,Math.PI,0);y.lineTo(j.x+j.w/2,j.y);y.closePath();y.fill();}else y.fillRect(j.x-j.w/2,j.y-j.h,j.w,j.h);}
+  for(const v of L.vagalumes){const yy=v.y-((t*v.v+v.ph*10)%(H*0.12)),xx=v.x+Math.sin(t*1.3+v.ph)*8;const a=0.35+0.45*Math.sin(t*3+v.ph);y.fillStyle='rgba(255,230,140,'+(a*0.25).toFixed(2)+')';y.beginPath();y.arc(xx,yy,v.r*3,0,7);y.fill();y.fillStyle='rgba(255,240,180,'+a.toFixed(2)+')';y.beginPath();y.arc(xx,yy,v.r,0,7);y.fill();}}
+/* o tamanho com que a abertura desenhou a pintura (o `medir` dela grava a largura e a altura no estilo das duas telas) */
+function pv1104Medida(cl){let W=0,H=0;try{W=parseFloat(cl.style.width);H=parseFloat(cl.style.height);}catch(e){}
+  if(!(W>0)||!(H>0)){W=Math.max(320,innerWidth);H=Math.max(240,innerHeight);}return [W,H];}
+/* a guarda: assinatura (FNV-1a, sem espaços) do trecho da abertura que este bloco repete */
+function pv1104Hash(s){let h=2166136261;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c<=32)continue;h^=c;h=Math.imul(h,16777619);}return h>>>0;}
+function pv1104Fonte(){
+  try{const ss=document.scripts,n=Math.min(ss.length,48),agulha='getElementById(\''+PV1104_ID+'\')';
+    for(let i=0;i<n;i++){const s=ss[i];if(!s||s.src)continue;const t=s.textContent||'';if(t.length>3000000)continue;
+      const a=t.indexOf(agulha);if(a<0)continue;const b=t.indexOf('const rnd=',a),c=t.indexOf('pintar();let vivo=true',a);
+      if(b<0||c<0||c<b){PV1104.assinatura=-1;return 'mudou';}
+      PV1104.assinatura=pv1104Hash(t.slice(b,c));return PV1104.assinatura===PV1104_ASS?'igual':'mudou';}
+    return 'ausente';}catch(e){pv1104Erro('fonte',e);return 'ausente';}}
+/* a prova dos dois laços: nos 10 primeiros quadros o `clearRect` da tela conta quem mais a limpa (o `vida` da abertura começa
+   limpando a tela; um repinte de `resize` conta 1, o laço da abertura vivo conta 1 por quadro) */
+function pv1104ProvaLiga(){const P=PV1104;P.alheio=0;P.prova=10;if(P.sombra)return;
+  try{const y=P.ctx,f0=y.clearRect;if(typeof f0!=='function'){P.prova=0;return;}
+    y.clearRect=function(){if(!PV1104.meu)PV1104.alheio++;return f0.apply(this,arguments);};P.sombra=true;}catch(e){P.prova=0;pv1104Erro('prova',e);}}
+function pv1104ProvaFim(){const P=PV1104;P.prova=0;if(!P.sombra)return;P.sombra=false;try{delete P.ctx.clearRect;}catch(e){pv1104Erro('prova fim',e);}}
+function pv1104Desliga(motivo){const P=PV1104;if(!P.vivo)return false;P.vivo=false;pv1104ProvaFim();
+  try{if(P.raf)cancelAnimationFrame(P.raf);}catch(e){}P.raf=0;P.stats.desliga++;P.stats.fim=motivo||'';return true;}
+function pv1104Quadro(t){const P=PV1104,cl=P.cv;
+  const k=cl.style.width+'|'+cl.style.height+'|'+cl.width+'|'+cl.height;
+  if(k!==P.chave||!P.L){const m=pv1104Medida(cl);P.L=pv1104Listas(m[0],m[1]);P.chave=k;P.stats.listas++;}
+  P.meu=true;try{pv1104Vida(P.ctx,P.L,t);}finally{P.meu=false;}}
+function pv1104Passo(ts){const P=PV1104;P.raf=0;if(!P.vivo)return;
+  let ld=null;try{ld=document.getElementById('load');}catch(e){}
+  if(!ld||ld.style.display==='none'){pv1104Desliga('fechou');return;}
+  if(ts-P.ultimo>50){P.ultimo=ts;
+    let aberta=true;try{aberta=!!TI1090.aberta;}catch(e){}
+    if(aberta)P.foraEm=0;else if(!P.foraEm)P.foraEm=ts;else if(ts-P.foraEm>5000){pv1104Desliga('sem titulo');return;}
+    try{const a=performance.now();pv1104Quadro(ts/1000);const d=performance.now()-a;P.stats.quadros++;P.stats.msUltimo=d;P.stats.msSoma+=d;if(d>P.stats.msMax)P.stats.msMax=d;P.falhas=0;}
+    catch(e){pv1104Erro('quadro',e);if(++P.falhas>=3){pv1104Desliga('erro');return;}}
+    if(P.prova>0){if(P.alheio>=5){P.stats.alheios++;pv1104Desliga('abertura viva');return;}if(--P.prova<=0)pv1104ProvaFim();}}
+  P.raf=requestAnimationFrame(pv1104Passo);}
+function pv1104Liga(origem){const P=PV1104;if(!P.on)return false;if(P.vivo)return true;
+  try{const cl=document.getElementById(PV1104_ID),ld=document.getElementById('load');if(!cl||!ld||!cl.getContext)return false;
+    if(!P.fonte)P.fonte=pv1104Fonte();
+    if(P.fonte==='mudou'){P.stats.barrado++;P.stats.motivo='a abertura mudou';return false;}
+    const ctx=cl.getContext('2d');if(!ctx)return false;
+    P.cv=cl;P.ctx=ctx;P.chave='';P.ultimo=0;P.foraEm=0;P.falhas=0;P.vivo=true;P.stats.liga++;P.stats.motivo=origem||'';
+    pv1104ProvaLiga();
+    P.raf=requestAnimationFrame(pv1104Passo);return true;
+  }catch(e){pv1104Erro('liga',e);P.vivo=false;return false;}}
+if(PV1104.on){
+  try{if(typeof ti1090PinturaMostra==='function'){const f0=ti1090PinturaMostra;PV1104.mostra0=f0;
+      ti1090PinturaMostra=function(){let antes='';try{const ld=document.getElementById('load');antes=ld?String(ld.style.display):'';}catch(e){}
+        const r=f0.apply(this,arguments);
+        try{if(r!==false){if(PV1104.vivo||antes==='none')pv1104Liga('titulo');else PV1104.stats.duvida++;}}catch(e){pv1104Erro('mostra',e);}
+        return r;};
+      PV1104.instalado=true;}}catch(e){pv1104Erro('instala',e);}
+}
+window.__pinturaviva1104={stats:PV1104.stats,erros:PV1104.erros,
+  estado:function(){const P=PV1104;let ld='',cabe=null,reaberto=null,aberta=null;
+    try{const e=document.getElementById('load');ld=e?String(e.style.display):'sem';}catch(e){}
+    try{cabe=!!TI1090.cabe;reaberto=!!TI1090.reaberto;aberta=!!TI1090.aberta;}catch(e){}
+    return {on:P.on,instalado:P.instalado,vivo:P.vivo,raf:P.raf,prova:P.prova,alheio:P.alheio,sombra:P.sombra,fonte:P.fonte,assinatura:P.assinatura,esperada:PV1104_ASS,chave:P.chave,load:ld,cabe:cabe,aberta:aberta,reaberto:reaberto,
+      W:P.L?P.L.W:0,H:P.L?P.L.H:0,estrelas:P.L?P.L.estrelas.length:0,janelas:P.L?P.L.janelas.length:0,vagalumes:P.L?P.L.vagalumes.length:0,nevoas:P.L?P.L.nevoas.length:0,
+      quadros:P.stats.quadros,msMedio:P.stats.quadros?P.stats.msSoma/P.stats.quadros:0,msMax:P.stats.msMax};},
+  confere:function(){PV1104.fonte=pv1104Fonte();return {fonte:PV1104.fonte,assinatura:PV1104.assinatura,esperada:PV1104_ASS};},
+  listas:function(W,H){return pv1104Listas(W,H);},
+  desenha:function(ctx,t,W,H){pv1104Vida(ctx,pv1104Listas(W,H),t);return true;},
+  liga:function(){return pv1104Liga('teste');},
+  desliga:function(){return pv1104Desliga('teste');}};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
