@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1128</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1129</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -183650,6 +183650,243 @@ const GL1137_TEXTOS={'pt-BR':['Este corredor leva até a Sala do Acumulador, o l
 try{if(GL1137.on&&typeof HL686!=='undefined'&&HL686.on&&HL686.corredor&&typeof ROOM_BUILDERS!=='undefined'&&typeof PRO685!=='undefined'){GL1137.antes=ROOM_BUILDERS.prologo||build_prologo686;ROOM_BUILDERS.prologo=gl1137Medido;GL1137.distAntes=PRO685.DIST;PRO685.DIST=GL1137.DIST;if(typeof PRO681!=='undefined'){GL1137.textosAntes=PRO681.textos;PRO681.textos=GL1137_TEXTOS;}GL1137.estado='à espera do prólogo';}else GL1137.estado=GL1137.on?'sem corredor (v686 desligada)':'desligado';}catch(e){gl1137Erro('registrar',e);}
 try{if(GL1137.on&&typeof pr685Roubo==='function'){const _r=pr685Roubo;pr685Roubo=function(){const ok=_r.apply(this,arguments);try{if(ok&&GL1137.lanterna)GL1137.lanterna.visible=false;}catch(e){}return ok;};}}catch(e){gl1137Erro('lanterna',e);}
 window.__galeria1137={estado:GL1137,stats:GL1137.stats,erros:GL1137.erros};
+
+/* ===================== v1138 · DO CORREDOR PARA O HALL, E SÓ ENTÃO A FANTASIA (bloco `CG1138`) =====================
+   PEDIDO (Luiz, 22/12/2026): «O jogo atual inicia no corredor. é a melhor escolha? Ou faço o acumulador no hall?» … «mas no modelo do
+     corredor, precisa carregar a fantasia que e pesada». Proposta aceita («pode ser»): corredor (roubo) → hall com a cena do Acumulador
+     trancando a porta → Fantasia, que monta aos poucos enquanto o jogador está no hall.
+   COMO ERA (v1067): terminado o roubo, o jogador ficava parado no corredor até a Fantasia montar inteira e então aparecia dentro dela;
+     o Hall só era visto depois do minuto. A v1048 já tinha tirado as montagens de sala da chegada ao Hall em placa fraca, porque
+     prólogo → Hall → corredor da Fantasia derrubava o jogo no PC dele.
+   AGORA, só para quem está fazendo o prólogo (o mesmo registro da v1067: `fs1067==='pendente'`):
+   (1) o roubo leva ao Hall 1, no ponto de chegada de sempre, preparado durante a cena do roubo (v684); o corredor solta a placa na chegada;
+   (2) A CENA (7 s, uma vez por jogo salvo; qualquer tecla, clique, toque ou botão pula): o Acumulador, com a lanterna e as coisas dele
+       em fila, entra na Sala do Acumulador e a tranca; a câmera volta ao leitor, já virado para a porta iluminada, e sai a frase da
+       chave. Com «reduzir movimento» a câmera corta e fica parada. O boneco é o que `colecionadorMesh201` devolve, sem luz nova;
+   (3) A PORTA DA FANTASIA ILUMINADA, em material básico, sem luz dinâmica. Até a primeira entrada nela, as outras portas, a escada, o
+       elevador e o mapa respondem «Vou começar pela Fantasia, a porta iluminada. Dizem que lá tem mais corações…»; Lojinha, menu, Estante e os doze itens ficam livres;
+   (4) A FANTASIA MONTA SOZINHA depois da cena, nunca durante, em fatias e sem outra sala na fila (nem a da abertura, ao recarregar); em
+       placa fraca, só quando ele anda para a porta (cfg.fraca). Geometrias e programas sobem aos poucos aqui, e não na porta. Quem
+       chegar antes de ela ficar pronta espera atrás da cortina, como sempre, mas a espera compila vários materiais por quadro;
+   (5) a primeira entrada segue a v1067; desde o bloco FM1142 ela já não tem o minuto nem o contador;
+   (6) recarregar no Hall volta ao Hall, sem repetir a cena; recarregar no minuto volta à Fantasia, como na v1067.
+   No Hall o registro continua `pendente`: com `?chegada1138=0` no meio do caminho, vale a v1067.
+   Webmaster, veteranos, visita, `?prologo=0`, Sem Inimigos e `?fantasia1067=0`: o bloco não instala nada.
+   Chave: ?chegada1138=0. Teste: ?chegada1138=ja (monta logo depois da cena) e =porta (só andando para a porta). Gancho: window.__chegada1138. */
+const CG1138_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const CG1138={on:!/[?&#]chegada1138=0(?![0-9])/i.test(CG1138_Q),forca:((/[?&#]chegada1138=(ja|porta)/i.exec(CG1138_Q)||[])[1]||'').toLowerCase(),
+ vivo:false,permitir:false,desistiu:false,erros:[],chegou:0,cena:null,cenaFim:0,frase:0,luz:null,boneco:null,rumo:0,ult:null,foi:false,sobe:null,subiu:'',prog:'',tunel:0,ultBarra:0,somAte:0,pulso:0,engole:0,soltaPad:0,tq:0,
+ cfg:{fraca:'porta',forte:'ja',folga:900,rumo:4,perto:14,pertoPlaca:9,esperaCena:12000,mb:2,ms:2.5,msPorta:10},
+ T:{vai:1.1,front:3.0,dentro:4.35,abre0:2.1,abre1:2.9,fecha0:4.2,fecha1:4.95,tranca:5.3,volta:5.9,fim:7.0},
+ stats:{instalado:false,motivo:'',tempos:{},cena:null,barrados:{},avisos:0,regra:'',sobe:null,quadros:{},heap:{}}};
+function cg1138Erro(k,e){try{if(CG1138.erros.length<20)CG1138.erros.push(k+': '+String(e&&e.message||e).slice(0,200));}catch(x){}}
+function cg1138T(pt,en,es){try{return text428(pt,en,es);}catch(e){return pt;}}
+function cg1138Marca(k){const S=CG1138.stats;if(S.tempos[k]!==undefined)return;S.tempos[k]=Math.round(performance.now());try{if(performance.memory)S.heap[k]=Math.round(performance.memory.usedJSHeapSize/1048576);}catch(e){}}
+function cg1138E(){const E=fs1067E();return E&&(E.cg1138||(E.cg1138={}))&&E;}
+/* a fase do Hall: roubo terminado, minuto ainda não começado */
+function cg1138Fase(){if(!CG1138.vivo||CG1138.desistiu)return false;try{const E=fs1067E();return !!E&&E.fs1067==='pendente'&&E.fase!=='kit'&&E.fase!=='roubo'&&E.fase!=='feito'&&!PRO.cena&&fs1067Base();}catch(e){return false;}}
+function cg1138NoHall(){return cg1138Fase()&&CUR==='hall'&&HALLN===1;}
+function cg1138PortaDe(gn){const H=HALLS[1];return (H&&H.doors||[]).find(g=>g.userData&&g.userData.genre===gn)||null;}
+function cg1138Dist(){const g=cg1138PortaDe('castelo');if(!g)return 0;const f=doorFront(g,0.4),p=co523Pos();return Math.hypot(f[0]-p.x,f[1]-p.z);}
+function cg1138Mundo(g,x,z){const c=Math.cos(g.rotation.y),s=Math.sin(g.rotation.y);return [g.position.x+x*c+z*s,g.position.z-x*s+z*c];}
+function cg1138Ss(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
+/* --- 1) A PORTA ILUMINADA: cinco peças em material básico, sem luz (o Hall é claro: dourado por cima, não somado) --- */
+function cg1138Tela(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);return new THREE.CanvasTexture(c);}
+function cg1138Luz(){const S=CG1138;if(S.luz)return S.luz;const T=THREE,g=cg1138PortaDe('castelo');if(!g)return null;const G=new T.Group();G.name='v1138 · porta iluminada';
+ const mat=(cor,o,map)=>{const m=new T.MeshBasicMaterial({color:cor,map:map||null,transparent:true,opacity:o,depthWrite:false,side:T.DoubleSide,fog:false});m.userData.papelKeep=true;m.userData.o0=o;return m;};
+ const tela=(w,h,f)=>cg1138Tela(w,h,(x,w,h)=>{const d=x.createImageData(w,h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=(j*w+i)*4;d.data[k]=d.data[k+1]=d.data[k+2]=255;d.data[k+3]=Math.round(255*Math.max(0,Math.min(1,f(Math.abs(i/(w-1)*2-1),j/(h-1)))));}x.putImageData(d,0,0);});
+ const pts=[[-1.74,.08],[-1.74,1.6],[-1.74,3.05]];for(let i=1;i<10;i++){const u=i/10;pts.push([-1.74+3.48*u,3.05+.44*(1-Math.pow(2*u-1,2))]);}pts.push([1.74,3.05],[1.74,1.6],[1.74,.08]);const curva=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0],p[1],.44)),false,'centripetal');
+ const contorno=new T.Mesh(new T.TubeGeometry(curva,56,.07,6),mat(0xffc23a,1)),aura=new T.Mesh(new T.TubeGeometry(curva,40,.24,8),mat(0xffa51f,.30));G.add(aura);G.add(contorno);
+ const tFacho=tela(64,128,(u,v)=>Math.pow(1-u,.7)*(.18+.82*Math.pow(v,1.4))*Math.min(1,v*5)),facho=new T.Mesh(new T.PlaneGeometry(4.2,8),mat(0xffb32e,.50,tFacho));facho.position.set(0,4.0,.50);G.add(facho);
+ const tChao=tela(64,256,(u,v)=>Math.pow(1-u,.8)*Math.pow(v,1.15)),chao=new T.Mesh(new T.PlaneGeometry(4.4,13),mat(0xffab26,.78,tChao));chao.rotation.x=-Math.PI/2;chao.rotation.z=Math.PI;chao.position.set(0,.035,6.9);G.add(chao);
+ const n=26,p=new Float32Array(n*3);for(let i=0;i<n;i++){const a=(i*.618)%1,b=(i*.383)%1,c=(i*.271)%1;p[i*3]=(a-.5)*3;p[i*3+1]=.2+b*3;p[i*3+2]=.7+c*2.6;}const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(p,3));
+ const pm=new T.PointsMaterial({map:GLOW,color:0xffb52c,size:.17,transparent:true,opacity:.95,depthWrite:false,fog:false});pm.userData.papelKeep=true;pm.userData.o0=.95;const po=new T.Points(pg,pm);G.add(po);
+ G.traverse(o=>{o.raycast=()=>{};o.userData.fx=o.userData.noCam=o.userData.papelKeepGeo=o.userData.portalKeep=true;o.__fusaoMoveu=9;o.layers.set(1);if(o!==G)o.frustumCulled=false;});
+ g.add(G);S.luz={G,po,mats:[contorno.material,aura.material,facho.material,chao.material,pm],tex:[tFacho,tChao]};return S.luz;}
+function cg1138LuzTick(dt){const S=CG1138,L=S.luz;if(!L)return;const tt=performance.now()/1000,red=typeof reduce!=='undefined'&&reduce;if(S.pulso>0)S.pulso=Math.max(0,S.pulso-dt);
+ const k=red?1:(.86+.14*Math.sin(tt*2.1))+.45*Math.sin(Math.PI*Math.min(1,S.pulso/1.6));for(const m of L.mats)m.opacity=Math.min(1,m.userData.o0*k);
+ if(!red){const a=L.po.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)+dt*(.12+.02*(i%7));if(y>3.3)y=.15;a.setY(i,y);}a.needsUpdate=true;}}
+function cg1138LuzTira(){const L=CG1138.luz;if(!L)return;CG1138.luz=null;try{if(L.G.parent)L.G.parent.remove(L.G);L.G.traverse(o=>{if(o.geometry&&!o.isSprite)o.geometry.dispose();});for(const m of L.mats)m.dispose();for(const t of L.tex)t.dispose();}catch(e){cg1138Erro('tirar luz',e);}}
+/* --- 2) A CENA --- */
+function cg1138Folhas(v){const g=HALLS[1]&&HALLS[1].X&&HALLS[1].X.minha,F=g&&g.userData.folhas152;if(!F)return;for(const p of F)p.traverse(o=>{if(o.isMesh)o.__fusaoMoveu=v;});}
+function cg1138Coisas(){const T=THREE,L=[],S=(n,c,r,m)=>t160Std('1138 '+n,c,r,m),C={couro:S('couro',0x5a3420,.8),papel:S('papel',0xd7c79e,.8),ouro:S('ouro',0xc9a24a,.4,.7),rubro:S('rubro',0xa8262c,.6),aco:S('aco',0xc8ccd4,.4,.7),noite:S('noite',0x2a2f6a,.8)};
+ const faz=(nome,fn)=>{const g=new T.Group(),K=t160Kit('1138 '+nome);fn(K);K.fim(g,{sombra:false,poucos:true});g.name='v1138 · '+nome;L.push(g);};
+ const livro=(cor)=>K=>{K.rbox(.30,.42,.10,.015,cor,0,0,0);K.box(.27,.39,.075,C.papel,.02,0,0);for(const y of [-.13,.13])K.box(.31,.02,.11,C.ouro,0,y,0);};
+ faz('livro',livro(C.couro));
+ faz('botas',K=>{for(const s of [-1,1]){K.cyl(.075,.085,.30,C.couro,s*.11,.08,0,12);K.sph(.09,C.couro,s*.11,-.09,.07,.9,.62,1.6,12,8);K.tor(.08,.014,C.ouro,s*.11,.22,0,0,0,Math.PI/2,0,5,14);}});
+ faz('ima',K=>{K.tor(.15,.05,C.rubro,0,0,0,Math.PI,0,0,0,8,18);for(const s of [-1,1]){K.cyl(.05,.05,.13,C.rubro,s*.15,-.065,0,10);K.cyl(.052,.052,.07,C.aco,s*.15,-.165,0,10);}});
+ faz('veste',K=>{K.rbox(.46,.14,.32,.05,C.noite,0,0,0);K.rbox(.40,.10,.28,.04,C.noite,.01,.11,0);K.box(.05,.26,.33,C.ouro,-.12,.045,0);for(const [x,z] of [[.06,.06],[.15,-.07],[.0,-.1],[.17,.1]])K.oct(.022,C.ouro,x,.165,z,1);});
+ faz('livro 2',livro(C.rubro));
+ for(const g of L)g.traverse(o=>{o.raycast=()=>{};o.userData.noCam=o.userData.papelKeepGeo=true;o.__fusaoMoveu=9;});return L;}
+function cg1138Boneco(){const S=CG1138;if(S.boneco)return S.boneco;let b=null;try{const v=typeof PRO685!=='undefined'&&PRO685.boss;if(v&&!v.parent&&v.userData&&v.userData.pro)b=v;}catch(e){}if(!b)b=colecionadorMesh201();
+ const P=b.userData.pro;b.scale.setScalar(1);b.visible=true;if(P.raiz)P.raiz.position.y=0;if(P.luz){P.luz.visible=false;P.luz.userData.liteOff=false;}
+ if(P.lglow2){P.lglow2.userData.e1138=P.lglow2.scale.x;P.lglow2.scale.set(1.15,1.15,1);P.lglow2.material.color.setHex(0x9ff0bc);}
+ S.boneco=b;return b;}
+/* o caminho: uma curva até a frente da porta e reto para dentro; medido em metros */
+function cg1138Rota(){const A=[-4.2,6.6],B=[0,4.4],C=[0,1.25],D=[0,-1.2],N=24,L=[[A[0],A[1],0]];let s=0;for(let i=1;i<=N;i++){const u=i/N,v=1-u,x=v*v*A[0]+2*v*u*B[0]+u*u*C[0],z=v*v*A[1]+2*v*u*B[1]+u*u*C[1],q=L[L.length-1];s+=Math.hypot(x-q[0],z-q[1]);L.push([x,z,s]);}const f=s;s+=C[1]-D[1];L.push([D[0],D[1],s]);return {L,front:f,total:s};}
+function cg1138Ponto(R,s){const L=R.L;if(s<=0){const a=L[0],b=L[1],d=b[2]||1,k=s/d;return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,b[0]-a[0],b[1]-a[1]];}for(let i=1;i<L.length;i++)if(s<=L[i][2]||i===L.length-1){const a=L[i-1],b=L[i],k=Math.min(1,(s-a[2])/(b[2]-a[2]||1));return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,b[0]-a[0],b[1]-a[1]];}}
+function cg1138Monta(){const S=CG1138,H=HALLS[1],g=H&&H.X&&H.X.minha;if(S.palco||!g)return S.palco||null;const b=cg1138Boneco(),R=cg1138Rota(),U=new Set();H.scene.traverse(o=>{for(const m of [].concat(o.material||[]))U.add(m);});H.scene.add(b);let L=[];try{L=cg1138Coisas();for(const c of L)H.scene.add(c);}catch(e){cg1138Erro('coisas',e);}
+ /* a parede do Hall passa logo atrás destas folhas: na cena, um fundo escuro (curvo como ela) faz de vão, e a figura escurece ao entrar */
+ const f=new THREE.Mesh(new THREE.PlaneGeometry(3,3.4,12,1),new THREE.MeshBasicMaterial({color:0x0b0809,side:THREE.DoubleSide})),w=cg1138Mundo(g,0,-.03),V=f.geometry.attributes.position;for(let i=0;i<V.count;i++)V.setZ(i,V.getX(i)**2/42);f.name='v1138 · vão';f.material.userData.papelKeep=true;f.position.set(w[0],1.7,w[1]);f.rotation.y=g.rotation.y;f.raycast=()=>{};f.userData.noCam=true;f.__fusaoMoveu=9;H.scene.add(f);
+ /* o friso da parede sai à frente das folhas: uma faixa escura o cobre enquanto estão abertas */
+ const q=f.clone(),w2=cg1138Mundo(g,0,.17);q.scale.set(.93,.07,1);q.position.set(w2[0],1.93,w2[1]);q.raycast=f.raycast;q.__fusaoMoveu=9;q.visible=false;H.scene.add(q);
+ S.palco={g,b,R,L,f,q,M:new Map(),k:1,pos:null};cg1138Folhas(9);try{papelApply(b);for(const c of L)papelApply(c);}catch(e){cg1138Erro('papel',e);}b.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.color&&!U.has(m))S.palco.M.set(m,m.color.clone());});cg1138Pose(0);return S.palco;}
+function cg1138Tom(k){const Pc=CG1138.palco;if(!Pc||Pc.k===k)return;Pc.k=k;Pc.M.forEach((c,m)=>m.color.copy(c).multiplyScalar(k));}
+function cg1138Pose(t){const S=CG1138,Pc=S.palco;if(!Pc)return;const T=S.T,R=Pc.R,g=Pc.g,b=Pc.b;
+ const s=t<=T.front?R.front*(t/T.front-.06*Math.sin(2*Math.PI*t/T.front)*(1-t/T.front)):R.front+(R.total-R.front)*Math.min(1,(t-T.front)/(T.dentro-T.front));
+ const p=cg1138Ponto(R,s),w=cg1138Mundo(g,p[0],p[1]),y=.12*cg1138Ss(.75,.45,p[1]),dw=cg1138Mundo(g,p[0]+p[2],p[1]+p[3]);
+ b.position.set(w[0],y,w[1]);if(p[2]||p[3]){const a=Math.atan2(dw[0]-w[0],dw[1]-w[1]),r=Pc.ry===undefined?a:Pc.ry+Math.atan2(Math.sin(a-Pc.ry),Math.cos(a-Pc.ry))*.25;b.rotation.y=Pc.ry=r;}Pc.pos=[w[0],1.5,w[1]];
+ const sv=t<=T.front?s:R.front+(t-T.front)*2.7;Pc.L.forEach((c,i)=>{const q=cg1138Ponto(R,Math.min(sv-.9-i*.34,R.total)),v=cg1138Mundo(g,q[0]+.22*Math.sin(t*2+i*2.1),q[1]);c.position.set(v[0],1.05+.32*Math.sin(i*1.7)+.09*Math.sin(t*3+i),v[1]);c.rotation.set(.25*Math.sin(t*1.3+i),t*.9+i*1.3,.2*Math.sin(t*1.7+i*2));c.visible=q[1]>-.95;});
+ const a=cg1138Ss(T.abre0,T.abre1,t)*(1-cg1138Ss(T.fecha0,T.fecha1,t)),F=g.userData.folhas152;if(F)for(const f of F)f.rotation.y=-f.userData.sx*1.42*a;
+ const v=t<T.fecha1;if(b.visible!==v)b.visible=v;Pc.q.visible=a>.01;cg1138Tom(1-.95*cg1138Ss(1,-.05,p[1]));}
+function cg1138Desmonta(){const S=CG1138,Pc=S.palco;if(!Pc)return;try{cg1138Tom(1);}catch(e){}S.palco=null;try{const b=Pc.b;for(const x of [Pc.f,Pc.q])if(x.parent)x.parent.remove(x);Pc.f.geometry.dispose();Pc.f.material.dispose();if(b.parent)b.parent.remove(b);const P=b.userData.pro;if(P&&P.lglow2&&P.lglow2.userData.e1138){const k=P.lglow2.userData.e1138;P.lglow2.scale.set(k,k,1);P.lglow2.material.color.setHex(0xffbc68);}if(P&&P.luz)P.luz.visible=true;b.visible=true;
+ b.traverse(o=>{if(o.geometry&&!o.isSprite&&!o.isSkinnedMesh)try{o.geometry.dispose();}catch(e){}});for(const c of Pc.L){if(c.parent)c.parent.remove(c);c.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+ const F=Pc.g.userData.folhas152;if(F)for(const f of F)f.rotation.y=0;cg1138Folhas(0);S.boneco=null;if(typeof PRO685!=='undefined'&&PRO685.boss===b)PRO685.boss=null;}catch(e){cg1138Erro('desmonta',e);}}
+function cg1138Som(k){try{if(window.__mus199)window.__mus199.sfx(k);}catch(e){}}
+try{if(CG1138.on&&typeof SFX199!=='undefined'){SFX199.porta1138=function(){sfxSopro(.8,210,120,.16,1.1,'marrom');};SFX199.tranca1138=function(){sfxMetal(.14,.10,1500);setTimeout(()=>{sfxMetal(.20,.13,850);sfxBaque(.24,150);},170);};SFX199.bate1138=function(){sfxBaque(.5,82);sfxSopro(.22,260,110,.16,1,'marrom');};}}catch(e){cg1138Erro('sons',e);}
+function cg1138PodeCena(){try{return cg1138NoHall()&&LOADED&&AQ.liberado&&!fadeOnAt&&!PERF130.busy&&!(QUIET434.job&&!QUIET434.job.fundo)&&!document.hidden&&!window.__pause&&!CAV.morto&&!uiBlocked();}catch(e){return false;}}
+function cg1138Comeca(){const S=CG1138,E=cg1138E();E.cg1138.cena=Date.now();fs1067Grava();if(!cg1138Monta()){S.frase=performance.now();cg1138CenaFim('sem porta');return;}S.cena={t:0,som:0,virou:false,red:typeof reduce!=='undefined'&&reduce,pulou:false};cg1138Marca('cena');S.pad=null;
+ try{CH.target=null;CH.onArrive=null;CH.vx=CH.vz=0;}catch(e){}cg1138Css();document.body.classList.add('cg1138cine');cg1138Ouve(true);}
+function cg1138Vira(){try{const g=cg1138PortaDe('castelo');if(!g)return;const p=co523Pos(),d=Math.atan2(g.position.x-p.x,g.position.z-p.z);CH.dir=CH.pdir=d;CAM.yaw=d+Math.PI;P.yaw=d+Math.PI;P.pitch=0;camInit=false;}catch(e){cg1138Erro('virar',e);}}
+function cg1138CenaTick(dt){const S=CG1138,C=S.cena,T=S.T;if(!C)return;if(!cg1138NoHall()){cg1138CenaFim('saiu do Hall');return;}if(!C.fixo)C.t+=dt;
+ if(!C.pulou){cg1138Pose(C.t);const b=S.palco&&S.palco.b;try{if(b&&b.visible)b.userData.anim(dt,null,(typeof t==='number')?t:performance.now()/1000,false);}catch(e){}
+ if(C.som<1&&C.t>=T.abre0){C.som=1;cg1138Som('porta1138');}if(C.som<2&&C.t>=T.fecha1-.08){C.som=2;cg1138Som('bate1138');}if(C.som<3&&C.t>=T.tranca){C.som=3;cg1138Som('tranca1138');}
+ if(!C.virou&&C.t>=T.vai+.2){C.virou=true;cg1138Vira();}}
+ if(C.t>=T.fim)cg1138CenaFim(C.pulou?'pulada':'inteira');}
+function cg1138Pula(como){const S=CG1138,C=S.cena;if(!C||C.pulou||C.t<.45)return false;C.pulou=true;C.t0=C.t;S.stats.pulou=como;if(C.som<3)cg1138Som('tranca1138');if(C.t>.6&&C.t<S.T.volta&&!C.virou){C.virou=true;cg1138Vira();}
+ cg1138Desmonta();if(C.t<S.T.fim-.45)C.t=S.T.fim-.45;return true;}
+function cg1138CenaFim(como){const S=CG1138,C=S.cena;S.cena=null;S.stats.cena=como;cg1138Desmonta();document.body.classList.remove('cg1138cine');cg1138Ouve(false);S.engole=performance.now()+350;S.soltaPad=performance.now();S.cenaFim=performance.now();cg1138Marca('cenaFim');
+ if(C&&como!=='saiu do Hall')S.frase=performance.now()+(C.pulou?100:200);cg1138Solta();}
+/* a câmera entra por cima da do jogo, nos dois modos (3.ª e 1.ª pessoa), logo antes de a matriz ser fechada */
+function cg1138Camera(){const S=CG1138,C=S.cena,Pc=S.palco;if(!C)return;const T=S.T;let w=C.pulou?0:Math.min(cg1138Ss(0,T.vai,C.t),1-cg1138Ss(T.volta,T.fim,C.t));if(C.red)w=!C.pulou&&C.t<T.volta?1:0;
+ if(C.pulou&&!C.red&&C.wp>0)w=C.wp*(1-cg1138Ss(T.fim-.45,T.fim,C.t));else C.wp=w;if(w<=0)return;
+ const V=S.v||(S.v={p:new THREE.Vector3(),l:new THREE.Vector3(),w:new THREE.Vector3(),q:new THREE.Quaternion(),m:new THREE.Matrix4(),u:new THREE.Vector3(0,1,0)});
+ if(Pc){const g=Pc.g,c=cg1138Mundo(g,3.5,11.4),a=cg1138Mundo(g,0,0);V.p.set(c[0],2.15,c[1]);V.l.set(a[0],1.75,a[1]);if(C.red){const m=cg1138Mundo(g,-1.3,2.4);V.l.set(m[0],1.6,m[1]);}else if(Pc.pos)V.l.lerp(V.w.set(Pc.pos[0],Pc.pos[1],Pc.pos[2]),.5*(1-cg1138Ss(T.front,T.dentro,C.t)));}
+ V.m.lookAt(V.p,V.l,V.u);V.q.setFromRotationMatrix(V.m);camera.position.lerp(V.p,w);camera.quaternion.slerp(V.q,w);}
+function cg1138Css(){if(document.getElementById('cg1138css'))return;const st=document.createElement('style');st.id='cg1138css';st.textContent='body.cg1138cine > :not(canvas):not(.vig):not(#fade):not(#load):not(#grao){opacity:0 !important;pointer-events:none !important;transition:opacity .35s}';document.head.appendChild(st);}
+const CG1138_ANDA=/^(w|a|s|d|arrowup|arrowdown|arrowleft|arrowright|shift|control|alt|meta)$/i;
+function cg1138Ev(e){const S=CG1138;try{const C=S.cena;if(!C){if(performance.now()<S.engole&&e.type!=='keydown'){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();}return;}
+ if(e.type==='keydown'){if(CG1138_ANDA.test(e.key||'')){if(!e.repeat&&/^(w|a|s|d|arrow)/i.test(e.key))cg1138Pula('tecla');return;}if(!e.repeat)cg1138Pula('tecla');}else if(e.type==='pointerdown'||e.type==='touchstart')cg1138Pula(e.type==='touchstart'||e.pointerType==='touch'?'toque':'clique');
+ e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();}catch(x){cg1138Erro('entrada',x);}}
+const CG1138_EV=['keydown','pointerdown','mousedown','touchstart','pointerup','mouseup','click'];
+function cg1138Ouve(sim){const S=CG1138;if(sim&&!S.ouve){S.ouve=true;for(const n of CG1138_EV)window.addEventListener(n,cg1138Ev,{capture:true,passive:false});}
+ else if(!sim&&S.ouve){S.ouve=false;setTimeout(()=>{if(S.cena)return;for(const n of CG1138_EV)window.removeEventListener(n,cg1138Ev,{capture:true});},400);}}
+function cg1138Pad(){let algum=false;try{for(const g of navigator.getGamepads?navigator.getGamepads():[])if(g&&g.connected)for(const b of g.buttons)if(b&&(b.pressed||b.value>.4))algum=true;}catch(e){}return algum;}
+function cg1138Frase(){const E=cg1138E();E.fs1067hall=E.fs1067hall||Date.now();fs1067Grava();cg1138Marca('frase');
+ try{showToast(cg1138T('O Acumulador se trancou com as suas coisas. A chave desta porta está no segundo andar do castelo.','The Collector has locked himself in with your things. The key to this door is on the second floor of the castle.','El Coleccionista se encerró con tus cosas. La llave de esta puerta está en el segundo piso del castillo.'),{big:true,ms:7000});}catch(e){cg1138Erro('frase',e);}
+ cg1138Motivo(true);CG1138.pulso=1.6;}
+function cg1138Solta(){try{if(typeof mh1048SoltaPrologo==='function'&&typeof MH1048!=='undefined'&&!MH1048.prologoSolto){mh1048SoltaPrologo();if(MH1048.prologoSolto){cg1138Marca('corredorSolto');CG1138.stats.corredor=MH1048.stats.prologoItens;}}}catch(e){cg1138Erro('soltar corredor',e);}}
+/* --- 3) AS OUTRAS PASSAGENS --- */
+function cg1138Trava(){if(CG1138.permitir||FS1067.permitir||FS1067.socorro)return false;return cg1138NoHall();}
+function cg1138Barra(qual){const S=CG1138,agora=performance.now();S.stats.barrados[qual]=(S.stats.barrados[qual]||0)+1;if(S.cena)return;if(agora>=S.somAte){S.somAte=agora+1400;cg1138Som('bloqueado');}if(agora-S.ultBarra<4500)return;S.ultBarra=agora;S.stats.avisos++;S.pulso=1.6;
+ cg1138Motivo(false);}
+/* o motivo, em voz do leitor (pedido do Luiz, 23/12): a Fantasia tem mais corações (bloco FM1142) */
+function cg1138Motivo(fila){try{showToast(cg1138T('💭 Vou começar pela Fantasia, a porta iluminada. Dizem que lá tem mais corações…','💭 I’ll start with Fantasy, the lit door. They say there are more hearts in there…','💭 Voy a empezar por Fantasía, la puerta iluminada. Dicen que allí hay más corazones…'),{big:true,ms:5200,queue:!!fila});CG1138.stats.motivo=(CG1138.stats.motivo||0)+1;}catch(e){cg1138Erro('motivo',e);}}
+function cg1138Livre(k){return k==='castelo'||k==='prologo'||k==='hall'||k===undefined||k===null||k===1;}
+/* --- 4) A FANTASIA AOS POUCOS --- */
+function cg1138Regra(){const S=CG1138;if(S.forca)return S.forca;let f=false;try{f=typeof GPU_FRACA!=='undefined'&&!!GPU_FRACA;}catch(e){}return f?S.cfg.fraca:S.cfg.forte;}
+/* anda na direção da porta: metros seguidos com o rumo a menos de 20° dela; apanhar os itens do Hall não conta */
+function cg1138Rumo(){const S=CG1138,p=co523Pos(),u=S.ult;S.ult={x:p.x,z:p.z};if(!u||S.foi)return;const g=cg1138PortaDe('castelo'),dx=p.x-u.x,dz=p.z-u.z,m=Math.hypot(dx,dz);if(m<.004||m>3)return;const f=doorFront(g,.4),ex=f[0]-u.x,ez=f[1]-u.z,q=(dx*ex+dz*ez)/(m*(Math.hypot(ex,ez)||1));S.rumo=q>.94?S.rumo+m:0;}
+function cg1138PodeMontar(){const S=CG1138;try{if(!cg1138NoHall()||S.cena||!S.cenaFim||performance.now()-S.cenaFim<S.cfg.folga)return false;if(buildIt&&buildKey==='fant')return true;if((QUIET434.job&&!S.foi)||PERF130.busy||fadeOnAt||document.hidden)return false;
+ S.stats.regra=cg1138Regra();if(!S.foi&&S.stats.regra==='porta'&&S.rumo<S.cfg.rumo&&cg1138Dist()>S.cfg.perto)return false;S.foi=true;return true;}catch(e){cg1138Erro('pode montar',e);return false;}}
+function cg1138Pronta(){return !!(ROOMS.fant&&ROOMS.fant.ready);}
+function cg1138Bytes(g){let b=0;for(const k in g.attributes){const a=g.attributes[k];if(a&&a.array)b+=a.array.byteLength;}if(g.index)b+=g.index.array.byteLength;return b;}
+/* sobe geometrias e texturas da sala para a placa em porções: cada geometria é desenhada com 1 triângulo, sem cor, num alvo de 4 × 4 */
+function cg1138Lote(lote){const S=CG1138,T=THREE,O=S.oca||(S.oca={cena:new T.Scene(),cam:new T.PerspectiveCamera(60,1,.1,10),mat:new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false,side:T.DoubleSide})});O.cena.autoUpdate=false;O.mat.userData.papelKeep=true;
+ const guarda=lote.map(g=>[g,g.drawRange.start,g.drawRange.count]);for(const g of lote){g.setDrawRange(0,3);const m=new T.Mesh(g,O.mat);m.frustumCulled=false;m.matrixAutoUpdate=false;O.cena.add(m);}
+ const rt0=renderer.getRenderTarget(),ac=renderer.autoClear,au=renderer.shadowMap.autoUpdate,nu=renderer.shadowMap.needsUpdate;try{renderer.autoClear=false;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;renderer.setRenderTarget(WARM_RT190);renderer.render(O.cena,O.cam);}
+ finally{renderer.setRenderTarget(rt0);renderer.autoClear=ac;renderer.shadowMap.autoUpdate=au;renderer.shadowMap.needsUpdate=nu;O.cena.children.length=0;for(const [g,a,c] of guarda)g.setDrawRange(a,c);}}
+/* o programa desse material compila na viagem para o Hall, e não com o jogador andando */
+function cg1138Ensaia(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3));cg1138Lote([g]);g.dispose();}
+function* cg1138SobeG(R){const S=CG1138,st=S.stats.sobe={geos:0,mb:0,texs:0,passos:0,maxMs:0,onde:''};
+ const L=[],vis=new Set(),anda=o=>{if(!o.visible||warmPula190(o))return;const g=o.geometry;if(g&&!o.isSprite&&(o.isMesh||o.isPoints||o.isLine)&&!vis.has(g)&&!g.isInstancedBufferGeometry&&g.attributes&&g.attributes.position){vis.add(g);L.push(g);}for(const c of o.children)anda(c);};anda(R.scene);yield 'lista';
+ let lote=[],b=0;for(let i=0;i<L.length;i++){const k=cg1138Bytes(L[i]);lote.push(L[i]);b+=k;st.geos++;st.mb+=k/1048576;if(b>=S.cfg.mb*1048576||lote.length>=24||i===L.length-1){const q=b;cg1138Lote(lote);lote=[];b=0;yield 'geometria '+(q/1048576).toFixed(1)+' MB';}}
+ const tx=memTexturasDe(R.scene);yield 'lista de texturas';for(const t of tx){if(!t.image||t.isRenderTargetTexture||t.isCubeTexture||t.isVideoTexture)continue;renderer.initTexture(t);st.texs++;yield 'textura '+(t.image.width||0)+'×'+(t.image.height||0);}
+ st.mb=Math.round(st.mb);st.fim=true;}
+function cg1138SobePasso(ms){const S=CG1138,k=prepRenderKey133();if(!S.sobe||S.sobe.k!==k)S.sobe={k,it:cg1138SobeG(ROOMS.fant)};const a=performance.now();let r,b=a;do{r=S.sobe.it.next();const c=performance.now(),d=c-b,st=S.stats.sobe;b=c;if(d>st.maxMs){st.maxMs=Math.round(d*10)/10;st.onde=String(r.value||'fim');}}while(!r.done&&b-a<ms);S.stats.sobe.passos++;if(r.done){S.subiu=k;S.sobe=null;cg1138Marca('subiu');}return !!r.done;}
+/* o aquecimento dos bastidores só compila as camadas de perto; o resto ficava para a espera na porta. Aqui, todas, uma por vez, ainda no Hall */
+function cg1138Programas(){const S=CG1138,k=prepRenderKey133();if(S.prog===k)return true;if(S.prog==='indo')return false;S.prog='indo';const sc=ROOMS.fant.scene,rev=PERF130.revision,n0=(renderer.info.programs||[]).length;warmCollect(sc,0);
+ warmScene130(sc,rev,null,true).then(()=>{S.prog=k;S.stats.programas=(renderer.info.programs||[]).length-n0;cg1138Marca('programas');}).catch(e=>{S.prog='';if(e!==PREP_CANCEL131){cg1138Erro('programas',e);S.prog=k;}});return false;}
+function cg1138Sobe(){const S=CG1138;try{if(S.subiu||!cg1138Pronta()||S.cena)return;const E=ESC523;if(E.aquecendo||E.aquecer.indexOf('fant')>=0||QUIET434.job||PERF130.busy||document.hidden)return;if(!cg1138Programas())return;cg1138SobePasso(S.cfg.ms);}catch(e){cg1138Erro('subir',e);S.subiu='erro';S.sobe=null;}}
+/* parado atrás da cortina: o jogo compila um material por quadro (~500 na Fantasia); aqui, quantos couberem num pedaço do quadro, com até 4 programas em voo */
+function cg1138Espera(L){try{return cg1138NoHall()&&!!QUIET434.job&&!QUIET434.job.fundo&&!!ROOMS.fant&&L.length>0&&L[0].source===ROOMS.fant.scene;}catch(e){return false;}}
+async function cg1138Leva(L,rev,aviso,feitos){const W=WARM210,ext=warmExt210(),st=CG1138.stats.leva={n:0,vezes:0,ms:0},a0=performance.now();let i=0,esp=[],ult=a0;if(ext)for(const p of LEVE6.pendGL)warmTrack210(p);
+ try{while(st.n<L.length||(ext&&W.programas.size)){prepCheck131(rev);st.vezes++;const lim=performance.now()+Math.max(12,Math.min(110,.35*(CG1138.dq||16)));if(ext)warmPoll210(ext,lim);
+  const ja=esp.filter(e=>!W.programas.has(e.p));esp=esp.filter(e=>W.programas.has(e.p));
+  while(performance.now()<lim&&(ja.length||i<L.length)&&!(ext&&W.programas.size>=4)){const it=ja.length?ja.pop().it:L[i++];try{if(ext)warmCall210(it,ext);else{warmQ.unshift(it);warmStep();}feitos.add(it);st.n++;ult=performance.now();}catch(e){if(e!==PEND210)throw e;esp.push({it,p:W.ultimo});}}
+  esp=esp.concat(ja);W.waiting=esp.length;if(aviso)aviso(st.n,L.length);if(performance.now()-ult>15000)throw Error('A placa de vídeo não concluiu a preparação do material');if(st.n<L.length||(ext&&W.programas.size))await breathe130();}
+ prepCheck131(rev);}finally{W.waiting=0;st.ms=Math.round(performance.now()-a0);}}
+/* --- 5) O PASSO DE CADA QUADRO --- */
+function cg1138Quadro(){const S=CG1138,a=performance.now(),d=S.tq?a-S.tq:0;S.tq=a;S.dq=d;if(!d||d>8000||document.hidden||!cg1138NoHall())return;const k=S.cena?'cena':(buildIt&&buildKey==='fant'?'montando':(!cg1138Pronta()?(S.cenaFim?'antes':'chegada'):(S.subiu?'pronta':'placa'))),q=S.stats.quadros[k]||(S.stats.quadros[k]={n:0,ms:0,max:0,a50:0,a100:0});q.n++;q.ms+=d;if(d>q.max)q.max=Math.round(d);if(d>50)q.a50++;if(d>100)q.a100++;}
+function cg1138Fim(motivo){const S=CG1138;if(!S.vivo)return;if(S.cena)cg1138CenaFim('interrompida');cg1138Desmonta();cg1138LuzTira();S.vivo=false;S.stats.fim=motivo;cg1138Marca('fim');}
+function cg1138Passo(dt){const S=CG1138;if(!S.vivo)return;const E=fs1067E();cg1138Quadro();
+ if(!cg1138Fase()){if(!E||E.fs1067!=='pendente'||E.fase==='feito'||S.desistiu||!fs1067Base())cg1138Fim(!E?'sem registro':(E.fs1067!=='pendente'?'minuto: '+E.fs1067:'prólogo encerrado'));return;}
+ if(CUR!=='hall'||HALLN!==1)return;const agora=performance.now();if(!S.chegou&&LOADED&&!fadeOnAt&&!PERF130.busy){S.chegou=agora;cg1138Marca('hall');if(E.cg1138&&E.cg1138.cena)cg1138Vira();}
+ cg1138Luz();cg1138LuzTick(dt);
+ if(S.cena){cg1138CenaTick(dt);return;}
+ if(!S.cenaFim){if(E.cg1138&&E.cg1138.cena){S.cenaFim=agora;S.stats.cena='já vista';cg1138Desmonta();}else if(S.chegou){if(cg1138PodeCena())cg1138Comeca();else if(agora-S.chegou>S.cfg.esperaCena&&!uiBlocked()){E.cg1138={cena:Date.now()};S.frase=agora;cg1138CenaFim('não coube');}}return;}
+ if(S.frase&&agora>=S.frase&&!(typeof po546Chegada==='function'&&po546Chegada())&&!uiBlocked()){S.frase=0;cg1138Frase();}
+ if(!MH1048.prologoSolto)cg1138Solta();
+ cg1138Rumo();if(!cg1138Pronta()){if(esc523Falta('fant')&&cg1138PodeMontar()&&!(buildIt&&buildKey==='fant')&&ESC523.fila.indexOf('fant')<0){esc523Pedir(['fant']);cg1138Marca('pedida');}}
+ else{cg1138Marca('montada');cg1138Sobe();}}
+/* entrou na Fantasia: o minuto começa quando o leitor sai do corredor da porta (a trava da v1067 o empurraria de volta no meio da passagem) */
+function cg1138Entrou(){if(fadeOnAt||PERF130.busy)return false;cg1138Marca('entrou');const S=CG1138,V=ROOM&&ROOM.vest222;if(!V)return true;const p=co523Pos(),l=v222Loc(V,p.x,p.z);if(Math.abs(l.u)<V.secao.w/2+.6&&l.f>fs1067Lim(V)-.05&&l.f<v222Len(V)+.5){if(!S.tunel)S.tunel=performance.now();return performance.now()-S.tunel>15000;}return true;}
+(function(){const S=CG1138,St=S.stats;if(!S.on){St.motivo='chave ?chegada1138=0';return;}
+ try{const E=typeof fs1067E==='function'&&fs1067E();if(!E||!FS1067.on||!fs1067Base()||E.fs1067!=='pendente'){St.motivo='fora do prólogo';return;}
+ if(typeof pr679VoltaHall!=='function'||typeof esc523Proxima!=='function'||!HALLS[1]||!HALLS[1].X||!cg1138PortaDe('castelo')){St.motivo='falta uma peça do jogo';return;}
+ S.vivo=true;
+ if(FS1067.stats.hallPulado&&typeof PRO684!=='undefined'&&(E.fase==='kit'||E.fase==='roubo'))PRO684.hallPrep=false;
+ /* recarregou no Hall antes da cena, ou no Hall depois dela */
+ if(cg1138Fase()){if(typeof AB524!=='undefined'&&AB524.on&&!AQ.liberado&&!buildIt)BUILD_Q.length=0;cg1138Luz();if(!(E.cg1138&&E.cg1138.cena))try{cg1138Monta();}catch(e){cg1138Erro('montar na carga',e);}try{cg1138Ensaia();}catch(e){cg1138Erro('ensaiar',e);}}
+ {const f0=pr679VoltaHall;pr679VoltaHall=function(){const V=pr679St();if(!V.voltando||!cg1138Fase())return f0.apply(this,arguments);
+   if(CUR==='hall'){if(fadeOnAt||PERF130.busy)return;V.voltando=false;V.seguraAviso=false;V.avisoPendente=false;V.stats.voltou=Date.now();FS1067.avisoPend=true;return;}
+   cg1138Marca('fimRoubo');if(QUIET434.job||PERF130.busy||fadeOnAt)return;const agora=performance.now();if(agora<(V.proxVolta||0))return;V.proxVolta=agora+3000;V.tentativas=(V.tentativas||0)+1;
+   if(V.tentativas>8){S.desistiu=true;return f0.apply(this,arguments);}
+   if(!V.pronto1138)try{V.pronto1138=true;cg1138Luz();if(!cg1138E().cg1138.cena)cg1138Monta();cg1138Ensaia();}catch(e){cg1138Erro('preparar a cena',e);}
+   cg1138Marca('viagem');const p0=PRO.permitir;try{PRO.permitir=true;goHall();}catch(e){cg1138Erro('goHall',e);}finally{PRO.permitir=p0;}};}
+ {const f0=fs1067Passo;fs1067Passo=function(){try{if(cg1138Fase()){if(!fs1067NaFant())return;if(!cg1138Entrou())return;fs1067Pega(fs1067E(),'porta iluminada');}}catch(e){cg1138Erro('passo 1067',e);}return f0.apply(this,arguments);};}
+ {const f0=tick;tick=function(dt){const r=f0.apply(this,arguments);try{cg1138Passo(Math.min(.1,Math.max(0,+dt||0)));}catch(e){if(!S.avisou){S.avisou=1;cg1138Erro('passo',e);}}return r;};}
+ {const f0=sailingCameraV98;sailingCameraV98=function(){const r=f0.apply(this,arguments);if(S.cena)try{cg1138Camera();}catch(e){if(!S.avisouC){S.avisouC=1;cg1138Erro('câmera',e);}}return r;};}
+ {const f0=moveTP;moveTP=function(){if(S.cena){try{CH.vx=CH.vz=0;CH.target=null;CH.onArrive=null;CH.motionSpeed=0;CH.run=false;}catch(e){}return;}return f0.apply(this,arguments);};}
+ {const f0=move;move=function(){if(S.cena){try{vx=vz=0;}catch(e){}return;}return f0.apply(this,arguments);};}
+ {const f0=uiBlocked;uiBlocked=function(){return !!S.cena||f0.apply(this,arguments);};}
+ {const f0=pollPad;pollPad=function(){if(S.cena){const b=cg1138Pad();if(b&&S.pad===false)cg1138Pula('botão');S.pad=b;try{PAD.mx=PAD.mz=0;}catch(e){}return;}if(S.soltaPad){if(cg1138Pad()&&performance.now()-S.soltaPad<1200)return;S.soltaPad=0;}return f0.apply(this,arguments);};}
+ /* quem espera na porta: a sala sobe inteira para a placa, em porções, antes de aparecer (e não toda no primeiro quadro dentro dela) */
+ {const f0=travel434Prepare;travel434Prepare=async function(sc,rev,vaos){const r=await f0.apply(this,arguments);if(vaos!==false&&cg1138NoHall()&&!S.subiu&&cg1138Pronta()&&sc===ROOMS.fant.scene){try{while(!cg1138SobePasso(S.cfg.msPorta)){await travel434Yield();if(rev!==undefined&&rev!==PERF130.revision)break;}}catch(e){cg1138Erro('subir na porta',e);S.subiu='erro';S.sobe=null;}if(rev!==undefined)prepCheck131(rev);}return r;};}
+ /* passagens */
+ const barra=(nome,arg)=>{if(!cg1138Trava()||cg1138Livre(arg))return false;cg1138Barra(nome);return true;};
+ {const f0=enterRoom;enterRoom=function(g){if(barra('enterRoom',g))return;return f0.apply(this,arguments);};}
+ {const f0=goHall;goHall=function(n){if(barra('goHall',n))return Promise.resolve();return f0.apply(this,arguments);};}
+ {const f0=travel;travel=function(k){if(cg1138Trava()&&!cg1138Livre(k)){try{closeMap();}catch(e){}cg1138Barra('travel');return;}return f0.apply(this,arguments);};}
+ {const f0=jump;jump=function(w,g){if(barra('jump',w==='room'?g:w))return;return f0.apply(this,arguments);};}
+ {const f0=elevIr;elevIr=function(n){if(barra('elevador',n))return;return f0.apply(this,arguments);};}
+ const porta=t=>!!t&&(t.kind==='stair'||(t.kind==='hdoor'&&t.g&&t.g.userData.genre!=='castelo'));
+ {const f0=act;act=function(t){if(porta(t)&&cg1138Trava()){cg1138Barra(t.kind);return;}return f0.apply(this,arguments);};}
+ {const f0=actFP;actFP=function(t){if(porta(t)&&cg1138Trava()){cg1138Barra(t.kind);return;}return f0.apply(this,arguments);};}
+ try{for(const k of ['travel','goHall','enterRoom','jump'])if(window['__'+k])window['__'+k]={travel,goHall,enterRoom,jump}[k];if(window.__elev198)window.__elev198.ir=elevIr;}catch(e){}
+ if(typeof frameSocorro==='function'){const f0=frameSocorro;frameSocorro=function(){const p=S.permitir;S.permitir=true;try{return f0.apply(this,arguments);}finally{S.permitir=p;}};}
+ /* os corredores das outras portas: o leitor para na soleira */
+ {const f0=v222Cruzar;v222Cruzar=function(px,pz){try{if(cg1138Trava()){const o=v222Onde(px,pz);if(o&&o.T.lado==='hall'&&o.T.key!=='fant'&&o.f>-.25){const w=Math.max(.1,o.T.secao.w/2-.45),q=v222Mundo(o.T,Math.max(-w,Math.min(w,o.u)),-.4);CH.x=CH.px=q[0];CH.z=CH.pz=q[1];CH.vx=CH.vz=0;CH.target=null;CH.onArrive=null;P.x=q[0];P.z=q[1];if(MODE==='fp')vx=vz=0;V222.last=null;cg1138Barra('soleira');return true;}}}catch(e){cg1138Erro('soleira',e);}return f0.apply(this,arguments);};}
+ /* bastidores: na fase do Hall, só a Fantasia, e só depois da cena */
+ {const f0=esc523Proxima;esc523Proxima=function(){if(!cg1138Fase())return f0.apply(this,arguments);if(V222.prep&&V222.prep.building)return null;return cg1138PodeMontar()&&esc523Falta('fant')?'fant':null;};}
+ if(typeof hl686Pode==='function'){const f0=hl686Pode;hl686Pode=function(){if(cg1138NoHall()&&!S.cena&&ESC523.aquecer.length)return true;return f0.apply(this,arguments);};}
+ {const f0=esc523Passo;esc523Passo=function(){if(cg1138Fase()&&!S.cenaFim&&buildKey==='fant')return;return f0.apply(this,arguments);};}
+ if(typeof warmBatch210==='function'&&typeof PEND210!=='undefined'){const f0=warmBatch210;warmBatch210=async function(L){return (cg1138Espera(L)?cg1138Leva:f0).apply(this,arguments);};}
+ {const f0=esc523Aquece;esc523Aquece=function(){if(S.cena)return;return f0.apply(this,arguments);};}
+ if(typeof pt978Intencao==='function'){const f0=pt978Intencao;pt978Intencao=function(){const r=f0.apply(this,arguments);if(cg1138NoHall()&&PT978.alvo&&PT978.alvo.T.key!=='fant')PT978.alvo=null;return r;};}
+ if(typeof v222PrepJob==='function'){const f0=v222PrepJob;v222PrepJob=async function(key){if(cg1138NoHall()&&(key!=='fant'||!cg1138Pronta()))return 'adiar';if(key==='fant'&&cg1138Fase())cg1138Marca('ensaio');return f0.apply(this,arguments);};}
+ /* o ensaio da porta esperava um quadro a cada 3 texturas e a cada 12 malhas, mesmo com tudo já feito: com a sala na placa, só espera quando há trabalho */
+ if(typeof v222TexturasDaCena==='function'){const f0=v222TexturasDaCena;v222TexturasDaCena=function(sc){if(cg1138Fase()&&cg1138Pronta()&&sc===ROOMS.fant.scene&&S.subiu===prepRenderKey133())return [];return f0.apply(this,arguments);};}
+ if(typeof v222Bvh==='function'){const f0=v222Bvh;v222Bvh=async function(sc){if(!(cg1138Fase()&&cg1138Pronta()&&sc===ROOMS.fant.scene))return f0.apply(this,arguments);const v={sc:camBlockScene,L:camBlockers,B:camBS190,T:camBlockT190,P:CAMRB190.pilha};let L=[];
+   try{camBlockScene=null;L=camBlockList(sc).slice();V222_CAMCACHE.set(sc,{L:camBlockers,B:camBS190});}finally{camBlockScene=v.sc;camBlockers=v.L;camBS190=v.B;camBlockT190=v.T;CAMRB190.pilha=v.P;}
+   let a=performance.now();for(const o of L){const g=o.geometry;if(g&&!CAMBVH190.has(g))try{camBvh190(g);}catch(e){}if(performance.now()-a>3){await new Promise(r=>setTimeout(r,16));a=performance.now();}}};}
+ if(typeof v222PrepTick==='function'){const f0=v222PrepTick,NADA={};v222PrepTick=function(){if(!cg1138NoHall())return f0.apply(this,arguments);if(S.cena)return;const PR=V222.prep.pronto,k=prepRenderKey133(),salvo=[],placa=cg1138Pronta()&&!!S.subiu&&(cg1138Dist()<S.cfg.pertoPlaca||!GPU_FRACA);
+   for(const g of HALLS[1].doors){const T=g.userData.vest222;if(!T||(T.key==='fant'&&placa))continue;salvo.push([T.key,Object.prototype.hasOwnProperty.call(PR,T.key)?PR[T.key]:NADA]);PR[T.key]=k;}
+   try{return f0.apply(this,arguments);}finally{for(const [q,v] of salvo){if(v===NADA)delete PR[q];else PR[q]=v;}}};}
+ St.instalado=true;}catch(e){cg1138Erro('instalar',e);St.motivo='erro ao instalar';}})();
+window.__chegada1138={get estado(){const S=CG1138;if(!S.on)return 'desligado (?chegada1138=0)';if(!S.stats.instalado)return 'fora: '+S.stats.motivo;return !S.vivo?'terminado: '+S.stats.fim:(!cg1138Fase()?'à espera do fim do roubo':(S.cena?'cena '+S.cena.t.toFixed(1)+' s':(cg1138Pronta()?(S.subiu?'Fantasia pronta':'Fantasia na placa'):(buildIt&&buildKey==='fant'?'montando a Fantasia':'no Hall'))));},
+ get stats(){return JSON.parse(JSON.stringify(CG1138.stats));},get erros(){return CG1138.erros.slice();},get fase(){return cg1138Fase();},get trava(){return cg1138Trava();},get dist(){return +cg1138Dist().toFixed(1);},cfg:CG1138.cfg,tempos:CG1138.T,
+ teste:{pula:()=>cg1138Pula('teste'),t:v=>{const C=CG1138.cena;if(C&&v!==undefined){C.fixo=v!==null;if(C.fixo){C.t=v;cg1138Pose(v);}}return C?C.t:null;}}};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
