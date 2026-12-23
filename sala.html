@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1124</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1125</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -182585,6 +182585,128 @@ window.__gente1134={get estado(){const S=NL1134;return !S.on?'desligado (?gente1
   info(){const S=NL1134;return {estado:this.estado,motivo:S.motivo,fora:[...S.fora],erros:S.erros.slice(),regs:S.regs.map(q=>({id:q.id,nome:q.nome,posto:!!q.velho,pronto:q.pronto,nivel:q.nivel,px:Math.round(q.px||0),tex:q.p.tx,recusado:q.recusado,falhou:q.p.falhou,naCena:ge1120NaCena(q),escala:+(q.f.escala||0).toFixed(3)}))};},
   desliga(id){for(const q of NL1134.regs)if(!id||q.id===id){q.recusado='desligado pelo gancho';try{ge1120Destroca(q);}catch(e){nl1134Erro('desliga',e);}}if(!id)NL1134.parado=true;return true;},liga(id){NL1134.parado=false;let n=0;for(const q of NL1134.regs)if(!id||q.id===id){q.recusado=null;q.pronto=true;if(!q.p.geo)ge1120Decodifica(q.p);else if(ge1120Tenta(q))n++;}return n;},
   refaz(){for(const q of NL1134.regs)if(q.nl.S)for(const [L,n] of [['E','Left'],['D','Right']])for(const k in q.nl.F[L])q.nl.S.pose[L][k]=nl1134Mao(q.nl.S,n,q.nl.F[L][k]);},tiro(w,tau){for(const q of NL1134.regs)if(q.nl.S&&q.id==='bento')q.nl.S.x.forca=w===null?null:[w,tau];}};
+
+/* ===================== v1136 · O QUEIXO E O PESCOÇO FORA DA GOLA: QUEM LÊ, FALA OU COCHILA BAIXA A CABEÇA SÓ ATÉ ONDE A ROUPA DEIXA (bloco `QX1136`) =====================
+   PEDIDO (Luiz, 22/12/2026, com a foto do Frei Anselmo sentado no banco da Vila): «E veja isso. Queixo e pescoço afundado na roupa. Revise demais npcs tb».
+   COMO ERA: a pose de leitura (v988/v990) baixa a cabeça sempre 43° em relação ao peito, em todos, e em torno de um ponto à altura da BOCA (a junta
+   «Head» do esqueleto): o queixo não vai para a frente, desce para dentro da garganta. Foi feita para as figuras antigas, de pescoço comprido; nas
+   novas, de gola, capa, mozeta e camal, o queixo do Frei ficava 6 cm abaixo da borda da gola. O aceno, a oração e o cochilo somam ainda 15° a 26°.
+   AGORA: nada muda nos ossos nem nas poses; a correção entra nas matrizes que vão para a placa, uma vez por quadro, depois de tudo:
+   · a inclinação passa a sair da base do pescoço (o queixo vai para a frente e por cima da gola), com a cabeça a subir e a avançar poucos milímetros;
+   · cada figura tem o seu limite de inclinar e de virar, medido na malha dela contra a gola dela (tabela abaixo); quem não toca na roupa fica como estava;
+   · o que a cabeça deixa de baixar ou virar passa para os OLHOS: os globos giram para a página do livro (ou para quem fala) e a pálpebra acompanha.
+   Tronco, braços, mãos, livro, assento, lugar, falas e colisão não mudam. Vale para todas as figuras do motor GE1120 (v1112), dos blocos que já estão
+   e dos que vierem; figura sem linha na tabela usa a linha geral, ou a que vier no pacote (`queixo` no cabeçalho).
+   Chave: ?queixo1136=0 (tudo como antes) · ?olhos1136=0 (só sem os olhos). Gancho: window.__queixo1136 — `estado`, `stats`, `erros`, `info()`, `desliga()`,
+   `liga()`, `limite(id,{…})`. */
+const QX1136_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const QX1136={on:!/[?&#]queixo1136=0/i.test(QX1136_Q),olhos:!/[?&#]olhos1136=0/i.test(QX1136_Q),ligado:true,posto:false,motivo:null,erros:[],
+  cfg:{pxOlho:55,olhoBaixa:32,olhoSobe:14,olhoLado:24,palpebra:.42,vel:7},stats:{presos:0,contas:0,mexidos:0,ms:0,maxMs:0,olhos:0,envios:0}};
+function qx1136Erro(k,e){try{if(QX1136.erros.length<20)QX1136.erros.push(k+': '+String(e&&e.message||e).slice(0,160));if(typeof console!=='undefined'&&console.warn)console.warn('v1136 queixo',k,e);}catch(x){}}
+/* ---------------- 1) A TABELA (banco/ajusta.py: a malha de cada um contra a gola dele, nas poses do jogo). Graus e milímetros:
+   Y guinada máxima · P arfagem máxima de frente · L de lado · p0 onde a correção começa · u,f subida e avanço fixos · U,F a mais com a cabeça baixa · S subida a mais de lado ·
+   K parte da arfagem que sai da base do pescoço · ex,ey,ez,er centro (|x|) e raio do globo do olho, em metros, na pose de ligação ---------------- */
+const QX1136_CAMPOS=['Y','P','L','p0','u','f','U','F','S','K','ex','ey','ez','er'];
+const QX1136_GERAL=[60,40,24,16,0,0,8,12,6,1,0,0,0,0];
+const QX1136_FIG={templario:[62,36,0,14,5,3,12,18,18,.85,.0305,1.5925,-.1155,.0154],
+  guilherme:[50,32,-8,14,12,6,18,22,18,.7,.0288,1.5913,-.1119,.0142],
+  gladiador:[62,44,36,14,0,0,6,10,18,.7,.0293,1.5904,-.1105,.0147],
+  patricio:[62,39,28,14,5,3,16,24,14,.85,.0293,1.59,-.1129,.0148],
+  leitora:[62,44,44,14,0,0,0,0,0,.6,.0327,1.5824,-.0969,.0163],
+  monge:[36,34,28,14,14,12,18,26,18,1.2,.0298,1.5936,-.1251,.015],
+  peregrino:[34,39,39,14,0,0,20,30,14,.95,.0311,1.5911,-.1623,.0156],
+  frei:[62,44,20,14,14,8,8,12,18,1,.0295,1.588,-.1102,.0149],
+  cronista:[62,44,36,14,0,0,0,0,0,.6,.0323,1.5821,-.0958,.0161],
+  peregrina:[62,44,20,14,0,0,0,0,12,.6,.0288,1.5993,-.0923,.0145],
+  copista:[62,44,36,14,0,0,0,0,0,.6,.0316,1.5953,-.112,.0167],
+  dama:[62,44,20,14,0,0,4,8,0,.4,.0265,1.5938,-.0924,.0136],
+  barreto:[62,36,28,14,0,0,6,8,6,.8,.0295,1.5892,-.1202,.0149],
+  iara:[62,44,44,14,0,0,0,0,0,.6,.0315,1.5894,-.0969,.0156],
+  remedios:[62,44,44,14,0,0,0,0,0,.6,.0304,1.6016,-.0974,.0143],
+  sonhador:[62,44,44,14,0,0,0,0,6,.6,.0315,1.5949,-.1317,.0159],
+  ines:[62,44,44,14,0,0,0,0,0,.6,.0309,1.602,-.0884,.0156],
+  horacio:[62,44,44,14,0,0,0,0,0,.6,.0311,1.5919,-.1323,.0157],
+  acumulador:[62,8,0,2,10,6,0,0,8,.8,.028,1.5922,-.1231,.0141],
+  bento:[62,24,24,12,14,12,8,12,6,1,.0298,1.5899,-.1127,.015],
+  tome:[62,18,18,9,20,18,10,8,24,1,.0308,1.5924,-.1142,.0154],
+  iris:[62,16,16,8,4,6,0,0,0,.6,.0293,1.5975,-.0869,.0148],
+  seubento:[62,24,24,12,8,4,8,12,0,1,.0301,1.5884,-.1228,.0152],
+  farao:[62,18,18,4,8,8,0,0,0,.8,.0294,1.5902,-.1105,.0147]};
+/* ---------------- 2) A CONTA: a cabeça em relação ao peito (guinada, arfagem, rolagem), o limite macio, e as matrizes novas do pescoço e da cabeça ----------------
+   Na pose de ligação a frente é −z; a junta do pescoço está a 1,46 m e a da cabeça a 1,55 m em todos os esqueletos da casa. */
+const QX1136_T={};
+function qx1136Tmp(){const t=QX1136_T,T=THREE;if(!t.A){for(const k of ['A','I','N','H','C','B'])t[k]=new T.Matrix4();for(const k of ['q','qn','qx','qy','qz','qh'])t[k]=new T.Quaternion();for(const k of ['v','p','d','e','um'])t[k]=new T.Vector3();t.X=new T.Vector3(1,0,0);t.Y=new T.Vector3(0,1,0);t.Z=new T.Vector3(0,0,1);t.eu=new T.Euler();}return t;}
+function qx1136Macio(x,l,m){const a=Math.abs(x),b=l-m;return a<=b?x:(x<0?-1:1)*(b+m*(1-Math.exp(-(a-b)/m)));}
+function qx1136Ss(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
+/* q = guinada·arfagem·rolagem (arfagem + = cabeça baixa) */
+function qx1136Gira(out,y,p,r){const t=qx1136Tmp();out.setFromAxisAngle(t.Y,y);out.multiply(t.qx.setFromAxisAngle(t.X,-p));if(r)out.multiply(t.qx.setFromAxisAngle(t.Z,r));return out;}
+/* a matriz com que a malha foi ligada ao esqueleto: quem o jogo carregou já posto na sala foi ligado ali mesmo (posição, giro e escala daquele momento), não na origem. null = na origem */
+function qx1136Base(m){const B=m&&m.bindMatrix;if(!B)return null;const e=B.elements;for(let i=0;i<16;i++)if(Math.abs(e[i]-(i%5===0?1:0))>1e-6)return B;return null;}
+/* bm = as matrizes do esqueleto (25 × 16, na ordem do motor); L = a linha da figura; B = a base da malha (ou null). Devolve se mexeu; o = os ângulos de antes e de depois */
+function qx1136Conta(bm,L,o,B){const t=qx1136Tmp(),R=Math.PI/180;t.A.fromArray(bm,48);t.N.fromArray(bm,64);t.H.fromArray(bm,80);t.C.copy(t.H);if(B){t.A.multiply(B);t.N.multiply(B);t.H.multiply(B);}
+  t.I.copy(t.A).invert();t.N.premultiply(t.I);t.H.premultiply(t.I);
+  const h=t.H.elements,y=Math.atan2(h[8],h[10]),p=Math.asin(Math.max(-1,Math.min(1,h[9]))),r=Math.atan2(h[1],h[5]);if(!isFinite(y+p+r)){o.p=o.y=o.p2=o.y2=o.dp=o.dy=0;return false;}
+  const y2=qx1136Macio(y,L.Y*R,8*R),la=qx1136Ss(20,60,Math.abs(y2)/R),Pm=(L.P+(L.L-L.P)*la)*R,p2=p>0||Pm<0?qx1136Macio2(p,Pm,8*R):p,s=qx1136Ss(L.p0,L.P,p2/R),dp=p-p2,dy=y-y2;
+  const u=(L.u+s*L.U+la*L.S)/1000,f=(L.f+s*L.F)/1000,a=Math.min(1,Math.max(s,L.S?la:0,Math.min(1,(Math.abs(dp)+Math.abs(dy))/(3*R))));o.p=p;o.y=y;o.p2=p2;o.y2=y2;o.dp=dp;o.dy=dy;
+  if(a<.002&&u<.0002&&f<.0002)return false;
+  /* pescoço: da repartição do jogo (40 %) para a da base do pescoço, à medida que a cabeça baixa */
+  t.qn.setFromRotationMatrix(t.N);qx1136Gira(t.q,.4*y2,L.K*p2,.5*r);t.qn.slerp(t.q,a);qx1136Gira(t.qh,y2,p2,r);
+  t.um.set(1,1,1);t.d.set(0,u,-f);t.p.set(0,1.46,0);t.v.copy(t.p).applyQuaternion(t.qn);t.v.subVectors(t.p,t.v).addScaledVector(t.d,.45);t.N.compose(t.v,t.qn,t.um);
+  t.e.set(0,1.55,0).applyMatrix4(t.N).addScaledVector(t.d,.55);t.p.set(0,1.55,0).applyQuaternion(t.qh);t.v.subVectors(t.e,t.p);t.H.compose(t.v,t.qh,t.um);
+  t.N.premultiply(t.A);t.H.premultiply(t.A);if(B){t.I.copy(B).invert();t.N.multiply(t.I);t.H.multiply(t.I);}
+  /* a ponta da cabeça vai junto só quando está presa à cabeça (o arqueiro usa esse osso para a flecha) */
+  t.B.fromArray(bm,96);let ig=true;{const b=t.B.elements,c=t.C.elements;for(let i=0;i<16;i++)if(Math.abs(b[i]-c[i])>1e-3){ig=false;break;}}
+  t.N.toArray(bm,64);t.H.toArray(bm,80);if(ig)t.H.toArray(bm,96);return true;}
+/* o limite de cima da arfagem pode ser negativo (de lado, com gola alta, a cabeça ergue-se) */
+function qx1136Macio2(x,l,m){const b=l-m;return x<=b?x:b+m*(1-Math.exp(-(x-b)/m));}
+/* ---------------- 3) NO JOGO: um gancho por esqueleto (depois da conta do three, antes de as matrizes irem para a placa) ---------------- */
+function qx1136Linha(q){if(q.__qxL)return q.__qxL;const h=q.p&&q.p.h&&q.p.h.queixo,F=h||QX1136_FIG[q.p&&q.p.id]||QX1136_FIG[q.id]||QX1136_GERAL;const o={};QX1136_CAMPOS.forEach((k,i)=>{o[k]=+F[i];});return q.__qxL=o;}
+function qx1136Vale(){return QX1136.on&&QX1136.ligado&&GE1120.ativo;}
+function qx1136Prende(q){const m=q.malha,sk=m&&m.skeleton;if(!sk||!sk.boneMatrices||sk.bones.length!==25)return;if(sk.__qx1136){sk.__qx1136.q=q;return;}
+  const n=sk.bones.map(b=>b.name.replace('mixamorig',''));if(n[3]!=='Spine2'||n[4]!=='Neck'||n[5]!=='Head'||n[6]!=='HeadTop_End')return;
+  const G=sk.__qx1136={q,o:{}},u0=sk.update;sk.update=function(){const r=u0.apply(this,arguments);if(qx1136Vale()&&G.q.velho)try{qx1136Osso(this,G);}catch(e){if(!G.avisou){G.avisou=1;qx1136Erro('conta '+G.q.id,e);}}return r;};QX1136.stats.presos++;}
+function qx1136Osso(sk,G){const S=QX1136.stats,t0=performance.now(),bm=sk.boneMatrices,o=G.o,q=G.q;let c0=null;const cab=sk.bones[5];
+  if(cab.children.length>1||(cab.children[0]&&!cab.children[0].isBone)){c0=qx1136Tmp().m0||(QX1136_T.m0=new THREE.Matrix4());c0.fromArray(bm,80).invert();}
+  const mexeu=qx1136Conta(bm,qx1136Linha(q),o,qx1136Base(q.malha));S.contas++;q.__qxO=o;o.t=t0;
+  if(mexeu){S.mexidos++;if(c0){/* o que está pendurado na cabeça (o brilho nos olhos de dois deles) vai com ela */const C=qx1136Tmp().m1||(QX1136_T.m1=new THREE.Matrix4());C.fromArray(bm,80).multiply(c0);for(const x of cab.children)if(!x.isBone)x.matrixWorld.multiplyMatrices(cab.matrixWorld,x.matrix).premultiply(C);}}
+  const d=performance.now()-t0;S.ms+=d;if(d>S.maxMs)S.maxMs=d;}
+/* ---------------- 4) OS OLHOS: os dois globos (bolas de ~90 vértices seguidos na malha) giram no lugar; a pálpebra é o morfo de piscar ---------------- */
+function qx1136Globos(g,C){const u=g.userData;if(u.globos1136!==undefined)return u.globos1136;u.globos1136=null;if(!C||!C[0])return null;const P=g.attributes.position,n=P.count,out=[];
+  for(const s of [-1,1]){let ini=-1,ok=null;for(let i=0;i<=n;i++){let d=0;if(i<n){const x=P.getX(i)-s*C[0],y=P.getY(i)-C[1],z=P.getZ(i)-C[2];d=Math.sqrt(x*x+y*y+z*z)/C[3];}if(d>.86&&d<1.13){if(ini<0)ini=i;}else{if(ini>=0&&i-ini>=70&&i-ini<=130)ok=[ini,i-ini];ini=-1;}}
+    if(!ok)return null;const b=new Float32Array(ok[1]*3);let c=[0,0,0];for(let k=0;k<ok[1]*3;k++)b[k]=P.array[ok[0]*3+k];
+    c=[s*C[0],C[1],C[2]];let a=9,z=-9;for(let k=0;k<ok[1];k++){a=Math.min(a,b[k*3+1]);z=Math.max(z,b[k*3+1]);}c[1]=(a+z)/2;out.push({de:ok[0],n:ok[1],b,c});}
+  u.olhar1136={a:0,b:0};return u.globos1136=out;}
+/* para onde olham agora: [arfagem (+ = baixo), guinada], radianos */
+function qx1136Alvo(q,o,C){const c=QX1136.cfg,R=Math.PI/180,rig=q.rig,bk=rig&&rig.readingBook,sk=q.malha.skeleton,t=qx1136Tmp();let a=o.dp,b=o.dy,le=false;
+  const E=rig&&(rig.__bc990E||rig.__lv988e);let fala=false;try{const x=RT985.porG.get(rig.g);fala=!!(x&&(x.falando||x.olhar&&x.olhar.on));}catch(e){}
+  if(!fala&&bk&&bk.visible&&E&&E.ativo&&E.mix>.6){/* o livro no referencial da cabeça */bk.updateWorldMatrix(true,false);t.B.fromArray(sk.boneMatrices,80);{const b=qx1136Base(q.malha);if(b)t.B.multiply(b);}t.B.invert();t.v.set(0,0,0).applyMatrix4(bk.matrixWorld).applyMatrix4(t.B);
+    const x=t.v.x,y=t.v.y-C[1],z=t.v.z-C[2];a=Math.atan2(-y,Math.hypot(x,z));b=Math.atan2(-x,-z);le=true;}
+  return [Math.max(-c.olhoSobe*R,Math.min(c.olhoBaixa*R,a)),Math.max(-c.olhoLado*R,Math.min(c.olhoLado*R,b)),le];}
+function qx1136Olhos(agora){const S=QX1136,c=S.cfg;if(!S.olhos)return;const dt=Math.min(.25,Math.max(0,(agora-(S.tO||agora))/1000));S.tO=agora;
+  for(const id in GE1120.P){const p=GE1120.P[id];if(!p.geo||p.falhou)continue;let q=null;for(const x of p.regs)if(x.velho&&x.nivel!=='longe'&&x.px>=c.pxOlho&&(!q||x.px>q.px))q=x;const e=p.__qxE||(p.__qxE={a:0,b:0,l:0});if(!q||!q.__qxO){e.on=false;continue;}
+    const L=qx1136Linha(q),C=[L.ex,L.ey,L.ez,L.er],A=qx1136Vale()&&agora-q.__qxO.t<2500?qx1136Alvo(q,q.__qxO,C):[0,0,false],k=1-Math.exp(-dt*c.vel);e.on=true;e.a+=(A[0]-e.a)*k;e.b+=(A[1]-e.b)*k;e.l=Math.max(0,Math.min(1,e.a/(c.olhoBaixa*Math.PI/180)))*c.palpebra;e.le=A[2];
+    const g=p.geo[q.nivel],G=qx1136Globos(g,C);if(!G)continue;const u=g.userData.olhar1136;if(Math.abs(u.a-e.a)+Math.abs(u.b-e.b)<.006&&!(Math.abs(e.a)+Math.abs(e.b)<.003&&(u.a||u.b)))continue;
+    u.a=Math.abs(e.a)<.003?0:e.a;u.b=Math.abs(e.b)<.003?0:e.b;const At=g.attributes.position,P=At.array,sa=Math.sin(u.a),ca=Math.cos(u.a),sb=Math.sin(u.b),cb=Math.cos(u.b);let de=1e9,ate=0;
+    for(const o of G){for(let i=0;i<o.n;i++){const x=o.b[i*3]-o.c[0],y=o.b[i*3+1]-o.c[1],z=o.b[i*3+2]-o.c[2],y1=y*ca+z*sa,z1=-y*sa+z*ca,j=(o.de+i)*3;P[j]=o.c[0]+x*cb+z1*sb;P[j+1]=o.c[1]+y1;P[j+2]=o.c[2]-x*sb+z1*cb;}de=Math.min(de,o.de);ate=Math.max(ate,o.de+o.n);}
+    qx1136Envia(At,de*3,ate*3);S.stats.olhos++;}}
+/* a faixa que sobe para a placa: junta com a que o rosto (piscar, boca) já tenha marcado neste quadro */
+function qx1136Envia(At,de,ate){const r=At.updateRange;if(At.__qxV===At.version&&r.count>0){ate=Math.max(ate,r.offset+r.count);de=Math.min(de,r.offset);}r.offset=de;r.count=ate-de;At.needsUpdate=true;At.__qxV=At.version;QX1136.stats.envios++;}
+/* ---------------- 5) INSTALAÇÃO ---------------- */
+(function(){const S=QX1136;if(!S.on){S.motivo='chave ?queixo1136=0';return;}
+  try{if(typeof GE1120==='undefined'||typeof ge1120Quadro!=='function'||typeof ge1120Rosto!=='function'||typeof ge1120RostoPoe!=='function'){S.motivo='sem o motor GE1120';return;}
+    if(!GE1120.on||!GE1120.posto){S.motivo='motor GE1120 desligado';return;}
+    const q0=ge1120Quadro;ge1120Quadro=function(){const r=q0.apply(this,arguments);try{if(S.on&&S.ligado&&GE1120.ativo)for(const q of GE1120.regs)if(q.velho&&q.malha&&q.malha.skeleton&&(!q.malha.skeleton.__qx1136||q.malha.skeleton.__qx1136.q!==q))qx1136Prende(q);}catch(e){qx1136Erro('prende',e);}return r;};
+    const r0=ge1120Rosto;ge1120Rosto=function(agora){try{qx1136Olhos(agora);}catch(e){qx1136Erro('olhos',e);}return r0.apply(this,arguments);};
+    /* a pálpebra acompanha o olhar para baixo, por baixo do piscar; o que não mudou não sobe outra vez */
+    const p0=ge1120RostoPoe;ge1120RostoPoe=function(g,pi,fa){let l=0;const M=g&&g.userData.morfos1120;try{const p=GE1120.P[g.userData.ge1120],e=p&&p.__qxE;if(!S.zera&&e&&e.on)l=e.l;}catch(x){}if(l>.01){pi=l+(1-l)*(pi||0);if(M&&M.em&&Math.abs((M.q1136||0)-pi)<.004&&Math.abs((M.f1136||0)-(fa||0))<.004)return false;}
+      if(M){M.q1136=pi||0;M.f1136=fa||0;}const A=g&&g.attributes&&g.attributes.position,r=A&&A.updateRange,a=r&&A.__qxV===A.version&&r.count>0?[r.offset,r.offset+r.count]:null,v=p0.call(this,g,pi,fa);
+      if(v&&A){if(a){r.count=Math.max(a[1],r.offset+r.count)-Math.min(a[0],r.offset);r.offset=Math.min(a[0],r.offset);}A.__qxV=A.version;}return v;};
+    const z0=ge1120RostoZera;ge1120RostoZera=function(){S.zera=true;try{return z0.apply(this,arguments);}finally{S.zera=false;}};
+    S.posto=true;}catch(e){qx1136Erro('instalar',e);S.motivo='erro ao instalar';}})();
+window.__queixo1136={get estado(){const S=QX1136;return !S.on?'desligado (?queixo1136=0)':(!S.posto?'fora: '+S.motivo:(S.ligado?'ligado':'desligado pelo gancho'));},get stats(){const s=Object.assign({},QX1136.stats);s.ms=+s.ms.toFixed(1);s.maxMs=+s.maxMs.toFixed(2);return s;},get erros(){return QX1136.erros.slice();},cfg:QX1136.cfg,
+  desliga(){QX1136.ligado=false;return 'desligado';},liga(){QX1136.ligado=QX1136.on;return this.estado;},
+  limite(id,o){for(const q of GE1120.regs)if(q.id===id){const L=qx1136Linha(q);if(o)Object.assign(L,o);return Object.assign({},L);}return null;},
+  info(){const g=x=>x===undefined?null:Math.round(x*573)/10;return {estado:this.estado,erros:this.erros,figuras:(typeof GE1120==='undefined'?[]:GE1120.regs).filter(q=>q.velho).map(q=>{const o=q.__qxO||{},e=q.p.__qxE||{},m=q.malha&&q.p.geo&&q.p.geo[q.nivel];return {id:q.id,preso:!!(q.malha&&q.malha.skeleton.__qx1136),tabela:!!QX1136_FIG[q.p.id],arfagem:[g(o.p),g(o.p2)],guinada:[g(o.y),g(o.y2)],olhos:[g(e.a),g(e.b)],palpebra:+(e.l||0).toFixed(2),le:!!e.le,globos:!!(m&&m.userData.globos1136)};})};}};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
