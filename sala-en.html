@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1129</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1130</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -183889,6 +183889,125 @@ function cg1138Entrou(){if(fadeOnAt||PERF130.busy)return false;cg1138Marca('entr
 window.__chegada1138={get estado(){const S=CG1138;if(!S.on)return 'desligado (?chegada1138=0)';if(!S.stats.instalado)return 'fora: '+S.stats.motivo;return !S.vivo?'terminado: '+S.stats.fim:(!cg1138Fase()?'à espera do fim do roubo':(S.cena?'cena '+S.cena.t.toFixed(1)+' s':(cg1138Pronta()?(S.subiu?'Fantasia pronta':'Fantasia na placa'):(buildIt&&buildKey==='fant'?'montando a Fantasia':'no Hall'))));},
  get stats(){return JSON.parse(JSON.stringify(CG1138.stats));},get erros(){return CG1138.erros.slice();},get fase(){return cg1138Fase();},get trava(){return cg1138Trava();},get dist(){return +cg1138Dist().toFixed(1);},cfg:CG1138.cfg,tempos:CG1138.T,
  teste:{pula:()=>cg1138Pula('teste'),t:v=>{const C=CG1138.cena;if(C&&v!==undefined){C.fixo=v!==null;if(C.fixo){C.t=v;cg1138Pose(v);}}return C?C.t:null;}}};
+
+/* ===================== v1132 · TRÊS ACERTOS DE LUZ NO CLÁSSICO, NO ALTO E NO ULTRA (bloco `AL1132`) =====================
+   PEDIDO (Luiz, 21/12): «melhorar luz, sombras e pós-processamento no motor atual»; em 22/12, vendo o levantamento (`ag870/luz1130`), «faça o que
+   julgar melhor». Itens A1, A2 e A3 do levantamento.
+   COMO ERA: (A1) o brilho (bloom) pegava tudo acima de 80 % de claridade com força 0,5: o mármore do Hall 1 estourava em poças brancas. (A2) o Alto
+   desenhava a sala quatro vezes por quadro e o Ultra cinco, cada vez refazendo todas as sombras, e um desses desenhos (o `beauty` do SAO) ia para um
+   alvo que ninguém lê. (A3) a mancha de sombra sob o leitor, os inimigos e os moradores (v199) era apagada quando havia mapa de sombra: onde a luz com
+   sombra não chega eles flutuavam; e as manchas da v462 ficavam por baixo do piso translúcido do Alto e do Ultra.
+   AGORA: (A1) o brilho olha a tinta do pixel. Branco neutro (mármore, papel) só brilha perto do branco cheio e com metade da força; claro amarelado
+   (vidro de lanterna, pedra junto da lâmpada) brilha a partir de 90 %; cor viva (chama, lampião, néon) e claro azulado (holograma) brilham como antes.
+   Nenhum pixel brilha mais do que brilhava.
+   (A2) as sombras são feitas na primeira passada do quadro e valem para as outras; o desenho perdido do SAO recebe uma cena vazia. A imagem é a mesma.
+   (A3) mancha própria, fraca, no chão, mais fraca ainda onde a luz com sombra chega; as da v462 passam por cima do piso translúcido.
+   NÃO MUDA: Papel e Leve (nada daqui age com `Q.lite`), saída linear, gama, SAO, foco, cor, e as opções de gráficos da edição de PC.
+   Chaves: ?alto1132=0 (tudo), ?alto1132bloom=0, ?alto1132passes=0, ?alto1132mancha=0. Gancho: window.__alto1132. */
+const AL1132_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const AL1132={on:!/[?&#]alto1132=0/i.test(AL1132_Q),bloom:!/[?&#]alto1132bloom=0/i.test(AL1132_Q),passes:!/[?&#]alto1132passes=0/i.test(AL1132_Q),mancha:!/[?&#]alto1132mancha=0/i.test(AL1132_Q),
+  cfg:{claro:.965,peso:.52,morno:.90,pesoMorno:.9,cor:.22,teto:24,forca:.85,forcaSol:.5},filtro:null,vazia:null,cenaSao:null,pool:[],cena:null,v:null,p:null,erros:[],
+  stats:{quadros:0,saoPulados:0,manchas:0,com462:0,cenas:0}};
+function al1132Erro(k,e){try{if(AL1132.erros.length<20)AL1132.erros.push(k+': '+String(e&&e.message||e).slice(0,200));}catch(x){}}
+
+/* A1 · filtro do brilho */
+function al1132Filtro(){
+  const A=AL1132,m=bloom.materialHighPassFilter;if(!m)return;const quer=A.on&&A.bloom;
+  if(!A.filtro){if(!quer)return;
+    const U=m.uniforms;U.claro1132={value:A.cfg.claro};U.peso1132={value:A.cfg.peso};U.cor1132={value:A.cfg.cor};U.morno1132={value:new THREE.Vector2(A.cfg.morno,A.cfg.pesoMorno)};
+    A.filtro={velho:m.fragmentShader,novo:`uniform sampler2D tDiffuse;uniform vec3 defaultColor;uniform float defaultOpacity,luminosityThreshold,smoothWidth,claro1132,peso1132,cor1132;uniform vec2 morno1132;varying vec2 vUv;
+void main(){vec4 texel=texture2D(tDiffuse,vUv);float v=dot(texel.xyz,vec3(.299,.587,.114));
+ float mx=max(texel.r,max(texel.g,texel.b)),mn=min(texel.r,min(texel.g,texel.b)),sat=(mx-mn)/max(mx,.001);
+ float antes=smoothstep(luminosityThreshold,luminosityThreshold+smoothWidth,v);
+ float lim=max(luminosityThreshold,claro1132);
+ float pedra=smoothstep(lim,lim+smoothWidth,v)*peso1132;
+ float m0=max(luminosityThreshold,morno1132.x),morna=smoothstep(m0,m0+.04,v)*morno1132.y;
+ float luz=max(smoothstep(cor1132,cor1132+.1,sat),smoothstep(.08,.14,(texel.b-texel.r)/max(mx,.001)));
+ float p=mix(mix(pedra,morna,smoothstep(.05,.11,sat)),antes,luz);
+ gl_FragColor=mix(vec4(defaultColor.rgb,defaultOpacity),texel,p);}`};}
+  const alvo=quer?A.filtro.novo:A.filtro.velho;if(m.fragmentShader!==alvo){m.fragmentShader=alvo;m.needsUpdate=true;}
+}
+function al1132Pesos(){
+  const A=AL1132,U=bloom.materialHighPassFilter.uniforms;if(!U.peso1132)return;
+  U.claro1132.value=A.cfg.claro;U.cor1132.value=A.cfg.cor;U.morno1132.value.set(A.cfg.morno,A.cfg.pesoMorno);
+  U.peso1132.value=(typeof AR945!=='undefined'&&AR945.fino)?1:A.cfg.peso;
+}
+
+/* A2 · sombras uma vez por quadro e SAO sem o desenho perdido */
+function al1132Compor(f0,quem,args){
+  const A=AL1132,S=renderer.shadowMap;
+  try{if(A.filtro)al1132Pesos();}catch(e){al1132Erro('pesos',e);}
+  if(!A.on||!A.passes||Q.lite||!S.enabled||!S.autoUpdate)return f0.apply(quem,args);
+  const nu=S.needsUpdate;S.autoUpdate=false;S.needsUpdate=true;A.stats.quadros++;
+  try{return f0.apply(quem,args);}finally{S.autoUpdate=true;S.needsUpdate=nu;}
+}
+
+/* A3 · mancha de contato fora do Leve */
+function al1132Visivel(o,sc){for(let p=o;p;p=p.parent){if(p===sc)return true;if(!p.visible)return false;}return false;}
+function al1132Cena(sc){
+  const A=AL1132,agora=performance.now(),q=Q.name+(Q.refl?'r':'');let C=A.cena;
+  if(C&&C.sc===sc&&C.q===q&&agora<C.ate)return C;
+  if(!C||C.sc!==sc||C.q!==q){al1132Volta462();C=A.cena={sc,q,n:0,ate:0,luzes:[],s462:[]};A.stats.cenas++;}
+  C.n++;C.ate=agora+(C.n<4?2500:12000);C.luzes.length=0;C.s462.length=0;let espelho=false;
+  sc.traverse(o=>{if(o.isLight){if(o.castShadow&&o.shadow)C.luzes.push(o);}
+    else if(o.isReflector){if(o.visible)espelho=true;}
+    else if(o.isMesh&&o.userData.sombra462)C.s462.push(o);});
+  const ordem=(Q.refl&&espelho)?1:-1;for(const o of C.s462){if(o.userData.ordem1132===undefined)o.userData.ordem1132=o.renderOrder;o.renderOrder=ordem===1?1:o.userData.ordem1132;}
+  return C;
+}
+function al1132Volta462(){
+  const C=AL1132.cena;if(!C)return;for(const o of C.s462)if(o.userData.ordem1132!==undefined)o.renderOrder=o.userData.ordem1132;AL1132.cena=null;
+}
+function al1132Sol(C,x,y,z){
+  const p=AL1132.p;let w=0;
+  for(const L of C.luzes){if(!L.visible||!(L.intensity>.05))continue;let k=0;
+    if(L.isDirectionalLight){p.set(x,y+.05,z).applyMatrix4(L.shadow.matrix);if(p.z>0&&p.z<1){const b=Math.min(p.x,1-p.x,p.y,1-p.y);k=Math.max(0,Math.min(1,b/.06))*Math.min(1,L.intensity/1.2);}}
+    else{p.setFromMatrixPosition(L.matrixWorld);const dx=x-p.x,dy=y-p.y,dz=z-p.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz),R=L.distance||25;
+      if(d<R){k=Math.pow(1-d/R,1.5)*Math.min(1,L.intensity/1.2);
+        if(L.isSpotLight){p.setFromMatrixPosition(L.target.matrixWorld);const ax=p.x-(x-dx),ay=p.y-(y-dy),az=p.z-(z-dz),n=Math.sqrt(ax*ax+ay*ay+az*az)*d||1;
+          const c=(ax*dx+ay*dy+az*dz)/n,c0=Math.cos(L.angle),c1=Math.cos(L.angle*(1-(L.penumbra||0)));k*=Math.max(0,Math.min(1,(c-c0)/Math.max(.001,c1-c0)));}}}
+    if(k>w)w=k;}
+  return w;
+}
+function al1132Tira(){const P=AL1132.pool;for(const b of P)if(b.parent)b.parent.remove(b);AL1132.stats.manchas=0;}
+function al1132Mancha(){
+  const A=AL1132,S=renderer.shadowMap,sc=(typeof ACTIVE!=='undefined')?ACTIVE:null;
+  if(!A.on||!A.mancha||Q.lite||!S.enabled||!sc){if(A.stats.manchas)al1132Tira();if(A.cena)al1132Volta462();return;}
+  if(!A.v){A.v=new THREE.Vector3();A.p=new THREE.Vector3();}
+  const C=al1132Cena(sc),v=A.v;let n=0,com=0;
+  for(const [o,tam,yF] of luz199Alvos()){
+    if(n>=A.cfg.teto)break;if(!o||!al1132Visivel(o,sc))continue;
+    const leitor=o===READER.g,bicho=o===GEAR.pet||o===GEAR.bicho;let f=1,esc=.96;
+    if(bicho){const s=(typeof C191!=='undefined')?C191.sombras[o===GEAR.pet?'pet':'bicho']:null;if(s&&s.parent===sc)continue;}
+    o.getWorldPosition(v);let y=v.y;
+    {let c=y;try{c=floorAt(v.x,v.z);}catch(e){}const h=y-c;if(yF===0)y=c;else if(h>((leitor||bicho)?0:.6)){y=c;if(h>.03){f*=Math.max(0,1-h/3);esc*=1+.18*Math.min(3,h);}}}
+    if(leitor)f*=readerOp;
+    else{let tem=false;for(const m of C.s462)if(m.visible){const e=m.matrixWorld.elements;if(!m.isInstancedMesh&&Math.abs(e[12]-v.x)<.5&&Math.abs(e[14]-v.z)<.5&&Math.abs(e[13]-y)<.6){tem=true;break;}}if(tem){com++;continue;}}
+    const sol=al1132Sol(C,v.x,y,v.z);f*=A.cfg.forca+(A.cfg.forcaSol-A.cfg.forca)*sol;if(f<.02)continue;
+    let b=A.pool[n];if(!b){b=A.pool[n]=luz199Blob(1);b.name='v1132 mancha de contato';b.layers.set(1);b.frustumCulled=true;}
+    if(b.parent!==sc){if(b.parent)b.parent.remove(b);sc.add(b);}
+    b.position.set(v.x,y+.013,v.z);const s=tam*esc;b.scale.set(s,s,1);b.material.opacity=f;b.userData.sol1132=sol;n++;
+  }
+  for(let i=n;i<A.pool.length;i++){const b=A.pool[i];if(b.parent)b.parent.remove(b);}
+  A.stats.manchas=n;A.stats.com462=com;
+}
+
+if(AL1132.on){
+  try{al1132Filtro();}catch(e){al1132Erro('filtro',e);}
+  try{const c0=composer.render;composer.render=function(){return al1132Compor(c0,this,arguments);};}catch(e){al1132Erro('ligar composer',e);}
+  try{AL1132.vazia=new THREE.Scene();AL1132.vazia.autoUpdate=false;
+    const r0=sao.render,o0=sao.renderOverride;
+    sao.render=function(){const A=AL1132;if(!A.on||!A.passes||this.supportsDepthTextureExtension)return r0.apply(this,arguments);
+      const sc=this.scene;A.cenaSao=sc;this.scene=A.vazia;A.stats.saoPulados++;try{return r0.apply(this,arguments);}finally{this.scene=sc;A.cenaSao=null;}};
+    sao.renderOverride=function(){if(AL1132.cenaSao)this.scene=AL1132.cenaSao;return o0.apply(this,arguments);};}catch(e){al1132Erro('ligar sao',e);}
+  try{if(typeof luz199Sombras==='function'&&LUZ199.on){const s0=luz199Sombras;luz199Sombras=function(){const r=s0.apply(this,arguments);try{al1132Mancha();}catch(e){al1132Erro('mancha',e);}return r;};}}catch(e){al1132Erro('ligar mancha',e);}
+}
+window.__alto1132={
+  get estado(){const A=AL1132;return A.on?{bloom:A.bloom,passes:A.passes,mancha:A.mancha,modo:Q.papel?'papel':Q.name,sombras:!!renderer.shadowMap.enabled,autoUpdate:renderer.shadowMap.autoUpdate,sao:sao.enabled,brilho:bloom.enabled,foco:bokeh.enabled}:'desligado (?alto1132=0)';},
+  get stats(){return JSON.parse(JSON.stringify(AL1132.stats));},get erros(){return AL1132.erros.slice();},cfg:AL1132.cfg,
+  poe(qual,v){const A=AL1132;if(!A.on||!/^(bloom|passes|mancha)$/.test(qual))return false;A[qual]=!!v;if(qual==='bloom')al1132Filtro();if(qual==='mancha')al1132Mancha();return A[qual];},
+  manchas(){return AL1132.pool.filter(b=>b.parent).map(b=>({x:+b.position.x.toFixed(2),y:+b.position.y.toFixed(3),z:+b.position.z.toFixed(2),forca:+b.material.opacity.toFixed(3),sol:+b.userData.sol1132.toFixed(2),tam:+b.scale.x.toFixed(2)}));},
+  conta(){const I=renderer.info,a=I.autoReset;I.autoReset=false;I.reset();try{composer.render();return {chamadas:I.render.calls,triangulos:I.render.triangles};}finally{I.autoReset=a;}}};
 
 window.__build434={revision:434,family:"web",edition:"en"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
