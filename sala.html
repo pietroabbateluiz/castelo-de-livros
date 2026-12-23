@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1130</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1131</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -184006,6 +184006,319 @@ window.__alto1132={
   poe(qual,v){const A=AL1132;if(!A.on||!/^(bloom|passes|mancha)$/.test(qual))return false;A[qual]=!!v;if(qual==='bloom')al1132Filtro();if(qual==='mancha')al1132Mancha();return A[qual];},
   manchas(){return AL1132.pool.filter(b=>b.parent).map(b=>({x:+b.position.x.toFixed(2),y:+b.position.y.toFixed(3),z:+b.position.z.toFixed(2),forca:+b.material.opacity.toFixed(3),sol:+b.userData.sol1132.toFixed(2),tam:+b.scale.x.toFixed(2)}));},
   conta(){const I=renderer.info,a=I.autoReset;I.autoReset=false;I.reset();try{composer.render();return {chamadas:I.render.calls,triangulos:I.render.triangles};}finally{I.autoReset=a;}}};
+
+/* ===================== v1133 · SOMBRA DE CONTATO NO CHÃO, ASSADA UMA VEZ POR SALA (bloco `SC1133`) =====================
+   PEDIDO (Luiz, 21/12): «melhorar luz, sombras e pós-processamento no motor atual»; em 22/12, vendo o levantamento (`ag870/luz1130`, item L1 e
+   maquete 1), «faça o que julgar melhor».
+   COMO ERA: no Leve não há mapas de sombra; só o leitor, os bichos, os NPCs e as peças da galeria têm uma mancha no chão. Mesas, colunas, baús,
+   balcões e rodapés pareciam soltos do piso.
+   AGORA: nas salas da tabela `SC1133_TAB`, depois de a sala estar pronta e parada, o bloco percorre em fatias de até 4 ms, no tempo livre, os
+   triângulos das peças PARADAS que ficam entre o piso e 1,25 m e anota, por casa de 4 a 8 cm, a altura mais baixa que cobre o chão. Três
+   borrões (contato, vão baixo, vão alto) viram uma textura de UM canal, posta numa malha rente ao piso que só existe onde há sombra e aparece
+   esmaecendo. A sala não é desenhada de novo para isso; por quadro só há o desenho dessa malha (uma chamada, em qualquer número de pisos).
+   PISOS: a altura vem do `floorY` da sala; cada piso plano com mais de 1,5 m² tem o seu borrão (o de baixo não suja o de cima); escada e rampa
+   ficam sem sombra. A malha sobe por cima de tapetes e lajes baixas (até 7 cm) e não existe onde não há piso opaco (água, vazio).
+   O QUE NÃO ENTRA: leitor, bichos, NPCs, inimigos, moedas e outros itens, folhas de porta, tampas, efeitos, vidro, capim, peças da galeria (têm a
+   mancha da v462) e tudo o que se mexer enquanto o bloco observa. Peça que muda de lugar ou some depois: a sombra é refeita.
+   SEM ESCURECER DUAS VEZES: a faixa de rodapé da v199, a mancha da v462 e as sombras pintadas no convés da v1106 são lidas, e a nova só completa
+   até a mais escura das duas. Salas com sombra pintada no próprio chão ficam fora da tabela.
+   MINHA SALA: enquanto o leitor decora, a sombra sai na primeira mudança e volta, refeita, quando ele termina.
+   MEMÓRIA: teto de 2 MB por sala, liberados ao sair. Só no Leve e, mais fraca, no Papel; no Clássico, no Alto e no Ultra não entra.
+   Chave: ?sombra1133=0. Gancho: window.__sombra1133. */
+const SC1133_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const SC1133={on:!/[?&#]sombra1133=0/i.test(SC1133_Q),manual:/[?&#]sombra1133=manual/i.test(SC1133_Q),S:null,fim:Infinity,mat:null,erros:[],
+  cfg:{fatia:4,H:1.25,pe:.07,texMax:1260000,lado:.04,nivelMin:1.5,espera:1600,folga:9000,observa:1500,surge:900,vigia:4000,refaz:8000,maxRefaz:14,confere:[25000,80000,200000],maxTri:9e6,
+    /* [altura que ainda conta (m), raio do borrão (m), força] */
+    oit:[[.14,.06,.55],[.55,.22,.5],[1.25,.6,.5]]},
+  stats:{salas:{},assadas:0,liberadas:0}};
+function sc1133Erro(k,e){try{if(SC1133.erros.length<20)SC1133.erros.push(k+': '+String(e&&e.message||e).slice(0,220));}catch(x){}}
+function sc1133Nr(k,f,q){let W=28,D=30;try{W=NR[k].W||W;D=NR[k].D||D;}catch(e){}const c=(x,z)=>x>-W/2&&x<W/2&&z>-D/2&&z<D/2;return Object.assign({a:[-W/2-.3,W/2+.3,-D/2-.3,D/2+.3],casca:c,f:f},q||{});}
+function sc1133Hall(n,f,q){const r=hallRadius(n);return Object.assign({a:[-r-.2,r+.2,-r-.2,r+.2],casca:(x,z)=>x*x+z*z<r*r,f:f,piso:null},q||{});}
+/* ---------- ONDE VALE: f = força no Leve, p = força no Papel (0 = não entra); a = área [x0,x1,z0,z1]; casca = dentro das paredes; piso = altura própria ---------- */
+const SC1133_TAB={
+  hall1:()=>sc1133Hall(1,.85),hall2:()=>sc1133Hall(2,.85),hall3:()=>sc1133Hall(3,.85),hall4:()=>sc1133Hall(4,.85),hall5:()=>sc1133Hall(5,.85),hall7:()=>sc1133Hall(7,.85),
+  lib:()=>({a:[-20.1,20.1,-21.5,21.5],casca:(x,z)=>x>-19.8&&x<19.8&&z>-21.21&&z<21.21,f:1}),
+  sci:()=>({a:[-29.8,19.8,-21.6,21.6],casca:(x,z)=>{const u=Math.abs(x+5),v=Math.abs(z);return v<21.2&&u*.8660254+v*.5<21.2;},f:.9,piso:null}),
+  vila:()=>sc1133Nr('vila',.9),
+  pessoal:()=>sc1133Nr('pessoal',.9),
+  cat:()=>({a:[-10.4,94,-38,38],f:.9,piso:(x,z)=>{const q=x<0?-x:x;if(q>9.4||z>-22.7)return 0;return z<-24.1&&q<8.8?.6:z<-23.4&&q<9.1?.4:.2;}}),
+  epistolar:()=>sc1133Nr('epistolar',.9)
+};
+function sc1133Chave(sc){try{if(CUR==='hall'){return HALLS[HALLN]&&HALLS[HALLN].scene===sc?'hall'+HALLN:null;}if(CUR!=='room'||!ROOM||ROOM.scene!==sc)return null;for(const k in SC1133_TAB)if(ROOMS[k]===ROOM)return k;}catch(e){}return null;}
+function sc1133T(){return performance.now()>=SC1133.fim;}
+
+/* ---------- 1) QUEM FAZ SOMBRA ---------- */
+const SC1133_NOME=/^(Minotauro|Ativo IA|Flecha|Ba[úu] Monstro|Pena colecion|O Leitor|Rival|Lote de sprites|Rel[íi]quia|Cora[çc][ãa]o extra|Moedas|Rubis|Inscri[çc]|Proj[ée]til|Vida da Vila|830 |474 |488 |541 |570 |v963|v966|v1133|v1138)/i,
+  SC1133_MATO=/capim|grama|relva|tufo|\berva|grass|shrub|fern|samambaia|folhas no|folha ca[ií]|p[ée]talas|serragem|poeira|n[ée]voa|fuma[çc]a/i,
+  SC1133_UD=['character','aiCharacter','npc','npc127','talkName127','mimico232','pena745','ally428','luz199','sombra462','coin','key','rival530','comp530','lote227','c449','fx','portal','reflector','lodPages','hitProxy','camProxy','fusao','collider','hull','companheiro','sc1133'];
+function sc1133Fora(S){const F=new Set(),add=o=>{if(o&&o.isObject3D)F.add(o);};
+  try{add(READER.g);add(GEAR.pet);add(GEAR.bicho);add(MARK);}catch(e){}
+  try{for(const k in CAV.salas)for(const q of CAV.salas[k].lista||[])add(q&&q.g);}catch(e){}
+  try{for(const k in NPC127.rooms)for(const q of NPC127.rooms[k]||[])add(q&&q.g);}catch(e){}
+  try{for(const k in G232.postos)for(const q of G232.postos[k]||[])if(q&&q.sombra462)add(q.m);}catch(e){}
+  try{for(const k in H236.postos)for(const q of H236.postos[k]||[])if(q&&q.sombra462)add(q.m);}catch(e){}
+  try{add(BOAR428.enemy&&BOAR428.enemy.g);}catch(e){}
+  try{for(const L of [CHESTS,CHESTS2])for(const k in L){const p=L[k]&&L[k].parts;if(p)add(p.lid);}}catch(e){}
+  try{const D=DEC128.rooms&&DEC128.rooms[S.k];if(D&&D.decor)add(D.decor);}catch(e){}
+  return F;}
+function sc1133Ver(o){return o.__fusaoVis!==undefined?o.__fusaoVis!==false:o.visible!==false;}
+function sc1133VerTudo(o,sc){for(let p=o;p&&p!==sc;p=p.parent){if(!p.parent)return false;if(!sc1133Ver(p)&&!sc1133Longe(p))return false;}return true;}
+/* a Minha Sala esconde de longe as peças miúdas (v499): para a sombra elas estão lá */
+function sc1133Longe(o){for(let p=o,i=0;p&&i<9;p=p.parent,i++)if(p.userData&&p.userData.vis499===false)return true;return false;}
+function* sc1133ColheG(S){
+  const sc=S.sc,F=sc1133Fora(S),L=[],J=[],pilha=[sc];let n=0;
+  while(pilha.length){const o=pilha.pop();if((++n&31)===0&&sc1133T())yield 'colher';
+    if(o!==sc){if(F.has(o)||S.vivo.has(o)||o.isLight||o.isSprite||o.isPoints||o.isLine||o.isSkinnedMesh||o.isReflector||o.isCamera)continue;
+      const u=o.userData||{};
+      if(o.isMesh&&!o.isInstancedMesh&&(u.sombra462||/^v199 · oclus|marcações do convés/.test(o.name||''))){if(o.visible)J.push(o);continue;}
+      try{if(PAPEL_HULLDE.has(o))continue;}catch(e){}
+      let mau=false;for(const k of SC1133_UD)if(u[k]){mau=true;break;}
+      if(mau||SC1133_NOME.test(o.name||''))continue;
+      if(!sc1133Ver(o)&&!sc1133Longe(o))continue;
+      if(Array.isArray(u.leaves))for(const p of u.leaves)if(p&&p.isObject3D)F.add(p);
+      if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position){const m=Array.isArray(o.material)?o.material[0]:o.material;
+        if(m&&m.visible!==false&&!m.wireframe&&!(m.transparent&&(m.opacity<.6||m.depthWrite===false))&&m.blending!==THREE.AdditiveBlending&&!SC1133_MATO.test((o.name||'')+' '+(m.name||''))&&!(o.isInstancedMesh&&o.count>6000))L.push(o);}}
+    const c=o.children;for(let i=0;i<c.length;i++)pilha.push(c[i]);}
+  S.pecas=L;S.ja=J;S.st.pecas=L.length;S.st.ja=J.length;}
+function sc1133Foto(L){const a=new Float32Array(L.length*4);for(let i=0;i<L.length;i++){const e=L[i].matrixWorld.elements;a[i*4]=e[12];a[i*4+1]=e[13];a[i*4+2]=e[14];a[i*4+3]=e[0]+2*e[2]+3*e[5]+(L[i].isInstancedMesh?L[i].instanceMatrix.version*7:0);}return a;}
+function sc1133Mexeu(L,a,i){const e=L[i].matrixWorld.elements,k=i*4;return Math.abs(e[12]-a[k])>.004||Math.abs(e[13]-a[k+1])>.004||Math.abs(e[14]-a[k+2])>.004||Math.abs(e[0]+2*e[2]+3*e[5]+(L[i].isInstancedMesh?L[i].instanceMatrix.version*7:0)-a[k+3])>.004;}
+function sc1133Rev(S){try{return DEC128.rooms[S.k].rev|0;}catch(e){return 0;}}
+function sc1133Conta(L){let n=L.length,s=0;for(const o of L){const e=o.matrixWorld.elements;s+=Math.round(e[12]*20)*3+Math.round(e[14]*20)*7+(o.geometry.attributes.position.count%997);}return n+'/'+s;}
+
+/* ---------- 2) O PISO: nível de cada casa em passos de 2 cm; SOL = fora das paredes ---------- */
+const SC1133_SOL=-32768;
+function* sc1133PisoG(S){const T=S.T,N=S.nx*S.nz,P=S.P=new Int16Array(N),casca=T.casca;let fy=T.piso;
+  if(fy===undefined){const R=ROOM;fy=CUR==='room'&&R&&typeof R.floorY==='function'?(x,z)=>R.floorY(x,z):null;}
+  const nv=(x,z)=>{if(casca&&!casca(x,z))return SC1133_SOL;if(!fy)return 0;const y=fy(x,z);return y>-300&&y<300?Math.round(y*50):SC1133_SOL;};
+  const B=8,nx=S.nx,nz=S.nz,t=S.t,X=i=>S.x0+(i+.5)*t,Z=j=>S.z0+(j+.5)*t;
+  for(let j=0;j<nz;j+=B){for(let i=0;i<nx;i+=B){
+      const a=nv(X(i),Z(j)),b=nv(X(i+B-1),Z(j)),c=nv(X(i),Z(j+B-1)),d=nv(X(i+B-1),Z(j+B-1)),e=nv(X(i+3.5),Z(j+3.5));
+      if(a===b&&a===c&&a===d&&a===e){if(a!==0)for(let q=0;q<B;q++)P.fill(a,(j+q)*nx+i,(j+q)*nx+i+B);}
+      else for(let q=0;q<B;q++)for(let p=0;p<B;p++)P[(j+q)*nx+i+p]=nv(X(i+p),Z(j+q));}
+    if(sc1133T())yield 'piso';}
+  /* níveis e a caixa de cada um, por corridas de casas iguais */
+  const M=new Map();for(let j=0;j<nz;j++){const o=j*nx;for(let i=0;i<nx;){const v=P[o+i];let e=i+1;while(e<nx&&P[o+e]===v)e++;if(v!==SC1133_SOL){let q=M.get(v);if(!q)M.set(v,q=[0,i,e-1,j,j]);q[0]+=e-i;if(i<q[1])q[1]=i;if(e-1>q[2])q[2]=e-1;q[4]=j;}i=e;}if((j&7)===7&&sc1133T())yield 'níveis';}
+  const min=SC1133.cfg.nivelMin/(t*t);S.caixa=M;S.niveis=[...M.entries()].filter(e=>e[1][0]>=min).sort((a,b)=>b[1][0]-a[1][0]).slice(0,12).map(e=>e[0]);
+  S.NL=new Set(S.niveis);
+  /* à beira de um desnível, uns 10 cm do piso de cima passam para o de baixo: a sombra de baixo encosta mesmo na parede do degrau (o corpo do piso de cima tapa a sobra) */
+  if(S.niveis.length>1){const P0=P.slice(),NL=S.NL,D=Math.max(1,Math.round(.1/t)),Dx=D*nx;yield 'níveis';for(let j=0;j<nz;j++){for(let i=0,o=j*nx;i<nx;i++,o++){const v=P0[o],a=i>=D?o-D:o,b=i<nx-D?o+D:o,c=j>=D?o-Dx:o,d=j<nz-D?o+Dx:o;if((P0[a]===v&&P0[b]===v&&P0[c]===v&&P0[d]===v)||!NL.has(v))continue;let m=v;for(let q=0;q<4;q++){const w=P0[q===0?a:q===1?b:q===2?c:d];if(w<m-4&&NL.has(w))m=w;}
+      if(m!==v){P[o]=m;const x=M.get(m);if(i<x[1])x[1]=i;if(i>x[2])x[2]=i;if(j<x[3])x[3]=j;if(j>x[4])x[4]=j;}}if((j&7)===7&&sc1133T())yield 'níveis';}}
+  let lo=Infinity,hi=-Infinity;for(const v of S.niveis){lo=Math.min(lo,v);hi=Math.max(hi,v);}S.y0=lo*.02-.12;S.y1=hi*.02+SC1133.cfg.H;S.st.niveis=S.niveis.map(v=>+(v*.02).toFixed(2));}
+
+/* ---------- 3) OS TRIÂNGULOS: A = altura mais baixa sobre a casa (255 = livre, 0 = maciço), C = altura do topo, V = piso visto (casas de 4 × 4) ---------- */
+function sc1133Casa(S,x,y,z,ma,fol){const i=((x-S.x0)/S.t)|0,j=((z-S.z0)/S.t)|0;if(x<S.x0||z<S.z0||i>=S.nx||j>=S.nz)return;const c=j*S.nx+i,p=S.P[c];
+  const fl=p===SC1133_SOL?S.yMin:p*.02,alto=ma-fl;if(alto<=S.pe)return;const ta=alto>=S.H?255:1+((alto/S.H*253)|0);if(ta>S.C[c])S.C[c]=ta;
+  let h=y-fl;if(h>=S.H)return;if(h<0)h=0;if(fol&&h<.4)h=.4;const q=1+((h/S.H*253)|0);if(q<S.A[c])S.A[c]=q;}
+function sc1133Linha(S,ax,ay,az,bx,by,bz,ma,fol){const dx=bx-ax,dy=by-ay,dz=bz-az,n=Math.min(6000,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/S.t*1.02));if(n<1){sc1133Casa(S,ax,Math.min(ay,by),az,ma,fol);return;}
+  for(let k=0;k<=n;k++){const f=k/n;sc1133Casa(S,ax+dx*f,ay+dy*f,az+dz*f,ma,fol);}}
+function sc1133Tri(S,ax,ay,az,bx,by,bz,cx,cy,cz,sig,fol){
+  const mi=ay<by?(ay<cy?ay:cy):(by<cy?by:cy),ma=ay>by?(ay>cy?ay:cy):(by>cy?by:cy);if(mi>S.y1||ma<S.y0)return;
+  const X0=Math.min(ax,bx,cx),X1=Math.max(ax,bx,cx),Z0=Math.min(az,bz,cz),Z1=Math.max(az,bz,cz);if(X1<S.x0||X0>S.x1||Z1<S.z0||Z0>S.z1)return;S.tri++;
+  const ny=(bz-az)*(cx-ax)-(bx-ax)*(cz-az),t=S.t;
+  /* piso visto: deitado e virado para cima */
+  if(ma-mi<.05&&ny*sig>0&&sig!==0){const nx=(by-ay)*(cz-az)-(bz-az)*(cy-ay),nz=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+    if(ny*ny>9*(nx*nx+nz*nz)){if(S.vidro!==null&&Math.abs(ny)>2&&S.vidro+.5>S.ordem)S.ordem=S.vidro+.5;if(Math.abs(ny)>t*t*64000)S.grandes.push([ax,ay,az,bx,by,bz,cx,cy,cz,t*4,S.vx,S.vz,X0,X1,Z0,Z1,ny,true,ma,fol]);else sc1133Encher(S,ax,ay,az,bx,by,bz,cx,cy,cz,t*4,S.vx,S.vz,X0,X1,Z0,Z1,ny,true,ma,fol);}}
+  if(ma<=S.yMin+S.pe)return;
+  if(X1-X0<t&&Z1-Z0<t){sc1133Casa(S,ax,mi,az,ma,fol);sc1133Casa(S,bx,mi,bz,ma,fol);sc1133Casa(S,cx,mi,cz,ma,fol);return;}
+  sc1133Linha(S,ax,ay,az,bx,by,bz,ma,fol);sc1133Linha(S,bx,by,bz,cx,cy,cz,ma,fol);sc1133Linha(S,cx,cy,cz,ax,ay,az,ma,fol);
+  if(Math.abs(ny)>t*t*8000)S.grandes.push([ax,ay,az,bx,by,bz,cx,cy,cz,t,S.nx,S.nz,X0,X1,Z0,Z1,ny,false,ma,fol]);else if(Math.abs(ny)>t*t*2)sc1133Encher(S,ax,ay,az,bx,by,bz,cx,cy,cz,t,S.nx,S.nz,X0,X1,Z0,Z1,ny,false,ma,fol);}
+function sc1133Encher(S,ax,ay,az,bx,by,bz,cx,cy,cz,t,nx,nz,X0,X1,Z0,Z1,ny,chao,ma,fol){
+  const x0=S.x0,z0=S.z0,gx=((by-ay)*(cz-az)-(bz-az)*(cy-ay))/-ny,gz=((bx-ax)*(cy-ay)-(by-ay)*(cx-ax))/-ny;
+  const j0=Math.max(0,Math.ceil((Z0-z0)/t-.5)),j1=Math.min(nz-1,Math.floor((Z1-z0)/t-.5));
+  for(let j=j0;j<=j1;j++){const z=z0+(j+.5)*t;let l=Infinity,r=-Infinity;
+    for(let e=0;e<3;e++){const px=e===0?ax:e===1?bx:cx,pz=e===0?az:e===1?bz:cz,qx=e===0?bx:e===1?cx:ax,qz=e===0?bz:e===1?cz:az;if((pz<=z&&qz>z)||(qz<=z&&pz>z)){const x=px+(qx-px)*(z-pz)/(qz-pz);if(x<l)l=x;if(x>r)r=x;}}
+    const i0=Math.max(0,Math.ceil((l-x0)/t-.5)),i1=Math.min(nx-1,Math.floor((r-x0)/t-.5));
+    for(let i=i0;i<=i1;i++){const x=x0+(i+.5)*t,y=ay+gx*(x-ax)+gz*(z-az);
+      if(chao){const p=S.P[Math.min(S.nz-1,j*4+2)*S.nx+Math.min(S.nx-1,i*4+2)];if(p===SC1133_SOL||!S.NL.has(p))continue;const h=y-p*.02;if(h>-.1&&h<=S.pe+.005){const q=101+Math.round(h*1000);if(q>S.V[j*nx+i])S.V[j*nx+i]=q;}}
+      else sc1133Casa(S,x,y,z,ma,fol);}}}
+/* triângulo grande (piso, estrado): às faixas de 8 casas */
+function* sc1133GrandesG(S){while(S.grandes.length){const a=S.grandes.pop(),z0=Math.max(a[14],S.z0),z1=Math.min(a[15],S.z1),d=a[9]*8;for(let k=Math.floor((z0-S.z0)/d);S.z0+k*d<=z1;k++){a[14]=Math.max(z0,S.z0+k*d);a[15]=Math.min(z1,S.z0+(k+1)*d-a[9]*.01);sc1133Encher.apply(null,[S].concat(a));if(sc1133T())yield 'triângulo grande';}}}
+const SC1133_ESC={Int16Array:1/32767,Uint16Array:1/65535,Int8Array:1/127,Uint8Array:1/255};
+function* sc1133MalhaG(S,o){const g=o.geometry,at=g.attributes.position,ia=!!at.isInterleavedBufferAttribute,arr=ia?at.data.array:at.array,pas=ia?at.data.stride:at.itemSize,off=ia?at.offset:0,nv=at.count;if(!arr||!nv)return;
+  const esc=at.normalized?(SC1133_ESC[arr.constructor.name]||1):1,ix=g.index?g.index.array:null,m0=Array.isArray(o.material)?o.material[0]:o.material;
+  const tot=ix?g.index.count:nv,d0=Math.max(0,g.drawRange?g.drawRange.start:0),d1=Math.min(tot,g.drawRange&&isFinite(g.drawRange.count)?d0+g.drawRange.count:tot),fol=!!(m0&&(m0.alphaTest>0||m0.alphaMap));
+  /* piso com transparência (o do Observatório, 86 %): a sombra tem de ser desenhada depois dele */
+  const opaco=!(m0&&m0.transparent&&m0.opacity<.8);S.vidro=m0&&m0.transparent?o.renderOrder||0:null;
+  let bs=g.boundingSphere;if(bs&&!(bs.radius>=0))bs=null;
+  const inst=o.isInstancedMesh?o.count:1,M=S.M,W=o.matrixWorld.elements,I=o.isInstancedMesh?o.instanceMatrix.array:null;let v=S.v;if(v.length<nv*3)v=S.v=new Float32Array(Math.ceil(nv*3.2));
+  if(inst*(d1-d0)/3>3e6)S.st.pesadas=(S.st.pesadas||0)+1;
+  for(let k=0;k<inst;k++){
+    if(I){const b=k*16;for(let c=0;c<4;c++){const a0=I[b+c*4],a1=I[b+c*4+1],a2=I[b+c*4+2],a3=I[b+c*4+3];for(let r=0;r<3;r++)M[c*4+r]=W[r]*a0+W[4+r]*a1+W[8+r]*a2+W[12+r]*a3;}}else for(let q=0;q<16;q++)M[q]=W[q];
+    if((k&31)===31&&sc1133T())yield 'instâncias';
+    if(bs){const c=bs.center,x=M[0]*c.x+M[4]*c.y+M[8]*c.z+M[12],y=M[1]*c.x+M[5]*c.y+M[9]*c.z+M[13],z=M[2]*c.x+M[6]*c.y+M[10]*c.z+M[14];
+      const r=bs.radius*Math.sqrt(Math.max(M[0]*M[0]+M[1]*M[1]+M[2]*M[2],M[4]*M[4]+M[5]*M[5]+M[6]*M[6],M[8]*M[8]+M[9]*M[9]+M[10]*M[10]));
+      if(y-r>S.y1||y+r<S.y0||x+r<S.x0||x-r>S.x1||z+r<S.z0||z-r>S.z1)continue;}
+    const det=M[0]*(M[5]*M[10]-M[9]*M[6])-M[4]*(M[1]*M[10]-M[9]*M[2])+M[8]*(M[1]*M[6]-M[5]*M[2]);if(!det&&!(M[0]||M[5]||M[10]))continue;
+    let ymin=Infinity;for(let i=0,p=off;i<nv;i++,p+=pas){const x=arr[p]*esc,y=arr[p+1]*esc,z=arr[p+2]*esc,Y=M[1]*x+M[5]*y+M[9]*z+M[13];v[i*3]=M[0]*x+M[4]*y+M[8]*z+M[12];v[i*3+1]=Y;v[i*3+2]=M[2]*x+M[6]*y+M[10]*z+M[14];if(Y<ymin)ymin=Y;if((i&1023)===1023&&sc1133T())yield 'vértices';}
+    if(ymin>S.y1)continue;S.st.malhas++;
+    const lado=m0&&m0.side===THREE.DoubleSide,sg=!opaco?0:det<0?-1:1;
+    for(let i=d0;i+2<d1;i+=3){const a=(ix?ix[i]:i)*3,b=(ix?ix[i+1]:i+1)*3,c=(ix?ix[i+2]:i+2)*3;
+      let s=sg;if(lado&&s){const ny=(v[b+2]-v[a+2])*(v[c]-v[a])-(v[b]-v[a])*(v[c+2]-v[a+2]);s=ny<0?-1:1;}
+      sc1133Tri(S,v[a],v[a+1],v[a+2],v[b],v[b+1],v[b+2],v[c],v[c+1],v[c+2],s,fol);
+      if(((i/3)&63)===63&&sc1133T())yield 'triângulos';}
+    if(S.grandes.length)yield* sc1133GrandesG(S);
+    S.lidos+=(d1-d0)/3;}}
+
+/* ---------- 4) O MIOLO: laço fechado de contato no chão com a peça por cima (coluna oca, balcão sem fundo) conta como maciço ---------- */
+function* sc1133MioloG(S){const nx=S.nx,nz=S.nz,N=nx*nz,A=S.A,C=S.C,P=S.P,lim=1+((S.pe/S.H*253)|0),v=new Uint8Array(N),fila=new Int32Array(N);let feitos=0;const areaCol=4/(S.t*S.t);
+  for(let k=0;k<N;k++){if(A[k]<=lim||P[k]===SC1133_SOL)v[k]=1;if((k&16383)===16383&&sc1133T())yield 'miolo';}
+  if(sc1133T())yield 'miolo';
+  for(let s=0;s<N;s++){if((s&8191)===0&&sc1133T())yield 'miolo';if(v[s])continue;let a=0,b=0,cob=0,bor=0,alt=0;fila[b++]=s;v[s]=1;
+    while(a<b){const c=fila[a++],i=c%nx;if(C[c])cob++;
+      if(i>0){const q=c-1;if(!v[q]){v[q]=1;fila[b++]=q;}else if(A[q]<=lim){bor++;if(C[q]===255)alt++;}}
+      if(i<nx-1){const q=c+1;if(!v[q]){v[q]=1;fila[b++]=q;}else if(A[q]<=lim){bor++;if(C[q]===255)alt++;}}
+      if(c>=nx){const q=c-nx;if(!v[q]){v[q]=1;fila[b++]=q;}else if(A[q]<=lim){bor++;if(C[q]===255)alt++;}}
+      if(c<N-nx){const q=c+nx;if(!v[q]){v[q]=1;fila[b++]=q;}else if(A[q]<=lim){bor++;if(C[q]===255)alt++;}}
+      if((a&2047)===0&&sc1133T())yield 'miolo';}
+    if(b>1&&(cob>=b*.7||(b<areaCol&&alt>=bor*.7&&bor>0))&&b<N*.02){for(let q=0;q<b;q++)A[fila[q]]=0;feitos++;}}
+  S.st.miolos=feitos;}
+
+/* ---------- 5) OS BORRÕES, um piso de cada vez ---------- */
+function* sc1133BorraG(src,tmp,nx,nz,r){const d=2*r+1,mul=65536/d;
+  for(let passo=0;passo<2;passo++){
+    for(let j=0;j<nz;j++){const o=j*nx;let s=0;for(let i=-r;i<=r;i++)s+=src[o+(i<0?0:i>=nx?nx-1:i)];for(let i=0;i<nx;i++){tmp[o+i]=(s*mul+32768)>>>16;const a=i-r,b=i+r+1;s+=src[o+(b>=nx?nx-1:b)]-src[o+(a<0?0:a)];}if((j&7)===7&&sc1133T())yield 'borrão';}
+    const S=new Int32Array(nx);for(let j=-r;j<=r;j++){const o=(j<0?0:j>=nz?nz-1:j)*nx;for(let i=0;i<nx;i++)S[i]+=tmp[o+i];}
+    for(let j=0;j<nz;j++){const o=j*nx,a=j-r,b=j+r+1,oa=(a<0?0:a)*nx,ob=(b>=nz?nz-1:b)*nx;for(let i=0;i<nx;i++){src[o+i]=(S[i]*mul+32768)>>>16;S[i]+=tmp[ob+i]-tmp[oa+i];}if((j&7)===7&&sc1133T())yield 'borrão';}}}
+function* sc1133SomaG(S){const {nx,nz,A,P,t}=S,N=nx*nz,out=S.out=new Uint8Array(N),O=SC1133.cfg.oit;let F=null;
+  /* fora das paredes é maciço só onde há parede de verdade (até meio metro atrás dela): a boca de um corredor não ganha faixa escura */
+  if(S.T.casca){F=new Uint8Array(N);const lim=1+((S.pe/S.H*253)|0);for(let k=0;k<N;k++){if(A[k]<=lim&&S.C[k]===255)F[k]=255;if((k&16383)===16383&&sc1133T())yield 'paredes';}yield* sc1133BorraG(F,new Uint8Array(N),nx,nz,Math.max(1,Math.round(.25/t)));}
+  for(const L of S.niveis){let [,i0,i1,j0,j1]=S.caixa.get(L);
+    const marg=Math.ceil(O[O.length-1][1]*2/t)+2;i0=Math.max(0,i0-marg);i1=Math.min(nx-1,i1+marg);j0=Math.max(0,j0-marg);j1=Math.min(nz-1,j1+marg);
+    const w=i1-i0+1,h=j1-j0+1,cob=new Uint8Array(w*h),tmp=new Uint8Array(w*h),luz=new Uint8Array(w*h).fill(255);
+    for(const [Hk,rk,fk] of O){const lut=new Uint8Array(256);for(let q=0;q<255;q++){const hh=q<2?0:(q-1)/253*S.H;lut[q]=Math.round(255*Math.max(0,1-hh/Hk));}
+      for(let j=0;j<h;j++){const o=(j+j0)*nx+i0,oo=j*w;for(let i=0;i<w;i++){const p=P[o+i];cob[oo+i]=p===L?lut[A[o+i]]:p===SC1133_SOL?(F&&F[o+i]?255:0):p>L+3?Math.min(255,(p-L)*.02/Hk*300):0;}if((j&7)===7&&sc1133T())yield 'cobertura';}
+      yield* sc1133BorraG(cob,tmp,w,h,Math.max(1,Math.round(rk/t)));
+      const f16=Math.round(fk*257);for(let k=0,n=w*h;k<n;k++){luz[k]=(luz[k]*(65536-cob[k]*f16)+32768)>>>16;if((k&16383)===16383&&sc1133T())yield 'soma';}}
+    for(let j=0;j<h;j++){const o=(j+j0)*nx+i0,oo=j*w;for(let i=0;i<w;i++)if(P[o+i]===L){const a=255-luz[oo+i];out[o+i]=A[o+i]===0?a*.4:a;}if((j&7)===7&&sc1133T())yield 'passar';}}}
+
+/* ---------- 6) O QUE JÁ ESTÁ ESCURO: faixa da v199, mancha da v462, marcações da v1106 → a nova só completa ---------- */
+function sc1133Rampa(p,v){if(v<=p[0][0])return p[0][1];for(let i=1;i<p.length;i++)if(v<=p[i][0]){const a=p[i-1],b=p[i];return a[1]+(b[1]-a[1])*(v-a[0])/(b[0]-a[0]);}return p[p.length-1][1];}
+const SC1133_R=[[[0,.56],[.35,.27],[1,0]],[[.06,1],[.45,.55],[1,0]],[[0,.78],[.45,.5],[.8,.14],[1,0]],[[0,.8],[.25,.46],[.65,.13],[1,0]]];
+function sc1133Tinta(o){const n=o.name||'';
+  if(/^v199/.test(n))return (u,v)=>sc1133Rampa(SC1133_R[0],1-v);
+  if(o.userData.sombra462){const op=o.material&&o.material.opacity||.42;return (u,v)=>op*sc1133Rampa(SC1133_R[1],Math.hypot(u-.5,v-.5)/.485);}
+  try{const c=DA1106_MC,R=c.somR,L=c.somL;return (u,v)=>{const x=u*2048,y=(1-v)*1024;
+    if(y>=R[0]&&y<=R[1]&&x>=R[2]&&x<=R[3])return sc1133Rampa(SC1133_R[2],Math.hypot(x-(R[2]+R[3])/2,y-(R[0]+R[1])/2)/124);
+    if(y>=L[0]&&y<=L[1]&&x>=L[2]&&x<=L[3])return sc1133Rampa(SC1133_R[3],(L[1]-y)/(L[1]-L[0]));return 0;};}catch(e){return null;}}
+function* sc1133JaG(S){if(!S.ja.length)return;const J=new Uint8Array(S.nx*S.nz),{nx,nz,t,x0,z0}=S;let tem=false;
+  for(const o of S.ja){const f=sc1133Tinta(o),g=o.geometry,p=g.attributes.position,uv=g.attributes.uv;if(!f||!uv)continue;const ix=g.index?g.index.array:null,n=ix?g.index.count:p.count,q=[0,1,2].map(()=>new THREE.Vector3()),W=o.matrixWorld;
+    for(let k=0;k+2<n;k+=3){const id=[0,1,2].map(e=>ix?ix[k+e]:k+e);for(let e=0;e<3;e++)q[e].fromBufferAttribute(p,id[e]).applyMatrix4(W);const [a,b,c]=q,den=(b.z-c.z)*(a.x-c.x)+(c.x-b.x)*(a.z-c.z);if(Math.abs(den)<1e-9)continue;
+      const U=id.map(e=>uv.getX(e)),V=id.map(e=>uv.getY(e));
+      const i0=Math.max(0,Math.floor((Math.min(a.x,b.x,c.x)-x0)/t)),i1=Math.min(nx-1,Math.ceil((Math.max(a.x,b.x,c.x)-x0)/t)),j0=Math.max(0,Math.floor((Math.min(a.z,b.z,c.z)-z0)/t)),j1=Math.min(nz-1,Math.ceil((Math.max(a.z,b.z,c.z)-z0)/t));
+      if(!f(U[0],V[0])&&!f(U[1],V[1])&&!f(U[2],V[2])&&!f((U[0]+U[1]+U[2])/3,(V[0]+V[1]+V[2])/3))continue;
+      for(let j=j0;j<=j1;j++){const z=z0+(j+.5)*t;for(let i=i0;i<=i1;i++){const x=x0+(i+.5)*t,l=((b.z-c.z)*(x-c.x)+(c.x-b.x)*(z-c.z))/den,m=((c.z-a.z)*(x-c.x)+(a.x-c.x)*(z-c.z))/den,r=1-l-m;if(l<-.001||m<-.001||r<-.001)continue;
+          const e=Math.round(255*f(l*U[0]+m*U[1]+r*U[2],l*V[0]+m*V[1]+r*V[2]));if(e>J[j*nx+i]){J[j*nx+i]=e;tem=true;}}if((j&7)===7&&sc1133T())yield 'já escuro';}}}
+  if(!tem)return;const f=S.T.f,O=S.out;let tirou=0;for(let k=0,n=J.length;k<n;k++){const e=J[k];if(e&&O[k]){const m=O[k]/255*f,r=Math.max(0,1-(1-m)/(1-Math.min(.98,e/255)));const novo=Math.round(r/f*255);tirou+=O[k]-novo;O[k]=novo;}if((k&16383)===16383&&sc1133T())yield 'completar';}
+  S.st.tirou=Math.round(tirou/255*t*t*10)/10;}
+
+/* ---------- 7) A MALHA: quadros de 16 casas onde há sombra; perto de degrau ou tapete, de 4 em 4. A altura é por ponto da grade (a maior das casas
+   vizinhas do mesmo piso): os quadros emendam sem fresta ---------- */
+function* sc1133GeoG(S){const {nx,nz,t,x0,z0,out,P,V,vx,vz}=S,pos=[],uv=[],idx=[],mapa=new Map(),K=16,tx=nx/K,tz=nz/K,NV=V.length;let quadros=0;
+  /* tampo baixo e pequeno (pé de mesa, livro no chão) não é piso: acima de 1,2 cm só conta o que cobre mais de 1,5 m² (tapete, soalho) */
+  const Q=new Uint32Array(256);for(let c=0;c<NV;c++)Q[V[c]]++;let base=101;for(let h=1;h<256;h++)if(Q[h]>Q[base])base=h;
+  const ja=new Uint8Array(NV),fila=[],min=1.5/(16*t*t);for(let s=0;s<NV;s++){if((s&4095)===4095&&sc1133T())yield 'piso visto';if(V[s]<=113||ja[s])continue;fila.length=0;fila.push(s);ja[s]=1;
+    for(let a=0;a<fila.length;a++){const c=fila[a],i=c%vx;for(let d=0;d<4;d++){const q=d===0?c-1:d===1?c+1:d===2?c-vx:c+vx;if((d===0&&!i)||(d===1&&i===vx-1)||q<0||q>=NV||ja[q]||V[q]<=113||Math.abs(V[q]-V[c])>6)continue;ja[q]=1;fila.push(q);}}
+    if(fila.length<min)for(const c of fila)V[c]=base;}
+  /* o piso visto escorre uma casa para os lados (a casa cortada pela parede não tem o centro no piso) */
+  const V2=new Uint8Array(NV),N2=new Int16Array(NV);for(let j=0;j<vz;j++){for(let i=0;i<vx;i++){const c=j*vx+i;let m=V[c];if(!m)for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const p=i+a,q=j+b;if(p>=0&&q>=0&&p<vx&&q<vz&&V[q*vx+p]>m)m=V[q*vx+p];}V2[c]=m;N2[c]=P[(j*4+2)*nx+i*4+2];}if((j&7)===7&&sc1133T())yield 'piso visto';}
+  const alt=(I,J,p)=>{let m=0,g=0;for(let b=-1;b<1;b++)for(let a=-1;a<1;a++){const i=I+a,j=J+b;if(i<0||j<0||i>=vx||j>=vz)continue;const h=V2[j*vx+i];if(h>g)g=h;if(h>m&&N2[j*vx+i]===p)m=h;}return p*.02+((m||g||base)-101)*.001+.006;};
+  const vert=(i,j,y)=>{const k=(j*(nx+1)+i)*4096+Math.round(y*200)+800;let q=mapa.get(k);if(q===undefined){q=pos.length/3;mapa.set(k,q);pos.push(x0+i*t,y,z0+j*t);uv.push(i/nx,j/nz);}return q;},pt=(i,j,p)=>vert(i,j,alt(i/4,j/4,p));
+  const poe=(a,b,c,d)=>{idx.push(a,b,c,a,c,d);quadros++;},quad=(i0,i1,j0,j1,p)=>poe(pt(i0,j0,p),pt(i0,j1,p),pt(i1,j1,p),pt(i1,j0,p));
+  const tipo=new Uint8Array(tx*tz),niv=new Int16Array(tx*tz);
+  for(let J=0;J<tz;J++)for(let I=0;I<tx;I++){if((I&7)===7&&sc1133T())yield 'malha';let n0=null,misto=false;
+      for(let j=J*K;j<J*K+K;j++)for(let o=j*nx+I*K,e=o+K;o<e;o++)if(out[o]>3){if(n0===null)n0=P[o];else if(P[o]!==n0)misto=true;}
+      if(n0===null)continue;let lo=255,hi=0;for(let b=0;b<4;b++)for(let a=0;a<4;a++){const h=V2[(J*4+b)*vx+I*4+a];if(h<lo)lo=h;if(h>hi)hi=h;}
+      if(hi){niv[J*tx+I]=n0;tipo[J*tx+I]=!misto&&lo&&hi-lo<=4?1:2;}}
+  const mi=(I,J)=>I>=0&&J>=0&&I<tx&&J<tz&&tipo[J*tx+I]===2,B=[];
+  for(let J=0;J<tz;J++)for(let I=0;I<tx;I++){if((I&7)===7&&sc1133T())yield 'malha';const tp=tipo[J*tx+I],i0=I*K,j0=J*K,i1=i0+K,j1=j0+K;if(!tp)continue;
+      if(tp===1){const p=niv[J*tx+I],L=[mi(I-1,J),mi(I,J+1),mi(I+1,J),mi(I,J-1)];if(!L[0]&&!L[1]&&!L[2]&&!L[3]){quad(i0,i1,j0,j1,p);continue;}
+        /* vizinho miúdo: os pontos dele entram na borda, em leque a partir do meio */
+        B.length=0;for(let k=0;k<16;k++){const l=k>>2,m=(k&3)*4;if(!m||L[l])B.push(l===0?pt(i0,j0+m,p):l===1?pt(i0+m,j1,p):l===2?pt(i1,j1-m,p):pt(i1-m,j0,p));}
+        const o=pt(i0+8,j0+8,p);for(let k=0;k<B.length;k++)idx.push(o,B[k],B[(k+1)%B.length]);quadros++;continue;}
+      for(let b=0;b<4;b++)for(let a=0;a<4;a++){if(!V2[(J*4+b)*vx+I*4+a])continue;const u=i0+a*4,w=j0+b*4,p0=P[w*nx+u];let nv=null,mais=null,igual=true;
+        for(let j=w;j<w+4;j++)for(let i=u;i<u+4;i++){const o=j*nx+i,p=P[o];if(p!==p0)igual=false;if(out[o]>3){if(nv===null)nv=p;else if(p!==nv)(mais||(mais=new Set([nv]))).add(p);}}
+        if(nv===null)continue;if(igual){quad(u,u+4,w,w+4,nv);continue;}
+        for(const p of mais||[nv]){let a0=9,a1=-1,b0=9,b1=-1;for(let j=0;j<4;j++)for(let i=0;i<4;i++)if(P[(w+j)*nx+u+i]===p){if(i<a0)a0=i;if(i>a1)a1=i;if(j<b0)b0=j;if(j>b1)b1=j;}
+          const y=alt(I*4+a+(a0+a1>3?1:0),J*4+b+(b0+b1>3?1:0),p);poe(vert(u+a0,w+b0,y),vert(u+a0,w+b1+1,y),vert(u+a1+1,w+b1+1,y),vert(u+a1+1,w+b0,y));}}}
+  yield 'malha';S.st.quadros=quadros;if(!quadros)return null;const g=new THREE.BufferGeometry(),nv=pos.length/3;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(uv),2));
+  g.setIndex(new THREE.BufferAttribute(nv>65535?new Uint32Array(idx):new Uint16Array(idx),1));const ym=(S.y0+S.y1)/2;g.boundingSphere=new THREE.Sphere(new THREE.Vector3((S.x0+S.x1)/2,ym,(S.z0+S.z1)/2),Math.hypot(S.x1-S.x0,S.y1-S.y0,S.z1-S.z0)/2+.5);S.st.kbMalha=Math.round((nv*20+idx.length*(nv>65535?4:2))/1024);return g;}
+
+/* ---------- 8) ASSAR ---------- */
+function sc1133Ligar(S,g){const n4=S.nx*S.nz;let tex=S.tex;
+  if(tex&&tex.image.width===S.nx&&tex.image.height===S.nz){tex.image.data=S.out;tex.needsUpdate=true;}
+  else{if(tex)tex.dispose();tex=S.tex=new THREE.DataTexture(S.out,S.nx,S.nz,THREE.AlphaFormat,THREE.UnsignedByteType);tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.anisotropy=2;tex.unpackAlignment=1;tex.flipY=false;tex.name='v1133 sombra';tex.onUpdate=x=>{if(x.image)x.image.data=null;};tex.needsUpdate=true;}
+  if(!S.mat){const m=S.mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});m.name='v1133 sombra de contato';m.userData.papelKeep=true;m.userData.t160Unico=true;}
+  S.mat.map=tex;
+  if(S.mesh){const v=S.mesh.geometry;S.mesh.geometry=g;v.dispose();}
+  else{const m=S.mesh=new THREE.Mesh(g,S.mat);m.name='v1133 · sombra de contato no chão';Object.assign(m.userData,{fx:true,noCam:true,papelKeep:true,papelKeepGeo:true,sc1133:true});m.__fusaoMoveu=9;m.raycast=()=>{};m.layers.set(1);m.castShadow=m.receiveShadow=false;m.matrixAutoUpdate=false;S.sc.add(m);m.updateMatrixWorld(true);}
+  S.mesh.renderOrder=S.ordem;S.st.ordem=S.ordem;
+  S.st.kbTextura=Math.round(n4*4/3/1024);S.st.mb=+((n4*4/3+(S.st.kbMalha||0)*1024)/1048576).toFixed(2);}
+function* sc1133AssaG(S){const c=SC1133.cfg,T=S.T;S.st={pecas:0,malhas:0,ms:0,fatias:0,maior:0,maiorEm:'',refeitas:(S.st&&S.st.refeitas)||0,porFase:{}};
+  yield* sc1133ColheG(S);
+  /* quem se mexe num segundo e meio (e pelo menos quatro quadros) não é peça parada */
+  const L=S.pecas,f=sc1133Foto(L),q=()=>{try{return renderer.info.render.frame;}catch(e){return performance.now()/16;}},q0=q();for(let k=0;k<5&&(!k||q()-q0<4);k++){yield {dorme:c.observa};if(S.fim)return;}const fica=[];let v=0;for(let i=0;i<L.length;i++){if(sc1133Mexeu(L,f,i)){S.vivo.add(L[i]);v++;}else if(L[i].parent)fica.push(L[i]);}S.pecas=fica;S.st.mexem=v;S.foto=sc1133Foto(fica);S.conta=sc1133Conta(fica);S.rev=sc1133Rev(S);yield 'observar';
+  const [ax0,ax1,az0,az1]=T.a,t=S.t=Math.max(c.lado,Math.sqrt((ax1-ax0)*(az1-az0)/c.texMax));S.nx=Math.ceil((ax1-ax0)/t/16)*16;S.nz=Math.ceil((az1-az0)/t/16)*16;S.x0=ax0;S.z0=az0;S.x1=ax0+S.nx*t;S.z1=az0+S.nz*t;S.H=c.H;S.pe=c.pe;
+  S.st.casa=+(t*100).toFixed(1);S.st.tela=S.nx+'×'+S.nz;
+  yield* sc1133PisoG(S);if(!S.niveis.length)return;
+  let lo=Infinity;for(const p of S.niveis)lo=Math.min(lo,p);S.yMin=lo*.02;
+  S.A=new Uint8Array(S.nx*S.nz).fill(255);S.C=new Uint8Array(S.nx*S.nz);S.vx=S.nx/4;S.vz=S.nz/4;S.V=new Uint8Array(S.vx*S.vz);S.M=new Float64Array(16);S.v=new Float32Array(9000);S.tri=0;S.lidos=0;S.grandes=[];S.ordem=-3;S.vidro=null;yield 'telas';
+  for(const o of fica){if(S.lidos>c.maxTri){S.st.cortou=true;break;}yield* sc1133MalhaG(S,o);if(sc1133T())yield 'peças';}
+  S.st.triLidos=S.lidos|0;S.st.triPerto=S.tri;S.v=null;
+  yield* sc1133MioloG(S);yield* sc1133SomaG(S);yield* sc1133JaG(S);
+  const g=yield* sc1133GeoG(S);if(SC1133.guarda){yield 'antes de guardar';SC1133.guarda(S);yield 'guardar (só no teste)';}
+  S.A=S.C=S.V=S.P=null;yield 'antes de ligar';
+  if(g){sc1133Ligar(S,g);S.out=null;yield 'ligar';try{renderer.initTexture(S.tex);}catch(e){}yield 'subir';}
+  return !!g;}
+
+/* ---------- 9) QUANDO: espera a sala ficar pronta, corre no tempo livre, vigia o que muda, some ao sair ---------- */
+function sc1133Ativa(S){return !!S&&SC1133.S===S&&!S.fim&&ACTIVE===S.sc&&Q.lite;}
+function sc1133Solta(){const S=SC1133.S;SC1133.S=null;if(!S)return;S.fim=true;clearTimeout(S.tm);clearTimeout(S.tv);
+  try{if(S.mesh){if(S.mesh.parent)S.mesh.parent.remove(S.mesh);S.mesh.geometry.dispose();}if(S.tex){S.tex.dispose();S.tex.image={data:null,width:1,height:1};}if(S.mat)S.mat.dispose();}catch(e){sc1133Erro('soltar',e);}
+  S.mesh=S.tex=S.mat=S.A=S.C=S.V=S.P=S.out=S.v=S.it=S.pecas=S.foto=S.ja=null;SC1133.stats.liberadas++;}
+function sc1133Forca(S){return Q.papel?(S.T.p!==undefined?S.T.p:.4):S.T.f;}
+function sc1133Esmaece(S){const m=S.mesh;if(!m)return;m.visible=true;let t0=0;const de=S.mat.opacity;
+  m.onBeforeRender=function(){const a=performance.now();if(!t0)t0=a;const k=Math.min(1,(a-t0)/SC1133.cfg.surge),alvo=S.alvo?sc1133Forca(S):0;S.mat.opacity=de+(alvo-de)*k*k*(3-2*k);if(k>=1){m.onBeforeRender=function(){};if(!S.alvo)setTimeout(()=>{if(!S.fim&&S.mesh&&!S.alvo)S.mesh.visible=false;},0);}};}
+function sc1133Pronta(S){const a=performance.now()-S.t0,c=SC1133.cfg;if(a<c.espera||fadeOnAt||PERF130.busy||document.hidden)return false;try{if(!LOAD424.finished)return false;}catch(e){}
+  if(a>c.folga*2)return true;let F=null;try{F=FUSAO.cenas.get(S.sc);if(!FUSAO.desligada&&a<c.folga&&CUR_GENRE!=='minha'&&(!F||F.fase!=='vigia'))return false;}catch(e){}
+  try{if(FAT818.atual||FAT818.fila.length||QUIET434.job)return false;}catch(e){}return true;}
+function sc1133Pede(S,ms){clearTimeout(S.tm);S.pedido=true;S.tm=setTimeout(()=>{try{if(!sc1133Ativa(S))return;if(!sc1133Pronta(S)){sc1133Pede(S,600);return;}S.pedido=false;S.it=sc1133AssaG(S);S.estado='assando';S.t1=performance.now();sc1133Agenda(S,0);}catch(e){sc1133Erro('pedir',e);}},ms);}
+function sc1133Agenda(S,ms){if(S.direto){S.dorme=ms;return;}if(ms>0){S.tm=setTimeout(()=>sc1133Agenda(S,0),ms);return;}if(typeof requestIdleCallback==='function')requestIdleCallback(d=>sc1133Passo(S,d),{timeout:160});else S.tm=setTimeout(()=>sc1133Passo(S,null),20);}
+function sc1133Passo(S,d){if(!sc1133Ativa(S)||!S.it)return;if(fadeOnAt||PERF130.busy||document.hidden){sc1133Agenda(S,300);return;}
+  let orc=SC1133.cfg.fatia;try{if(d&&!d.didTimeout)orc=Math.max(1.5,Math.min(orc,d.timeRemaining()-1));}catch(e){}
+  const t0=performance.now();SC1133.fim=t0+orc;let r=null,dorme=0,fase='';
+  try{do{const a=performance.now();r=S.it.next();const g=performance.now()-a,k=S.fase||'início';if(S.st&&S.st.porFase){const q=S.st.porFase[k]||(S.st.porFase[k]=[0,0]);q[0]+=g;if(g>q[1])q[1]=g;}if(r.done)break;if(r.value&&r.value.dorme)dorme=r.value.dorme;else fase=S.fase=r.value;}while(!dorme&&performance.now()<SC1133.fim);}
+  catch(e){sc1133Erro('assar '+S.k+' '+S.fase,e);S.it=null;S.estado='erro';SC1133.fim=Infinity;return;}
+  const g=performance.now()-t0;SC1133.fim=Infinity;S.st.ms+=g;S.st.fatias++;if(g>S.st.maior){S.st.maior=g;S.st.maiorEm=fase||'fim';}
+  if(!r.done){sc1133Agenda(S,dorme);return;}
+  S.it=null;S.fase='';S.estado=r.value?'pronta':'sem sombra';const st=S.st;st.ms=+st.ms.toFixed(1);st.maior=+st.maior.toFixed(1);st.demora=Math.round(performance.now()-S.t1);st.aposEntrar=Math.round(performance.now()-S.t0);for(const k in st.porFase)st.porFase[k]=st.porFase[k].map(v=>+v.toFixed(1));
+  SC1133.stats.assadas++;SC1133.stats.salas[S.k]=st;S.ult=performance.now();if(S.mesh){S.alvo=1;sc1133Esmaece(S);}sc1133Vigia(S);}
+/* de 4 em 4 s (1 em 1 enquanto se decora): alguma peça saiu do lugar ou sumiu? aos 25, 80 e 200 s: entrou alguma peça nova? */
+function sc1133Vigia(S){clearTimeout(S.tv);const ed=()=>{try{return !!SALA_ED.ativo;}catch(e){return false;}};S.tv=setTimeout(()=>{try{if(!sc1133Ativa(S))return;if(S.it||S.confere||S.pedido){sc1133Vigia(S);return;}const a=performance.now();
+    if(fadeOnAt||PERF130.busy||document.hidden){sc1133Vigia(S);return;}
+    let mudou=0;const L=S.pecas||[];for(let i=0;i<L.length;i++){const o=L[i];if(sc1133Mexeu(L,S.foto,i)){S.vivo.add(o);mudou++;}else if(!sc1133VerTudo(o,S.sc)){mudou++;const n=(S.some.get(o)||0)+1;S.some.set(o,n);if(n>1)S.vivo.add(o);}}
+    if(S.rev!==sc1133Rev(S)&&(ed()||S.k==='pessoal')){mudou++;S.suja=true;}
+    S.st.vigiaMs=+(performance.now()-a).toFixed(2);
+    if(mudou||S.suja){if(ed()){S.suja=true;S.vivo=new Set();if(S.alvo){S.alvo=0;sc1133Esmaece(S);}}
+      else if(S.st.refeitas<SC1133.cfg.maxRefaz&&a-S.ult>(S.suja?0:SC1133.cfg.refaz)){if(S.suja)S.vivo=new Set();S.suja=false;S.st.refeitas++;S.st.mudou=mudou;sc1133Pede(S,S.alvo?300:900);sc1133Vigia(S);return;}}
+    else if(!ed()&&S.nc<SC1133.cfg.confere.length&&a-S.t0>SC1133.cfg.confere[S.nc]){S.nc++;S.confere=sc1133ConfereG(S);sc1133ConferePasso(S);}
+    sc1133Vigia(S);}catch(e){sc1133Erro('vigiar',e);}},ed()?1000:SC1133.cfg.vigia);}
+function* sc1133ConfereG(S){const X={k:S.k,sc:S.sc,vivo:S.vivo,st:{}};yield* sc1133ColheG(X);yield 'conferir';return sc1133Conta(X.pecas);}
+function sc1133ConferePasso(S){const f=d=>{if(!sc1133Ativa(S)||!S.confere)return;const t0=performance.now();SC1133.fim=t0+SC1133.cfg.fatia;let r;try{do{r=S.confere.next();}while(!r.done&&performance.now()<SC1133.fim);}catch(e){sc1133Erro('conferir',e);S.confere=null;SC1133.fim=Infinity;return;}SC1133.fim=Infinity;const g=performance.now()-t0;if(g>(S.st.confereMaior||0))S.st.confereMaior=+g.toFixed(1);
+    if(!r.done){sc1133ConferePasso(S);return;}S.confere=null;S.st.conferidas=(S.st.conferidas||0)+1;if(r.value!==S.conta&&S.st.refeitas<SC1133.cfg.maxRefaz){S.st.refeitas++;S.st.mudou=[S.conta,r.value];sc1133Pede(S,100);}};
+  if(typeof requestIdleCallback==='function')requestIdleCallback(f,{timeout:400});else setTimeout(f,40);}
+function sc1133Entra(sc){try{if(!SC1133.on)return;const S0=SC1133.S,k=Q.lite&&sc===ACTIVE?sc1133Chave(sc):null;if(S0&&S0.sc===sc&&S0.k===k){if(S0.mesh&&!S0.it&&S0.alvo)sc1133Esmaece(S0);return;}sc1133Solta();if(!k)return;
+    try{if(!renderer.capabilities.isWebGL2)return;}catch(e){return;}const T=SC1133_TAB[k]();if(!(T.f>0))return;const S=SC1133.S={k,sc,T,t0:performance.now(),vivo:new Set(),some:new WeakMap(),rev:0,nc:0,alvo:0,st:null,estado:'espera',fim:false};if(Q.papel&&!sc1133Forca(S)){SC1133.S=null;return;}if(!SC1133.manual)sc1133Pede(S,SC1133.cfg.espera);}catch(e){sc1133Erro('entrar',e);}}
+if(SC1133.on){
+  try{const s0=setActive;setActive=function(sc){const r=s0.apply(this,arguments);sc1133Entra(sc);return r;};}catch(e){sc1133Erro('ligar setActive',e);}
+  try{const q0=setQuality;setQuality=function(){const r=q0.apply(this,arguments);try{setTimeout(()=>{try{sc1133Entra(ACTIVE);}catch(e){}},60);}catch(e){}return r;};}catch(e){sc1133Erro('ligar setQuality',e);}
+  try{setTimeout(()=>{try{if(!SC1133.S)sc1133Entra(ACTIVE);}catch(e){}},3000);}catch(e){}}
+window.__sombra1133={get estado(){const S=SC1133.S;return !SC1133.on?'desligado (?sombra1133=0)':(S?S.k+': '+S.estado:'fora da tabela');},get stats(){const S=SC1133.S;return JSON.parse(JSON.stringify(Object.assign({agora:S&&S.st},SC1133.stats)));},get erros(){return SC1133.erros.slice();},
+  cfg:SC1133.cfg,get salas(){return Object.keys(SC1133_TAB);},get S(){return SC1133.S;},get malha(){return SC1133.S&&SC1133.S.mesh||null;},
+  /* ajudas de teste */
+  mostra(v){const S=SC1133.S;if(!S||!S.mesh)return false;S.mesh.visible=v!==false;return S.mesh.visible;},forca(f){const S=SC1133.S;if(!S||!S.mat)return null;if(f!==undefined){S.mesh.onBeforeRender=function(){};S.mat.opacity=f;}return S.mat.opacity;},
+  /* assa agora, sem esperar o tempo livre, com as mesmas fatias (o navegador de testes dá uma fatia por segundo) */
+  async ja(){const S=SC1133.S;if(!S)return null;clearTimeout(S.tm);S.pedido=false;S.direto=true;S.it=sc1133AssaG(S);S.t1=performance.now();while(S.it&&!S.fim){S.dorme=0;sc1133Passo(S,null);if(S.dorme)await new Promise(r=>setTimeout(r,S.dorme));}S.direto=false;return S.estado;},
+  refaz(){const S=SC1133.S;if(!S)return false;clearTimeout(S.tm);S.it=null;sc1133Pede(S,0);return true;},guarda(f){SC1133.guarda=f||null;}};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
