@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1132</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1133</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -184368,6 +184368,76 @@ if(FM1142.on){
 }
 window.__fantasia1142={get estado(){return FM1142.on?'ligado'+(FM1142.minuto?' (com o minuto)':''):'desligado (?fantasia1142=0)';},stats:FM1142.stats,erros:FM1142.erros,get novos(){return FM1142.novos.map(s=>({id:s.id,x:s.x,z:s.z,naLista:C449_LUGARES.indexOf(s)>=0,achado:!!(C449.save.achados||{})[s.id]}));},
   mover(id,x,z){const s=FM1142.novos.find(o=>o.id===id);if(!s)return false;s.x=+x;s.z=+z;const it=C449.itens[id];if(it){if(it.g&&it.g.parent)it.g.parent.remove(it.g);delete C449.itens[id];}return true;}};
+
+/* ===================== v1139 · AS ESPERAS ATRÁS DA CORTINA (bloco `ES1139`) =====================
+   PEDIDO (Luiz/coordenação, 23/12/2026): a volta ao Hall depois do minuto da Fantasia não acabava em minutos no navegador de testes, e a
+     porta das salas pesadas também demora («Abrindo Hall dos Gêneros…», «Abrindo Sala · …»).
+   COMO ERA: (1) para mostrar uma cena, `travel434Prepare` preparava também, uma a uma, TODAS as salas atrás dos vãos dela, e o leitor só
+     chegava no fim. Na volta ao Hall, o Hall não tinha nada a fazer (0 materiais): a espera era pela sala de Terror e pelas outras, com
+     centenas de materiais nunca vistos. Esses vãos têm cortina (v223), que só abre quando `v222PrepJob` prepara a sala ao aproximar da
+     porta: a chegada não precisa deles. (2) os materiais iam a compilar 1,25 ms por volta e um programa de cada vez, mesmo com o leitor
+     parado à espera: na Fantasia, 2 107 materiais em 350 s para menos de 1 s de trabalho.
+   AGORA: (1) quem vai a caminho de outra cena só espera por ela; os vãos com cortina ficam para a aproximação, como sempre, e nada é
+     desenhado por eles antes disso; (2) com o leitor PARADO à espera (viagem em curso, ou a cortina da porta por abrir), cabem na volta
+     tantos materiais quantos couberem em 35 % do quadro (12 a 110 ms), com até 4 programas em voo; se ele anda, volta na hora ao ritmo de
+     antes. Aí também não gastam
+     quadros as texturas que já estão na placa nem as malhas que já têm árvore de colisão.
+   Nada é solto nem carregado a mais. A troca de qualidade e a abertura do jogo ficam como eram.
+   Chave: ?espera1139=0. Gancho: window.__espera1139. */
+const ES1139_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const ES1139={on:!/[?&#]espera1139=0(?![0-9])/i.test(ES1139_Q),erros:[],viagem:null,px:null,pz:null,desde:0,quietos:0,tq:0,dq:16,
+  cfg:{parado:600,passo:.03,min:12,max:110,parte:.35,voo:4,antes:1.25},
+  stats:{instalado:[],viagens:0,vaosDeixados:0,salasDeixadas:{},vaosFeitos:{},levas:0,voltas:0,voltasLentas:0,itens:0,ms:0,maxVolta:0,maxItem:0,texturasSaltadas:0,ultima:null}};
+function es1139Erro(k,e){try{if(ES1139.erros.length<20)ES1139.erros.push(k+': '+String(e&&e.message||e).slice(0,200));}catch(x){}}
+function es1139Nome(sc){try{for(const n in HALLS)if(HALLS[n]&&HALLS[n].scene===sc)return 'hall'+n;for(const k in ROOMS)if(ROOMS[k]&&ROOMS[k].scene===sc)return k;}catch(e){}return '';}
+/* parado = a posição não muda há 0,6 s E há dois quadros (com quadros de mais de 0,6 s, o tempo sozinho daria por parado quem anda) */
+function es1139Passo(){const S=ES1139,a=performance.now();if(S.tq){const d=a-S.tq;if(d>0&&d<8000)S.dq=d;}S.tq=a;const x=MODE==='fp'?P.x:CH.x,z=MODE==='fp'?P.z:CH.z;
+  if(S.px===null||Math.hypot(x-S.px,z-S.pz)>S.cfg.passo){S.px=x;S.pz=z;S.desde=a;S.quietos=0;}else S.quietos++;}
+function es1139Parado(){const S=ES1139;return S.px!==null&&S.quietos>=2&&performance.now()-S.desde>=S.cfg.parado;}
+/* a cena que o leitor está à espera de ver: a da viagem em curso, ou a que está atrás da cortina do corredor em que ele parou */
+function es1139Espera(sc){try{if(!sc||document.hidden)return false;const J=QUIET434.job,V=ES1139.viagem;if(J)return !J.fundo&&J.kind!=='quality'&&!!V&&(V.sc===sc||V.vao===sc);if(sc===ACTIVE)return false;
+    const k=V222.prep&&V222.prep.atual;if(!k)return false;const o=v222Onde(MODE==='fp'?P.x:CH.x,MODE==='fp'?P.z:CH.z);if(!o||o.f<-.3)return false;
+    return o.T.lado==='hall'?(k===o.T.key&&!!ROOMS[k]&&ROOMS[k].scene===sc):(k==='hall978:'+o.T.n&&!!HALLS[o.T.n]&&HALLS[o.T.n].scene===sc);}catch(e){es1139Erro('espera',e);return false;}}
+/* um vão não faz falta à chegada se tem cortina e ela está fechada (nada se desenha por ele), ou se a sala do outro lado já está pronta; senão é
+   preparado, como sempre. A cena de onde o leitor sai conta como aberta: a cortina por onde ele passa abre-se a meio da viagem */
+function es1139Dispensa(sc,b){const k=prepRenderKey133();let n=0;for(const p of PORTALS)if(p.sceneA===sc&&p.sceneB===b){n++;if(p.cortina223!==true||((!p.fechado223||b===ACTIVE)&&SCENE_READY133.get(b)!==k))return false;}return n>0;}
+/* o mesmo laço da v210 (`warmBatch210`), com o orçamento de cada volta decidido na hora: leitor parado à espera, ou andando */
+async function es1139Leva(L,rev,aviso,feitos){const S=ES1139,st=S.stats,W=WARM210,ext=warmExt210(),sc=L[0].source,a0=performance.now();let i=0,n=0,esp=[],ult=a0,rapidas=0,voltas=0,secas=0;st.levas++;
+  if(ext)for(const p of LEVE6.pendGL)warmTrack210(p);if(aviso)aviso(0,L.length);
+  try{while(n<L.length||(ext&&W.programas.size)){prepCheck131(rev);const r=es1139Parado()&&es1139Espera(sc),a=performance.now(),lim=a+(r?Math.max(S.cfg.min,Math.min(S.cfg.max,S.cfg.parte*S.dq)):S.cfg.antes),voo=r?S.cfg.voo:1;voltas++;if(r)rapidas++;
+      if(ext){warmPoll210(ext,lim);if(r)warmPoll210(ext,lim);}
+      const ja=esp.filter(e=>!W.programas.has(e.p));esp=esp.filter(e=>W.programas.has(e.p));
+      const n0=n;let um=true;
+      while((um||performance.now()<lim)&&(ja.length||i<L.length)&&!(ext&&W.programas.size>=voo)){um=false;const it=ja.length?ja.pop().it:L[i++],b=performance.now();prepCheck131(rev);
+        try{if(ext)warmCall210(it,ext);else{warmQ.unshift(it);warmStep();}feitos.add(it);n++;ult=performance.now();}catch(e){if(e!==PEND210)throw e;esp.push({it,p:W.ultimo});W.stats.waits++;}
+        const d=performance.now()-b;if(d>st.maxItem)st.maxItem=Math.round(d*10)/10;}
+      esp=esp.concat(ja);W.waiting=esp.length;const d=performance.now()-a;if(d>st.maxVolta)st.maxVolta=Math.round(d*10)/10;if(aviso)aviso(n,L.length);
+      secas=n>n0?0:secas+1;if(secas>3&&performance.now()-ult>15000)throw Error('A placa de vídeo não concluiu a preparação do material');
+      if(n<L.length||(ext&&W.programas.size)){if(r&&!document.hidden)await travel434Yield();else await breathe130();}}
+    prepCheck131(rev);}
+  catch(e){if(e===PREP_CANCEL131)W.stats.cancelled++;throw e;}
+  finally{W.waiting=0;st.itens+=n;st.voltas+=rapidas;st.voltasLentas+=voltas-rapidas;const ms=Math.round(performance.now()-a0);st.ms+=ms;st.ultima={cena:es1139Nome(sc),itens:L.length,feitos:n,voltas,rapidas,ms};}}
+/* as malhas da câmera da sala: 12 por quadro, como sempre; com o leitor parado à espera, só cede o quadro depois de 4 ms de trabalho */
+async function es1139Bvh(sc){const v={sc:camBlockScene,L:camBlockers,B:camBS190,T:camBlockT190,P:CAMRB190.pilha};let L=[];
+  try{camBlockScene=null;L=camBlockList(sc).slice();V222_CAMCACHE.set(sc,{L:camBlockers,B:camBS190});}finally{camBlockScene=v.sc;camBlockers=v.L;camBS190=v.B;camBlockT190=v.T;CAMRB190.pilha=v.P;}
+  let a=performance.now();for(let i=0;i<L.length;i++){const g=L[i].geometry;if(g&&!CAMBVH190.has(g))try{camBvh190(g);}catch(e){}
+    if(performance.now()-a>4||(i%12===11&&!(es1139Parado()&&es1139Espera(sc)))){await new Promise(r=>setTimeout(r,18));a=performance.now();}}}
+if(ES1139.on){const I=ES1139.stats.instalado;
+  try{const f0=tick;tick=function(){const r=f0.apply(this,arguments);try{es1139Passo();}catch(e){if(!ES1139.avisou){ES1139.avisou=1;es1139Erro('passo',e);}}return r;};I.push('tick');}catch(e){es1139Erro('tick',e);}
+  try{const f0=travel434Prepare;travel434Prepare=async function(sc,rev,vaos){const S=ES1139,V=S.viagem;
+      /* a própria função, já com a cena de destino pronta, a pedir as salas dos vãos dela */
+      if(vaos===false&&V&&V.rev===rev&&QUIET434.prepared.get(V.sc)===rev+'|'+prepRenderKey133()){const k=es1139Nome(sc);let d=false;try{d=es1139Dispensa(V.sc,sc);}catch(e){es1139Erro('vão',e);}
+        if(d){S.stats.vaosDeixados++;S.stats.salasDeixadas[k]=(S.stats.salasDeixadas[k]||0)+1;return;}
+        S.stats.vaosFeitos[k]=(S.stats.vaosFeitos[k]||0)+1;V.vao=sc;try{return await f0.apply(this,arguments);}finally{V.vao=null;}}
+      const J=QUIET434.job;if(vaos===false||!sc||(sc===ACTIVE&&!(J&&!J.fundo))||(J&&J.kind==='quality')||!V222.on||!es1139Nome(sc))return f0.apply(this,arguments);
+      const r0=rev===undefined?PERF130.revision:rev,eu={sc,rev:r0,vao:null};S.viagem=eu;S.stats.viagens++;
+      try{return await f0.call(this,sc,r0,vaos);}finally{if(S.viagem===eu)S.viagem=null;}};I.push('travel434Prepare');}catch(e){es1139Erro('travel434Prepare',e);}
+  try{if(typeof warmBatch210==='function'&&typeof warmCall210==='function'&&typeof PEND210!=='undefined'){const f0=warmBatch210;warmBatch210=async function(L){let meu=false;try{meu=L.length>0&&(L[0].source!==ACTIVE||es1139Espera(L[0].source))&&!LOAD424.startup&&!PERF130.busy&&!(QUIET434.job&&QUIET434.job.kind==='quality')&&!!es1139Nome(L[0].source)&&!(typeof cg1138Espera==='function'&&cg1138Espera(L));}catch(e){es1139Erro('leva',e);}return (meu?es1139Leva:f0).apply(this,arguments);};I.push('warmBatch210');}}catch(e){es1139Erro('warmBatch210',e);}
+  try{if(typeof v222Bvh==='function'){const f0=v222Bvh;v222Bvh=async function(sc){return sc&&sc!==ACTIVE?es1139Bvh(sc):f0.apply(this,arguments);};I.push('v222Bvh');}}catch(e){es1139Erro('v222Bvh',e);}
+  try{if(typeof v222TexturasDaCena==='function'){const f0=v222TexturasDaCena;v222TexturasDaCena=function(sc){const L=f0.apply(this,arguments);try{if(!es1139Parado()||!es1139Espera(sc))return L;const PR=renderer.properties,F=L.filter(t=>{const q=PR.get(t);return !(q&&q.__webglInit&&q.__version===t.version);});ES1139.stats.texturasSaltadas+=L.length-F.length;return F;}catch(e){es1139Erro('texturas',e);return L;}};I.push('v222TexturasDaCena');}}catch(e){es1139Erro('v222TexturasDaCena',e);}
+}
+window.__espera1139={get estado(){return ES1139.on?'ligado: '+ES1139.stats.instalado.join(', '):'desligado (?espera1139=0)';},get stats(){return JSON.parse(JSON.stringify(ES1139.stats));},get erros(){return ES1139.erros.slice();},get parado(){return es1139Parado();},cfg:ES1139.cfg,
+  dispensa:(a,b)=>es1139Dispensa(a,b)};
 
 window.__build434={revision:434,family:"web",edition:"en"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
