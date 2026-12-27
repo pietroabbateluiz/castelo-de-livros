@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1155</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1156</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -190765,6 +190765,237 @@ function ce1156Entra(){if(CE1156.feito||CE1156.falhou||!ce1156Hall())return;try{
 window.__cenas1156={get estado(){return CE1156.estado;},get stats(){return CE1156.stats;},get erros(){return CE1156.erros;},get plano(){return !CE1156_F?[]:CE1156_F.plano.map(c=>({id:c.id,a:+c.a.toFixed(1),x:+c.x.toFixed(2),z:+c.z.toFixed(2)}));},ligar:v=>{if(CE1156.G)CE1156.G.visible=!!v;return CE1156.estado;}};
 if(CE1156.on){try{const s0=setHallN;setHallN=function(n){const r=s0.apply(this,arguments);if(HALLN===2)ce1156Entra();return r;};}catch(e){ce1156Erro('setHallN',e);}
 try{setTimeout(ce1156Pede,6000);}catch(e){}}else CE1156.estado='desligado (?cenas1156=0)';
+
+
+/* ===================== v1158 · FANTASIA MAIS LEVE DE LONGE (bloco `FL1158`) =====================
+   PEDIDO (Luiz, 23/12/2026, 20:08, autorizado): emagrecer a sala Fantasia, a primeira sala de gênero do jogo; em 9/12 o PC dele (Intel UHD,
+     memória de vídeo partilhada) travou no caminho de abertura.
+   COMO ERA: na entrada desenhavam-se 4,5 a 5 milhões de triângulos em ~1 600 chamadas (as outras salas: 0,6 a 1,3 milhão), e a geometria inteira
+     da sala subia à placa antes de se entrar, com a Casa da Clareira e o que a rodeia, a 60–190 m, do outro lado do matagal.
+   AGORA, só no que se desenha e só durante o desenho (a cena fica como estava para tudo o resto: colisão, raios, fusões, luzes, missões):
+   (1) CASA DA CLAREIRA vista de antes do pulo: as malhas grandes usam uma versão de longe (o mesmo contorno, com erro até 0,7 píxel no
+       ponto mais perto de onde se vê) e o recheio da casa, que de fora não se distingue, não se desenha. Do pulo em diante, tudo como era;
+   (2) FOLHAS, RELVA, GALHOS: os triângulos sem área saem sempre (a imagem é a mesma) e, com a distância, cada lâmina, folha ou galho usa menos
+       troços, com erro até meio píxel (1,1 na relva e nas folhas) e folga na troca de nível. O número de plantas não muda;
+   (3) PLACA: na chegada sobe a versão de longe; a Casa inteira sobe em porções quando o leitor se aproxima do círculo do salto.
+   Nenhuma luz, cor, névoa, colisão, item, morador ou caminho muda. As malhas originais nunca são alteradas: a troca de geometria é feita à
+     entrada de `renderer.render` e desfeita à saída.
+   Chaves: ?fantasialeve1158=0 (tudo), ?casa1158=0, ?folhas1158=0, ?galhos1158=0. Gancho: window.__fantasialeve1158. */
+const FL1158_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const FL1158={on:!/[?&#]fantasialeve1158=0(?![0-9])/i.test(FL1158_Q),ligado:true,quedas:0,sc:null,job:null,fim:0,temNorte:false,norte:[],folhas:[],vivasL:[],trocas:[],indices:new WeakMap(),inst:new WeakMap(),vivas:new WeakMap(),longes:new WeakMap(),placa:new WeakSet(),
+  ux:1e9,uy:0,uz:0,ukr:1,vez:0,dentro:false,subida:false,filtra:false,vista:'',feita:null,erros:[],
+  cfg:{casa:!/[?&#]casa1158=0/i.test(FL1158_Q),folha:!/[?&#]folhas1158=0/i.test(FL1158_Q),viva:!/[?&#]galhos1158=0/i.test(FL1158_Q),px:.5,pxF:1.1,pxL:.7,some:.4,kr:771,zN:-72,zCam:-66,zB:-20,zF:-38,zBicho:-95,alto:15,sul:[-22,0,-64,22,13,22],triViva:2500,ms:2.5,assenta:1500,perto:40,mb:1.5,texMB:4.5,cap:.62},
+  stats:{instalado:[],varreduras:0,msPreparo:0,maxPasso:0,ondePasso:'',desenhos:0,msTroca:0,maxTroca:0,refeitas:0,subidas:0,mbSubidos:0,maxSubida:0,texturasFora:0,folhas:0,nVivas:0,norte:null,niveis:[],vivas:[]}};
+function fl1158Erro(k,e){try{if(FL1158.erros.length<20)FL1158.erros.push(k+': '+String(e&&e.message||e).slice(0,200));}catch(x){}}
+/* o recheio da Casa: tudo o que fica dentro de casa ou rente ao chão do jardim, atrás do matagal.
+   As listas (triângulos.vértices em base 36, para não depender de nomes nem de língua) são do que, contado píxel a píxel, malha a malha, de 94 pontos da
+   primeira área (a 2,2 e a 5,5 m de altura, nas quatro direções), nunca soma mais de 6 píxeis em 640 mil, descontada a névoa; a segunda, do que não passa
+   de 5 enquanto a câmera não vai além de z = -20. Malha que mude de tamanho sai da lista e volta a desenhar-se */
+const FL1158_RECHEIO=new Set('g.s u.10 14.16 1e.1o 1i.1o 20.36 28.2o 28.3g 28.3k 2c.4o 2w.1b 3k.5g 46.50 5c.8w 5k.46 5o.bc 60.70 6c.37 74.aw 8b.46 8c.a0 8f.46 8w.7i 9c.fc a4.8k ao.8a aw.8y bm.71 c0.8g e0.9r eo.tc eu.gc fu.d9 i0.n0 io.yv ix.9f jk.bi jk.ca ke.k0 lc.c9 nj.bl ow.nc p0.p0 s0.19o sw.og 1a8.x4 1bs.nl 1e0.230 1gc.2ph 1kg.ze 1mo.2g0 1vo.xw 1xg.2w6 25c.1fa 2dy.1ni 39q.29i 3w8.6zl 4bk.6hc 4o0.700 4sf.2c8 4sn.2c9 5fs.85o 680.33u 7gw.fjo 84j.etb ebk.lhc 2mw0.29c0'.split(' ')),FL1158_RECHEIO_B=new Set('2.4 a.k c.o 14.1s 1c.2o 20.40 2g.7c 34.4s 3k.3m 44.cc 8w.q0 ag.8c io.l0 jh.1mf l3.1r9 nc.io ow.tk ow.tl qo.26c vc.fs z4.u8 11s.1ko 134.22s 17w.1tu 18o.me 190.1vi 1bs.wy 1hc.280 1hj.4gl 1uc.x8 246.1e1 28w.1k0 2ig.19a 2ms.53i 2s0.1q8 2u0.1sa 3xk.3bs 4fy.6qy 5su.61s 61k.8qq 9mo.4wo a3t.ubf cvo.awc e7g.qya eo0.clc eqg.cmo hn8.16t5 1dh0.15v0'.split(' '));
+function fl1158Recheio(o,b){if(o.isInstancedMesh||o.isSkinnedMesh||b.max.z>=FL1158.cfg.zN)return 0;const g=o.geometry,m=o.material;if(!m||Array.isArray(m)||m.transparent||m.depthWrite===false||m.isShaderMaterial)return 0;const k=Math.round(fl1158Tris(g)).toString(36)+'.'+g.attributes.position.count.toString(36);return FL1158_RECHEIO.has(k)?1:(FL1158_RECHEIO_B.has(k)?2:0);}
+/* ---------- a malha partida em peças: grades (as lâminas, folhas e galhos da Oficina), esferas, leques (a folha da v368) e restos ---------- */
+function fl1158Pecas(ix){const L=[],n=ix.length;let p=0,u=null;
+  while(p<n){const a=ix[p],b=ix[p+1],c=ix[p+2],nu=b-a-1;
+    if(c===a+1&&nu>=1&&nu<=96&&p+6*nu<=n){let nv=0,q=p;
+      for(;;){const o=a+nv*(nu+1);let ok=q+6*nu<=n;for(let i=0,k=q;ok&&i<nu;i++,k+=6){const s=o+i;if(ix[k]!==s||ix[k+1]!==s+nu+1||ix[k+2]!==s+1||ix[k+3]!==s+nu+1||ix[k+4]!==s+nu+2||ix[k+5]!==s+1)ok=false;}
+        if(!ok)break;nv++;q+=6*nu;}
+      if(nv){L.push({t:1,a,nu,nv,p,n:q-p});p=q;u=null;continue;}}
+    /* esfera do three: a 1.ª e a última fila só têm um triângulo por gomo */
+    const M=b-a;if(c===b+1&&M>=4&&M<=65){const mu=M-1;let q=p,nv=0,ok=true;const fila=(j,cima,baixo)=>{let k=q;for(let i=0;i<mu;i++){const s=a+j*M+i;if(cima){if(k+3>n||ix[k]!==s+1||ix[k+1]!==s||ix[k+2]!==s+M+1)return false;k+=3;}if(baixo){if(k+3>n||ix[k]!==s||ix[k+1]!==s+M||ix[k+2]!==s+M+1)return false;k+=3;}}q=k;return true;};
+      ok=fila(0,false,true);if(ok){nv=1;while(nv<64&&fila(nv,true,true))nv++;ok=nv>1&&fila(nv,true,false);}
+      if(ok){L.push({t:3,a,nu:mu,nv:nv+1,p,n:q-p});p=q;u=null;continue;}}
+    if(a-b===8&&c===b+1&&p+24<=n){let ok=true;for(let i=0;ok&&i<8;i++)if(ix[p+3*i]!==a||ix[p+3*i+1]!==b+i||ix[p+3*i+2]!==b+(i+1)%8)ok=false;if(ok){L.push({t:2,a:b,p,n:24});p+=24;u=null;continue;}}
+    if(u)u.n+=3;else L.push(u={t:0,p,n:3});p+=3;}
+  return L;}
+/* distância (ao quadrado) do ponto i ao segmento j–k */
+function fl1158Seg(P,i,j,k){const ax=P[j*3],ay=P[j*3+1],az=P[j*3+2],bx=P[k*3]-ax,by=P[k*3+1]-ay,bz=P[k*3+2]-az,px=P[i*3]-ax,py=P[i*3+1]-ay,pz=P[i*3+2]-az,l=bx*bx+by*by+bz*bz;let u=l>0?(px*bx+py*by+pz*bz)/l:0;u=u<0?0:(u>1?1:u);const dx=px-bx*u,dy=py-by*u,dz=pz-bz*u;return dx*dx+dy*dy+dz*dz;}
+function fl1158Perto(P,i,j){const x=P[i*3]-P[j*3],y=P[i*3+1]-P[j*3+1],z=P[i*3+2]-P[j*3+2];return x*x+y*y+z*z;}
+/* quanto a textura escorrega, em metros (ao quadrado), se o ponto i passar a ser interpolado entre j e k */
+function fl1158Escorre(P,U,i,j,k){const ax=P[j*3],ay=P[j*3+1],az=P[j*3+2],bx=P[k*3]-ax,by=P[k*3+1]-ay,bz=P[k*3+2]-az,l=bx*bx+by*by+bz*bz;let u=l>0?((P[i*3]-ax)*bx+(P[i*3+1]-ay)*by+(P[i*3+2]-az)*bz)/l:0;u=u<0?0:(u>1?1:u);const su=U[k*2]-U[j*2],sv=U[k*2+1]-U[j*2+1],du=U[i*2]-U[j*2]-su*u,dv=U[i*2+1]-U[j*2+1]-sv*u,d=du*du+dv*dv,s=su*su+sv*sv;return d<1e-10?0:(s<1e-10?1e9:d/s*l);}
+function fl1158Passos(n,m){const L=[];for(let i=0;i<=m;i++)L.push(Math.round(i*n/m));return L;}
+/* as colunas e as linhas de uma grade que chegam para o erro máximo e (em metros da malha); tubo fechado nunca fica com menos de 3 lados */
+function fl1158Grade(P,g,e,U){const N=g.nu+1,V=(i,j)=>g.a+j*N+i;let C=null,R=null;const e2=e*e;
+  if(!(e>0))return [fl1158Passos(g.nu,g.nu),fl1158Passos(g.nv,g.nv)];
+  let fech=g.nu>=3;for(let j=0;fech&&j<=g.nv;j++)if(fl1158Perto(P,V(0,j),V(g.nu,j))>1e-8)fech=false;
+  for(let m=fech?3:1;m<g.nu;m++){const L=fl1158Passos(g.nu,m);let ok=true;for(let j=0;ok&&j<=g.nv;j++)for(let q=0;ok&&q<m;q++)for(let i=L[q]+1;i<L[q+1];i++)if(fl1158Seg(P,V(i,j),V(L[q],j),V(L[q+1],j))>e2||(U&&fl1158Escorre(P,U,V(i,j),V(L[q],j),V(L[q+1],j))>e2)){ok=false;break;}if(ok){C=L;break;}if(m>=8)m++;}
+  if(!C)C=fl1158Passos(g.nu,g.nu);
+  /* com ponta dos dois lados (folíolo, pétala, esfera) fica sempre pelo menos uma linha do meio: só com as pontas a peça sumia */
+  const ponta=j=>{for(let c=1;c<C.length;c++)if(fl1158Perto(P,V(C[c-1],j),V(C[c],j))>1e-10)return false;return true;},m0=g.nv>1&&ponta(0)&&ponta(g.nv)?2:1;
+  for(let m=m0;m<g.nv;m++){const L=fl1158Passos(g.nv,m);let ok=true;for(let c=0;ok&&c<C.length;c++)for(let q=0;ok&&q<m;q++)for(let j=L[q]+1;j<L[q+1];j++)if(fl1158Seg(P,V(C[c],j),V(C[c],L[q]),V(C[c],L[q+1]))>e2||(U&&fl1158Escorre(P,U,V(C[c],j),V(C[c],L[q]),V(C[c],L[q+1]))>e2)){ok=false;break;}if(ok){R=L;break;}if(m>=8)m++;}
+  if(!R)R=fl1158Passos(g.nv,g.nv);return [C,R];}
+/* com textura, só se desbasta o que é fino (galho, folha, lâmina): num telhado ou num tronco o desenho do tecido mudaria à vista */
+function fl1158Fina(P,g,lim){const N=g.nu+1,V=(i,j)=>g.a+j*N+i,l2=lim*lim;let fech=g.nu>=3;for(let j=0;fech&&j<=g.nv;j++)if(fl1158Perto(P,V(0,j),V(g.nu,j))>1e-8)fech=false;
+  if(fech){for(let j=0;j<=g.nv;j++)if(fl1158Perto(P,V(0,j),V(g.nu>>1,j))>l2)return false;return true;}return fl1158Perto(P,V(0,0),V(g.nu,g.nv))<l2*2.2&&fl1158Perto(P,V(g.nu,0),V(0,g.nv))<l2*2.2&&fl1158Perto(P,V(0,g.nv>>1),V(g.nu,g.nv>>1))<l2;}
+/* escreve em O, a partir de k, os triângulos da peça para o erro e; os que não têm área (dois cantos no mesmo ponto) ficam sempre de fora */
+function fl1158Poe(ix,P,g,e,O,k,U){const z=1e-12,T=(a,b,c)=>{if(a===b||b===c||a===c||fl1158Perto(P,a,b)<z||fl1158Perto(P,b,c)<z||fl1158Perto(P,a,c)<z)return;O[k++]=a;O[k++]=b;O[k++]=c;};
+  if(g.t===1||(g.t===3&&e>0)){const [C,R]=fl1158Grade(P,g,e,U),N=g.nu+1;for(let r=0;r<R.length-1;r++)for(let c=0;c<C.length-1;c++){const a=g.a+R[r]*N+C[c],b=g.a+R[r+1]*N+C[c],s=g.a+R[r+1]*N+C[c+1],d=g.a+R[r]*N+C[c+1];T(a,b,d);T(b,s,d);}return k;}
+  if(g.t===2&&e>0){const a=g.a,e2=e*e;if(fl1158Seg(P,a+1,a,a+2)<=e2&&fl1158Seg(P,a+7,a+6,a)<=e2&&fl1158Seg(P,a+8,a,a+4)<=e2){if(fl1158Seg(P,a+3,a+2,a+4)<=e2&&fl1158Seg(P,a+5,a+4,a+6)<=e2){T(a,a+2,a+4);T(a,a+4,a+6);return k;}T(a,a+2,a+6);T(a+2,a+3,a+5);T(a+2,a+5,a+6);T(a+3,a+4,a+5);return k;}}
+  for(let i=g.p;i<g.p+g.n;i+=3)T(ix[i],ix[i+1],ix[i+2]);return k;}
+/* corpos: tudo o que se toca pela posição é um corpo só; devolve o corpo de cada vértice e a caixa de cada corpo (os laços pesados ficam em funções à parte, que o motor otimiza) */
+function fl1158Acha(p,i){while(p[i]!==i){p[i]=p[p[i]];i=p[i];}return i;}
+function fl1158Une(p,a,b){a=fl1158Acha(p,a);b=fl1158Acha(p,b);if(a<b)p[b]=a;else if(b<a)p[a]=b;}
+function fl1158Pontos(P,Z,tab,pai,i0,i1){const M=tab.length-1;for(let i=i0;i<i1;i++){const x=Math.round(P[i*3]*1e4),y=Math.round(P[i*3+1]*1e4),z=Math.round(P[i*3+2]*1e4);Z[i*3]=x;Z[i*3+1]=y;Z[i*3+2]=z;let h=Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(z,83492791);h^=h>>>15;h=Math.imul(h,0x2c1b3c6d);h^=h>>>13;h&=M;
+    for(;;){const j=tab[h];if(j<0){tab[h]=i;break;}if(Z[j*3]===x&&Z[j*3+1]===y&&Z[j*3+2]===z){fl1158Une(pai,i,j);break;}h=(h+1)&M;}}}
+function fl1158Lacos(ix,pai,i0,i1){for(let i=i0;i<i1;i+=3){fl1158Une(pai,ix[i],ix[i+1]);fl1158Une(pai,ix[i],ix[i+2]);}}
+function fl1158Conta(pai,de,C,i0,i1,n){for(let i=i0;i<i1;i++){const r=fl1158Acha(pai,i);if(de[r]<0)de[r]=n++;C[i]=de[r];}return n;}
+function fl1158Caixas(P,C,K,i0,i1){for(let i=i0;i<i1;i++){const o=C[i]*6,x=P[i*3],y=P[i*3+1],z=P[i*3+2];if(x<K[o])K[o]=x;if(y<K[o+1])K[o+1]=y;if(z<K[o+2])K[o+2]=z;if(x>K[o+3])K[o+3]=x;if(y>K[o+4])K[o+4]=y;if(z>K[o+5])K[o+5]=z;}}
+function* fl1158CorposG(ix,P,n){const pai=new Int32Array(n),Z=new Int32Array(n*3);for(let i=0;i<n;i++)pai[i]=i;let T=1;while(T<n*2)T<<=1;const tab=new Int32Array(T).fill(-1),B=8192;yield 'mesa';
+  for(let i=0;i<n;i+=B){fl1158Pontos(P,Z,tab,pai,i,Math.min(n,i+B));yield 'pontos';}
+  for(let i=0;i<ix.length;i+=B*3){fl1158Lacos(ix,pai,i,Math.min(ix.length,i+B*3));yield 'laços';}
+  const de=new Int32Array(n).fill(-1),C=new Int32Array(n);let q=0;for(let i=0;i<n;i+=B*4){q=fl1158Conta(pai,de,C,i,Math.min(n,i+B*4),q);yield 'corpos';}
+  const K=new Float32Array(q*6);for(let c=0;c<q;c++){const o=c*6;K[o]=K[o+1]=K[o+2]=1e9;K[o+3]=K[o+4]=K[o+5]=-1e9;}for(let i=0;i<n;i+=B*4){fl1158Caixas(P,C,K,i,Math.min(n,i+B*4));yield 'caixas';}
+  return {C,K};}
+/* ---------- os níveis: 0 = a malha inteira sem os triângulos sem área; 1 a 5 = para no máximo 110, 60, 30, 15 e 8 píxeis por metro ---------- */
+const FL1158_K=[110,60,30,15,8];
+function fl1158Num(at){return !!at&&!at.isInterleavedBufferAttribute&&!!at.array;}
+function fl1158Serve(g){const p=g&&g.attributes&&g.attributes.position;return !!(p&&g.index&&fl1158Num(p)&&p.itemSize===3&&p.array instanceof Float32Array&&g.index.array&&!(g.morphAttributes&&g.morphAttributes.position)&&!(g.groups&&g.groups.length)&&!g.isInstancedBufferGeometry&&(!g.drawRange||(g.drawRange.start===0&&(g.drawRange.count===Infinity||g.drawRange.count>=g.index.count))));}
+function fl1158Mapa(o){const m=o.material;return !!m&&!Array.isArray(m)&&!!(m.map||m.normalMap||m.bumpMap||m.roughnessMap||m.emissiveMap||m.alphaMap||m.aoMap);}
+function fl1158Tab(n,m){return n>65535?new Uint32Array(m):new Uint16Array(m);}
+/* a cor por vértice que muda dentro da peça (pradarias, terrenos) conta como forma: essas peças ficam inteiras */
+function fl1158Lisa(C,g){if(!C)return true;const s=C.itemSize,A=C.array,q=(A instanceof Float32Array)?.05:13,n=g.t===2?9:(g.nu+1)*(g.nv+1);let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=g.a;i<g.a+n;i++)for(let k=0;k<3;k++){const v=A[i*s+k];if(v<mn[k])mn[k]=v;if(v>mx[k])mx[k]=v;}for(let k=0;k<3;k++)if(mx[k]-mn[k]>q*3)return false;return true;}
+/* parte uma geometria em grupos (por célula de `cel` metros) e escreve o índice de cada nível; `esc` = quanto a malha cresce no mundo; `fator` (se houver) = quantas vezes mais longe está cada corpo do que a malha */
+function* fl1158NiveisG(geo,esc,cel,ks,pxF,mapa,fator){const ix=geo.index.array,P=geo.attributes.position.array,U=mapa&&fl1158Num(geo.attributes.uv)&&geo.attributes.uv.itemSize===2&&geo.attributes.uv.array instanceof Float32Array?geo.attributes.uv.array:null,nv=geo.attributes.position.count,L=fl1158Pecas(ix),C=fl1158Num(geo.attributes.color)?geo.attributes.color:null;yield 'peças';
+  const B=yield* fl1158CorposG(ix,P,nv),K=B.K,nc=K.length/6;let tiras=0,tot=0;for(const g of L){tot+=g.n;if(g.t===2||(g.t===1&&g.nu<=2&&g.nv>1))tiras+=g.n;}const folha=tiras>tot*.55,px=folha?pxF:FL1158.cfg.px;
+  const G=new Map(),grupo=new Int32Array(nc);let ng=0;const CX=[];
+  for(let c=0;c<nc;c++){if((c&4095)===4095)yield 'grupos';const o=c*6;let k='0';if(cel>0)k=Math.floor((K[o]+K[o+3])/2*esc/cel)+','+Math.floor((K[o+2]+K[o+5])/2*esc/cel);let g=G.get(k);if(g===undefined){g=ng++;G.set(k,g);CX.push([1e9,1e9,1e9,-1e9,-1e9,-1e9]);}grupo[c]=g;const b=CX[g];for(let q=0;q<3;q++){if(K[o+q]<b[q])b[q]=K[o+q];if(K[o+3+q]>b[q+3])b[q+3]=K[o+3+q];}}
+  yield 'grupos';
+  /* restos: cada troço contíguo do mesmo corpo é uma peça */
+  const PG=Array.from({length:ng},()=>[]);let np=0;for(const g of L){if((++np&8191)===0)yield 'peças';if(g.t){g.c=B.C[g.a];g.lisa=fl1158Lisa(C,g)&&(!U||g.t===2||fl1158Fina(P,g,.6/esc));PG[grupo[g.c]].push(g);}else{let i=g.p;const f=g.p+g.n;while(i<f){const c=B.C[ix[i]];let j=i+3;while(j<f&&B.C[ix[j]]===c)j+=3;PG[grupo[c]].push({t:0,p:i,n:j-i,c});i=j;}}}
+  const FC=fator?new Float32Array(nc):null;if(FC)for(let c=0;c<nc;c++)FC[c]=fator(K,c*6);const NV=[],E=ks.map(k=>px/k/esc),D=ks.map(k=>FL1158.cfg.some/k/esc);E.unshift(0);D.unshift(0);
+  for(let l=0;l<E.length;l++){const O=new (ix.constructor)(ix.length),off=new Int32Array(ng+1);let k=0,q=0;for(let g=0;g<ng;g++){off[g]=k;for(const pc of PG[g]){const fc=FC?FC[pc.c]:1;if(D[l]>0){const o=pc.c*6,m=Math.max(K[o+3]-K[o],K[o+4]-K[o+1],K[o+5]-K[o+2]);if(m<D[l]*fc)continue;}k=fl1158Poe(ix,P,pc,pc.lisa===false?0:E[l]*fc,O,k,U);if((++q&127)===0)yield 'nível '+l;}}off[ng]=k;NV.push({ix:O.slice(0,k),off});yield 'nível '+l;}
+  return {NV,CX,ng,folha,tri0:ix.length/3,tri:NV.map(v=>v.ix.length/3)};}
+/* versão compacta (só os vértices que o índice usa), para o que se vê sempre de longe */
+function fl1158CopiaV(A,a,I,s,i0,i1){for(let i=i0;i<i1;i++){const o=I[i]*s;for(let q=0;q<s;q++)A[i*s+q]=a[o+q];}}
+function* fl1158CompactaG(geo,ix){const n=geo.attributes.position.count,de=new Int32Array(n).fill(-1),I=new Int32Array(Math.min(n,ix.length)),O=new Uint32Array(ix.length);let k=0;for(let i=0;i<ix.length;i++){let v=de[ix[i]];if(v<0){v=de[ix[i]]=k;I[k++]=ix[i];}O[i]=v;}yield 'compacta';
+  const g=new THREE.BufferGeometry();for(const nome in geo.attributes){const a=geo.attributes[nome];if(!fl1158Num(a))return null;const s=a.itemSize,A=new (a.array.constructor)(k*s);for(let i=0;i<k;i+=32768){fl1158CopiaV(A,a.array,I,s,i,Math.min(k,i+32768));yield 'compacta';}g.setAttribute(nome,new THREE.BufferAttribute(A,s,a.normalized));}
+  const J=fl1158Tab(k,O.length);J.set(O);g.setIndex(new THREE.BufferAttribute(J,1));if(!geo.boundingSphere)geo.computeBoundingSphere();g.boundingSphere=geo.boundingSphere;g.boundingBox=geo.boundingBox;g.name='fl1158 · de longe';return g;}
+/* partilha os atributos da geometria e troca só o índice */
+function fl1158Irma(geo,at,nome){const g=new THREE.BufferGeometry();for(const k in geo.attributes)g.setAttribute(k,geo.attributes[k]);g.setIndex(at);if(!geo.boundingSphere)geo.computeBoundingSphere();g.boundingSphere=geo.boundingSphere;g.boundingBox=geo.boundingBox;g.name=nome;return g;}
+/* quando o jogo solta a geometria da placa, as irmãs vão com ela */
+function fl1158Solta(geo,irmas){geo.addEventListener('dispose',()=>{for(const g of irmas())try{g.dispose();}catch(e){}});}
+/* ---------- as listas: o que a sala tem de folha, de malha grande e de Casa da Clareira ---------- */
+function fl1158Cadeia(o){for(let p=o;p;p=p.parent)if(!p.visible)return false;return true;}
+function fl1158Caixa(o){const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();return new THREE.Box3().copy(g.boundingBox).applyMatrix4(o.matrixWorld);}
+/* parada: nem ela nem os pais se mexem (bichos, moradores, asas e páginas têm grupos próprios que o jogo anima) */
+function fl1158Mat(o){return Array.isArray(o.material)?null:o.material;}
+function fl1158Escala(o){const e=o.matrixWorld.elements;return Math.max(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]));}
+function fl1158EscInst(o){const A=o.instanceMatrix.array,n=Math.min(o.instanceMatrix.count,A.length/16);let m=0;for(let i=0;i<n;i++){const q=i*16;m=Math.max(m,A[q]*A[q]+A[q+1]*A[q+1]+A[q+2]*A[q+2],A[q+4]*A[q+4]+A[q+5]*A[q+5]+A[q+6]*A[q+6],A[q+8]*A[q+8]+A[q+9]*A[q+9]+A[q+10]*A[q+10]);}return Math.sqrt(m)*fl1158Escala(o);}
+/* a que distância fica do sítio mais perto por onde a câmara anda antes do pulo */
+function fl1158Longe(b){const S=FL1158.cfg.sul,dx=Math.max(b.min.x-S[3],0,S[0]-b.max.x),dy=Math.max(b.min.y-S[4],0,S[1]-b.max.y),dz=Math.max(b.min.z-S[5],0,S[2]-b.max.z);return Math.sqrt(dx*dx+dy*dy+dz*dz);}
+function fl1158Tris(g){return (g.index?g.index.count:g.attributes.position.count)/3;}
+/* geometria instanciada (relva, capim, folhas das árvores): os níveis são do índice, e as células partilham-nos */
+/* entre a lista e a vez dela o jogo pode ter trocado a geometria (as moitas da vila ganham outra): confere-se outra vez */
+function* fl1158InstG(o){const S=FL1158,g=o.geometry,at=g.index;if(!fl1158Serve(g))return null;let N=S.indices.get(at);if(!N||N.v!==g.attributes.position.version){N={v:g.attributes.position.version,at:null};S.indices.set(at,N);const r=yield* fl1158NiveisG(g,Math.max(1,fl1158EscInst(o)),0,FL1158_K,S.cfg.pxF,fl1158Mapa(o));
+    if(r.tri[r.tri.length-1]<r.tri0*.9){N.at=r.NV.map(v=>v.ix.length?new THREE.BufferAttribute(v.ix,1):null);N.tri=r.tri;N.tri0=r.tri0;S.stats.niveis.push([(o.name||'').slice(0,40),r.tri0].concat(r.tri));}}
+  if(!N.at)return null;let e=S.inst.get(g);if(!e||e.N!==N){e={N,g:[],geo:g};S.inst.set(g,e);fl1158Solta(g,()=>e.g.filter(Boolean));}return e;}
+function fl1158InstGeo(e,l){let g=e.g[l];if(!g){if(!e.N.at[l])return null;g=e.g[l]=fl1158Irma(e.geo,e.N.at[l],'fl1158 · nível '+l);}else if(g.boundingSphere!==e.geo.boundingSphere)g.boundingSphere=e.geo.boundingSphere;return g;}
+/* malha parada e grande do lado de cá: um índice vivo, com cada pedaço de 6 m no nível que a distância pede */
+function* fl1158VivaG(o){const S=FL1158,g=o.geometry;if(!fl1158Serve(g))return null;let e=S.vivas.get(o);if(e&&e.geo===g&&e.v===g.attributes.position.version)return e.nada?null:e;
+  if(!g.boundingSphere)g.computeBoundingSphere();const esc=fl1158Escala(o),r=yield* fl1158NiveisG(g,esc,g.boundingSphere.radius*esc>9?6:0,FL1158_K,S.cfg.pxF,fl1158Mapa(o));e={geo:g,v:g.attributes.position.version,o};S.vivas.set(o,e);
+  if(r.tri[3]>r.tri0*.75){e.nada=true;return null;}
+  const at=new THREE.BufferAttribute(new (r.NV[0].ix.constructor)(3*Math.ceil(r.NV[0].ix.length/3*S.cfg.cap)),1);at.setUsage(THREE.DynamicDrawUsage);e.NV=r.NV;e.ng=r.ng;e.lv=new Int8Array(r.ng).fill(-1);
+  e.cx=r.CX.map(b=>{const q=new THREE.Box3(new THREE.Vector3(b[0],b[1],b[2]),new THREE.Vector3(b[3],b[4],b[5])).applyMatrix4(o.matrixWorld);return [q.min.x,q.min.y,q.min.z,q.max.x,q.max.y,q.max.z];});e.temN=e.cx.some(b=>b[2]<S.cfg.zN);
+  e.g=fl1158Irma(g,at,'fl1158 · viva');e.m=o.matrixWorld.elements.slice();fl1158Solta(g,()=>[e.g]);S.stats.vivas.push([(o.name||'').slice(0,40),r.tri0].concat(r.tri,[r.ng]));return e;}
+function fl1158Nivel(k){let l=0;while(l<5&&k<=FL1158_K[l])l++;return l;}
+/* o índice vivo tem lugar para 62 % da malha: com mais do que isso à vista de perto, vale a original. Escolhe os níveis para esta câmara; só reescreve o índice quando algum pedaço muda (para menos detalhe espera 10 %). Com o leitor do lado da Casa, os pedaços de lá ficam no nível 0, que dá a mesma imagem */
+function fl1158Refaz(e,x,y,z,kr){let muda=false;const no=FL1158.norteAgora;e.no=no;for(let g=0;g<e.ng;g++){const b=e.cx[g],dx=x<b[0]?b[0]-x:(x>b[3]?x-b[3]:0),dy=y<b[1]?b[1]-y:(y>b[4]?y-b[4]:0),dz=z<b[2]?b[2]-z:(z>b[5]?z-b[5]:0),k=kr/Math.max(.05,Math.sqrt(dx*dx+dy*dy+dz*dz));let l=no&&b[2]<FL1158.cfg.zN?0:fl1158Nivel(k);const a=e.lv[g];if(a>=0&&l>a){l=fl1158Nivel(k*1.1);if(l<a)l=a;}if(l!==a){e.lv[g]=l;muda=true;}}
+  if(!muda)return false;const at=e.g.index,A=at.array;let n=0;for(let g=0;g<e.ng;g++){const o=e.NV[e.lv[g]].off;n+=o[g+1]-o[g];}e.cheia=n>A.length;if(e.cheia){e.n=n;return false;}n=0;for(let g=0;g<e.ng;g++){const N=e.NV[e.lv[g]],a=N.off[g],f=N.off[g+1];if(f>a){A.set(N.ix.subarray(a,f),n);n+=f-a;}}
+  at.updateRange.offset=0;at.updateRange.count=n;at.needsUpdate=true;e.g.setDrawRange(0,n);e.n=n;FL1158.stats.refeitas++;return true;}
+/* do lado da Casa: a versão de longe, com o erro medido para o ponto mais perto do lado de cá */
+function* fl1158LongeG(o,b){const S=FL1158,g=o.geometry;let e=S.longes.get(o);if(e&&e.geo===g&&e.v===g.attributes.position.version)return e;const dm=Math.max(8,fl1158Longe(b)),k=S.cfg.kr/dm;e={o,geo:g,v:g.attributes.position.version,modo:'cheia',b:false,tri:fl1158Tris(g)};S.longes.set(o,e);const q0=fl1158Recheio(o,b);
+  if(q0===1){e.modo='nada';return e;}e.b=q0===2;
+  if(!o.frustumCulled||o.isInstancedMesh||o.isSkinnedMesh||!fl1158Serve(g)||e.tri<200)return e;
+  const m=o.matrixWorld,bx=new THREE.Box3(),r=yield* fl1158NiveisG(g,fl1158Escala(o),0,[k],S.cfg.pxL,fl1158Mapa(o),(K,i)=>{bx.min.set(K[i],K[i+1],K[i+2]);bx.max.set(K[i+3],K[i+4],K[i+5]);return Math.max(1,fl1158Longe(bx.applyMatrix4(m))/dm);}),n=r.tri[1];if(n===0){e.modo='nada';e.b=false;return e;}
+  if(n<e.tri*.7){const q=yield* fl1158CompactaG(g,r.NV[1].ix);if(q){e.modo='longe';e.g=q;e.triL=n;fl1158Solta(g,()=>[q]);}}
+  return e;}
+/* ---------- a varredura, em fatias: vê o que há na sala e prepara os níveis ---------- */
+function fl1158Animado(o){for(let p=o;p;p=p.parent){const u=p.userData;if(p===READER.g||(u&&(u.dynamic434||u.aiCharacter||u.npc||u.talkName127||u.companheiro)))return true;}return false;}
+function fl1158Marca(){try{const s=FL1158.sc;return FUSAO.estat.grupos+'|'+FUSAO.estat.desfeitos+'|'+I230.estat.grupos+'|'+I230.estat.desfeitos+'|'+Q.name+(Q.papel?'p':'')+(FL1158.norteAgora?'n':'')+'|'+s.children.length;}catch(e){return '';}}
+function fl1158Assente(){try{const F=FUSAO.cenas.get(FL1158.sc);return FUSAO.desligada||(!Q.lite&&FUSAO.soLeve)||(!!F&&F.fase==='vigia');}catch(e){return true;}}
+function* fl1158VarreG(so){const S=FL1158,sc=S.sc,zN=S.cfg.zN,norte=[],inst=[],vivas=[];let n=0;const P=[sc],CN=[],CI=[],CV=[];
+  while(P.length){const o=P.pop();const c=o.children;for(let i=0;i<c.length;i++)P.push(c[i]);if((++n&511)===0)yield 'olhar';
+    if(!o.isMesh||o.isSkinnedMesh||o.isReflector||o.userData.fx||o.userData.sky409||!o.geometry||!o.geometry.attributes||!o.geometry.attributes.position)continue;
+    if(o.isInstancedMesh){if(o.frustumCulled&&o.count>0&&o.instanceMatrix.usage!==THREE.DynamicDrawUsage&&fl1158Serve(o.geometry)&&!o.geometry.attributes.position.isInstancedBufferAttribute)CI.push(o);continue;}
+    if(o.morphTargetInfluences&&o.morphTargetInfluences.length)continue;if(!o.frustumCulled){if(o.matrixWorld.elements[14]<S.cfg.zBicho)try{const b=fl1158Caixa(o);if(!b.isEmpty()&&b.max.z<S.cfg.zBicho)CN.push([o,b]);}catch(e){}continue;}const t=fl1158Tris(o.geometry);
+    if(t<S.cfg.triViva&&o.matrixWorld.elements[14]>-40&&!(o.geometry.boundingBox&&o.geometry.boundingBox.max.z<zN))continue;
+    if(fl1158Animado(o))continue;let b;try{b=fl1158Caixa(o);}catch(e){continue;}if(b.isEmpty())continue;
+    if(b.max.z<zN)CN.push([o,b]);else if(t>=S.cfg.triViva&&!Array.isArray(o.material)&&!o.material.transparent&&fl1158Serve(o.geometry))CV.push(o);}
+  for(const [o,b] of CN){try{const e=yield* fl1158LongeG(o,b);if(e&&(e.modo!=='cheia'||e.b))norte.push(e);}catch(x){fl1158Erro('longe '+(o.name||''),x);}yield 'casa';}
+  S.norte=norte;if(!so)S.temNorte=true;S.stats.norte={olhadas:CN.length,escondidas:norte.filter(e=>e.modo==='nada').length,escondidasDaPorta:norte.filter(e=>e.b).length,deLonge:norte.filter(e=>e.modo==='longe').length,tri:Math.round(CN.reduce((q,[o])=>q+fl1158Tris(o.geometry),0)),triLonge:Math.round(norte.reduce((q,e)=>q+(e.modo==='longe'?e.triL:0),0)),triTirado:Math.round(norte.reduce((q,e)=>q+(e.modo==='cheia'?0:e.tri-(e.modo==='longe'?e.triL:0)),0))};const pri=!S.stats.varreduras;if(pri){S.folhas=inst;S.vivasL=vivas;}
+  for(const o of CI){try{const e=yield* fl1158InstG(o);if(e){const g=e.geo;if(!g.boundingSphere)g.computeBoundingSphere();const c=g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);inst.push({o,e,l:-1,x:c.x,y:c.y,z:c.z,r:g.boundingSphere.radius*fl1158Escala(o)});}}catch(x){fl1158Erro('folhas '+(o.name||''),x);}if(performance.now()>S.fim)yield 'folhas';}
+  S.folhas=inst;S.stats.folhas=inst.length;if(so){S.temNorte=true;return;}
+  for(const o of CV){try{const e=yield* fl1158VivaG(o);if(e)vivas.push(e);}catch(x){fl1158Erro('viva '+(o.name||''),x);}yield 'vivas';}
+  S.vivasL=vivas;S.stats.nVivas=vivas.length;S.stats.varreduras++;}
+function fl1158Trabalha(ms){const S=FL1158;if(!S.job)return true;const a=performance.now();S.fim=a+ms;let b=a,r;do{r=S.job.next();const c=performance.now(),d=c-b;b=c;if(d>S.stats.maxPasso){S.stats.maxPasso=Math.round(d*10)/10;S.stats.ondePasso=String(r.value||'fim');}}while(!r.done&&b-a<ms);S.stats.msPreparo+=b-a;if(r.done){S.job=null;S.feita=S.marca0;}return !!r.done;}
+function fl1158Pega(){const S=FL1158;if(S.sc)return true;const R=ROOMS.fant;if(!R||!R.ready||!R.scene)return false;S.sc=R.scene;return true;}
+/* por quadro: a primeira varredura só da Casa e das folhas (mesmo ainda no Hall); a completa depois de as fusões assentarem; outra quando elas mudam */
+function fl1158Passo(){const S=FL1158;if(!fl1158Pega())return;const a=performance.now(),d=a-(S.tq||a);S.tq=a;const lento=d>90;
+  if(ACTIVE===S.sc)fl1158Sobe();
+  if(S.job){fl1158Trabalha(fadeOnAt||PERF130.busy?6:(lento?S.cfg.ms*3:S.cfg.ms));return;}
+  if(!S.temNorte){if(buildIt&&buildKey==='fant')return;S.marca0='';S.job=fl1158VarreG(true);return;}
+  if(ACTIVE!==S.sc||a<(S.olha||0))return;S.olha=a+900;
+  const m=fl1158Marca();if(m!==S.vista){S.vista=m;S.desde=a;return;}
+  if(m!==S.feita&&a-S.desde>S.cfg.assenta&&fl1158Assente()){S.marca0=m;S.job=fl1158VarreG(false);}}
+/* ---------- subir a Casa inteira à placa, em porções, quando o leitor se chega ao círculo ---------- */
+function fl1158Onde(){return MODE==='fp'?P:CH;}
+function fl1158Pulo(){try{const v=ASA246.voo;return !!(v&&v.cozy355);}catch(e){return false;}}
+function fl1158Lote(L){const S=FL1158,T=THREE,O=S.oca||(S.oca={cena:new T.Scene(),cam:new T.PerspectiveCamera(60,1,.1,10),mat:new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false,side:T.DoubleSide})});O.cena.autoUpdate=false;O.mat.userData.papelKeep=true;
+  const G=L.map(g=>[g,g.drawRange.start,g.drawRange.count]);for(const g of L){g.setDrawRange(0,3);const m=new T.Mesh(g,O.mat);m.frustumCulled=false;m.matrixAutoUpdate=false;O.cena.add(m);}
+  const rt=renderer.getRenderTarget(),ac=renderer.autoClear,au=renderer.shadowMap.autoUpdate,nu=renderer.shadowMap.needsUpdate;try{renderer.autoClear=false;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;renderer.setRenderTarget(WARM_RT190);renderer.render(O.cena,O.cam);}
+  finally{renderer.setRenderTarget(rt);renderer.autoClear=ac;renderer.shadowMap.autoUpdate=au;renderer.shadowMap.needsUpdate=nu;O.cena.children.length=0;for(const [g,a,c] of G)g.setDrawRange(a,c);}}
+function fl1158Bytes(g){let b=0;for(const k in g.attributes){const a=g.attributes[k];if(a&&a.array)b+=a.array.byteLength;}return b+(g.index?g.index.array.byteLength:0);}
+function fl1158NaPlaca(g){const S=FL1158;if(S.placa.has(g))return;S.placa.add(g);const f=()=>{S.placa.delete(g);S.subida=false;g.removeEventListener('dispose',f);};g.addEventListener('dispose',f);}
+/* uma geometria grande vai atributo a atributo: nenhum quadro leva mais de um deles */
+function fl1158Partes(g){const k=fl1158Bytes(g),p=g.attributes.position;if(k<=FL1158.cfg.mb*1048576||!p||!p.array)return [{g,b:k}];const L=[{p,b:p.array.byteLength}];for(const n in g.attributes)if(n!=='position'){const a=g.attributes[n];if(a&&a.array)L.push({p,a,b:a.array.byteLength});}if(g.index)L.push({p,i:g.index,b:g.index.array.byteLength});L[L.length-1].fim=g;return L;}
+function fl1158Parte(u){const S=FL1158,g=S.un||(S.un=new THREE.BufferGeometry());g.setAttribute('position',u.p);if(u.a)g.setAttribute('fl',u.a);else g.deleteAttribute('fl');g.setIndex(u.i||null);fl1158Lote([g]);}
+function fl1158Sobe(){const S=FL1158;if(S.subida||!S.temNorte||document.hidden||fadeOnAt||PERF130.busy)return;const p=fl1158Onde(),c=S.circulo||(S.circulo=(COZY355.source||[3,-47]));if(Math.hypot(p.x-c[0],p.z-c[1])>S.cfg.perto)return;
+  if(!S.fila){S.fila=[];const v=new Set();for(const e of S.norte.slice().sort((a,b)=>(b.b?1:0)-(a.b?1:0)))for(const g of (e.b&&e.g?[e.g,e.geo]:[e.geo]))if(!S.placa.has(g)&&!v.has(g)){v.add(g);S.fila.push(...fl1158Partes(g));}S.filaT=fl1158SoNorte();S.stats.subidas++;S.stats.mbSubidos=0;}
+  /* primeiro as texturas (as pequenas às várias), senão a malha acabada de subir levava-as todas no mesmo quadro */
+  const a=performance.now();if(S.filaT.length){let b=0;do{const t=S.filaT.shift();b+=fl1158TexB(t)*4/3;try{renderer.initTexture(t);}catch(e){}}while(S.filaT.length&&b+fl1158TexB(S.filaT[0])*4/3<=S.cfg.mb*1048576);S.stats.mbSubidos+=b/1048576;}
+  else if(S.fila.length){const lim=S.cfg.mb*1048576;let b=0,n=0;const L=[],vai=()=>{if(L.length){fl1158Lote(L);for(const g of L)fl1158NaPlaca(g);L.length=0;}};do{const u=S.fila.shift();b+=u.b;n++;if(u.g)L.push(u.g);else{vai();fl1158Parte(u);if(u.fim)fl1158NaPlaca(u.fim);}}while(S.fila.length&&n<32&&b+S.fila[0].b<=lim);vai();S.stats.mbSubidos+=b/1048576;}
+  else{S.fila=null;S.filaT=null;S.subida=true;S.stats.mbSubidos=Math.round(S.stats.mbSubidos*10)/10;return;}
+  const d=performance.now()-a;if(d>S.stats.maxSubida)S.stats.maxSubida=Math.round(d*10)/10;}
+/* as texturas que só as malhas escondidas da Casa usam */
+const FL1158_MAPAS=['map','normalMap','roughnessMap','metalnessMap','emissiveMap','alphaMap','bumpMap','aoMap','lightMap','specularMap','gradientMap'];
+function fl1158SoNorte(){const S=FL1158,esc=new Set(S.norte.filter(e=>e.modo==='nada'||e.b).map(e=>e.o)),so=new Set(),fora=new Set();if(!S.sc)return [];S.sc.traverse(o=>{if(!o.material)return;const q=esc.has(o)?so:fora;for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m)for(const k of FL1158_MAPAS){const t=m[k];if(t&&t.isTexture)q.add(t);}});return [...so].filter(t=>!fora.has(t)&&t.image&&!t.isRenderTargetTexture&&!t.isCubeTexture&&!t.isVideoTexture&&fl1158TexB(t)<=S.cfg.texMB*1048576);}
+/* as grandes não se adiam: um quadro teria de as levar inteiras */
+function fl1158TexB(t){const i=t.image;return (i.width||0)*(i.height||0)*4;}
+/* ---------- a troca, só durante o desenho; do pulo em diante, as plantas do lado da Casa ficam no nível 0 (a mesma imagem) ---------- */
+/* a câmera do jogo e a irmã dela (a dos passes de sombra de contato e desfoque dos modos altos) andam juntas */
+function fl1158Minha(c){return c===camera||(typeof fxCam!=='undefined'&&c===fxCam);}
+function fl1158ANorte(x,y,z,cam){const S=FL1158,c=S.cfg;if(z<c.zCam||y>c.alto||fl1158Pulo())return true;if(fl1158Minha(cam)&&ACTIVE===S.sc){const p=fl1158Onde();if(p.z<c.zCam)return true;}return false;}
+function fl1158Troca(cam){const S=FL1158,T=S.trocas;T.length=0;let x,y,z;if(cam.parent){const e=cam.matrixWorld.elements;x=e[12];y=e[13];z=e[14];}else{x=cam.position.x;y=cam.position.y;z=cam.position.z;}
+  const H=Math.max(innerHeight,renderer.domElement.height||0),fov=cam.isPerspectiveCamera?cam.fov/(cam.zoom||1):50,kr=H/(2*Math.tan(Math.max(5,fov)*Math.PI/360));
+  if(!cam.isPerspectiveCamera)return;const minha=fl1158Minha(cam);S.norteAgora=fl1158ANorte(x,y,z,cam);
+  const B=S.porta=z>S.cfg.zB+(S.porta?-1:1),F=z>S.cfg.zF;
+  if(!S.norteAgora&&S.cfg.casa)for(const e of S.norte){const o=e.o;if(o.geometry!==e.geo)continue;if(e.modo==='nada'||(e.b&&(B||(F&&!S.placa.has(e.g||e.geo))))){T.push(o,null,o.layers.mask);o.layers.mask=0;}else if(e.g){T.push(o,e.geo,0);o.geometry=e.g;}}
+  if(S.cfg.folha)for(const f of S.folhas){const o=f.o;if(o.geometry!==f.e.geo)continue;const k=kr/Math.max(.05,Math.hypot(x-f.x,y-f.y,z-f.z)-f.r);let l=fl1158Nivel(k);if(minha){if(f.l>=0&&l>f.l){l=fl1158Nivel(k*1.12);if(l<f.l)l=f.l;}f.l=l;}if(S.norteAgora&&f.z-f.r<S.cfg.zN)l=0;const g=fl1158InstGeo(f.e,l);T.push(o,f.e.geo,g?0:o.layers.mask);if(g)o.geometry=g;else{T[T.length-2]=null;o.layers.mask=0;}}
+  if(S.cfg.viva){const n=S.vivasL.length,salto=Math.hypot(x-S.ux,y-S.uy,z-S.uz)>3||Math.abs(kr/S.ukr-1)>.15;if(salto){S.ux=x;S.uy=y;S.uz=z;S.ukr=kr;}else if(minha&&n){S.ux=x;S.uy=y;S.uz=z;}
+    if(n){const q=S.vez=(S.vez+1)%n;let feitas=0,vira=0;for(let i=0;i<n;i++){const e=S.vivasL[(i+q)%n],o=e.o;if(o.geometry!==e.geo||e.movel)continue;const m=o.matrixWorld.elements,k=e.m;if(Math.abs(m[12]-k[12])+Math.abs(m[13]-k[13])+Math.abs(m[14]-k[14])+Math.abs(m[0]-k[0])+Math.abs(m[5]-k[5])>1e-5){e.movel=true;continue;}
+        const v=e.temN&&e.no!==S.norteAgora&&vira<2;if(v)vira++;if(salto||e.n===undefined||v||(feitas<1&&i<6)){if(fl1158Refaz(e,x,y,z,kr)&&!salto)feitas++;}if(e.cheia)continue;T.push(o,e.geo,0);o.geometry=e.g;}}}}
+function fl1158Repoe(){const T=FL1158.trocas;for(let i=0;i<T.length;i+=3){if(T[i+1])T[i].geometry=T[i+1];else T[i].layers.mask=T[i+2];}T.length=0;}
+function fl1158Instala(){const S=FL1158,r0=renderer.render;renderer.render=function(sc,cam){if(sc!==S.sc||S.dentro||!S.ligado||!cam)return r0.apply(this,arguments);S.dentro=true;const a=performance.now();
+    try{fl1158Troca(cam);}catch(e){fl1158Erro('troca',e);try{fl1158Repoe();}catch(x){}S.falhas=(S.falhas||0)+1;if(S.falhas>5)S.ligado=false;}
+    const b=performance.now();S.stats.msTroca+=b-a;S.stats.desenhos++;if(b-a>S.stats.maxTroca)S.stats.maxTroca=Math.round((b-a)*100)/100;
+    try{return r0.apply(this,arguments);}finally{const c=performance.now();fl1158Repoe();S.stats.msTroca+=performance.now()-c;S.dentro=false;}};}
+/* ---------- os caminhos que sobem a sala à placa antes de ela aparecer: a abertura (v1138), a porta (v222) e a viagem (v434) ---------- */
+function fl1158Acaba(){const S=FL1158;if(!S.ligado||!fl1158Pega())return;let n=0;while(!S.temNorte&&n++<4000){if(!S.job){S.marca0='';S.job=fl1158VarreG(true);}fl1158Trabalha(50);}}
+async function fl1158Espera(){const S=FL1158;if(!S.ligado||!fl1158Pega())return;let n=0;while(!S.temNorte&&n++<2000){if(!S.job){S.marca0='';S.job=fl1158VarreG(true);}fl1158Trabalha(6);if(!S.temNorte)await breathe130();}}
+function fl1158ComTroca(f){const S=FL1158,V=S.vazia||(S.vazia=new THREE.BufferGeometry()),T=[];for(const e of S.norte)if(e.o.geometry===e.geo){T.push(e);e.o.geometry=e.modo==='nada'||e.b?V:e.g;}try{return f();}finally{for(const e of T)e.o.geometry=e.geo;}}
+if(FL1158.on){const I=FL1158.stats.instalado;
+  try{fl1158Instala();I.push('render');}catch(e){fl1158Erro('render',e);FL1158.ligado=false;}
+  try{const f0=tick;tick=function(){const r=f0.apply(this,arguments);if(FL1158.ligado)try{fl1158Passo();}catch(e){fl1158Erro('passo',e);FL1158.job=null;if(++FL1158.quedas>8)FL1158.ligado=false;}return r;};I.push('tick');}catch(e){fl1158Erro('tick',e);}
+  try{if(typeof cg1138SobeG==='function'){const f0=cg1138SobeG;cg1138SobeG=function*(R){const S=FL1158,it=f0.apply(this,arguments);if(!S.ligado||!R||R!==ROOMS.fant)return yield* it;
+      try{fl1158Pega();let n=0;while(!S.temNorte&&n++<4000){if(!S.job){S.marca0='';S.job=fl1158VarreG(true);}fl1158Trabalha(4);yield 'fl1158 casa';}}catch(e){fl1158Erro('abertura',e);}
+      let r=null,p=true;for(;;){S.filtra=true;try{r=p?fl1158ComTroca(()=>it.next()):it.next();}finally{S.filtra=false;}p=false;if(r.done)return r.value;yield r.value;}};I.push('cg1138SobeG');}}catch(e){fl1158Erro('cg1138SobeG',e);}
+  try{if(typeof memTexturasDe==='function'){const f0=memTexturasDe;memTexturasDe=function(sc){const L=f0.apply(this,arguments);if(!FL1158.filtra||sc!==FL1158.sc)return L;try{const q=new Set(fl1158SoNorte());FL1158.stats.texturasFora=q.size;return L.filter(t=>!q.has(t));}catch(e){fl1158Erro('texturas',e);return L;}};I.push('memTexturasDe');}}catch(e){fl1158Erro('memTexturasDe',e);}
+  try{if(typeof v222TexturasDaCena==='function'){const f0=v222TexturasDaCena;v222TexturasDaCena=function(sc){const L=f0.apply(this,arguments);try{const S=FL1158;if(!S.ligado||!ROOMS.fant||sc!==ROOMS.fant.scene)return L;fl1158Acaba();const q=new Set(fl1158SoNorte());S.stats.texturasFora=q.size;return L.filter(t=>!q.has(t));}catch(e){fl1158Erro('texturas da porta',e);return L;}};I.push('v222TexturasDaCena');}}catch(e){fl1158Erro('v222TexturasDaCena',e);}
+  try{if(typeof travel434Prepare==='function'){const f0=travel434Prepare;travel434Prepare=async function(sc){try{if(sc&&ROOMS.fant&&sc===ROOMS.fant.scene&&!FL1158.temNorte)await fl1158Espera();}catch(e){fl1158Erro('viagem',e);}return f0.apply(this,arguments);};I.push('travel434Prepare');}}catch(e){fl1158Erro('travel434Prepare',e);}
+  try{if(typeof v222PrepJob==='function'){const f0=v222PrepJob;v222PrepJob=async function(key){try{if(key==='fant'&&!FL1158.temNorte)await fl1158Espera();}catch(e){fl1158Erro('porta',e);}return f0.apply(this,arguments);};I.push('v222PrepJob');}}catch(e){fl1158Erro('v222PrepJob',e);}
+}
+window.__fantasialeve1158={get estado(){return FL1158.on?(FL1158.ligado?'ligado: '+FL1158.stats.instalado.join(', '):'parado'):'desligado (?fantasialeve1158=0)';},get stats(){const s=FL1158.stats;return JSON.parse(JSON.stringify(Object.assign({},s,{niveis:s.niveis.length,vivas:s.vivas.length,porDesenho:s.desenhos?Math.round(s.msTroca/s.desenhos*1000)/1000:0})));},get erros(){return FL1158.erros.slice();},cfg:FL1158.cfg,
+  get niveis(){return FL1158.stats.niveis.slice();},get vivas(){return FL1158.stats.vivas.slice();},get casa(){return FL1158.norte.map(e=>[e.o.name||'',e.modo+(e.b?'+porta':''),Math.round(e.tri),e.triL||0]);},get norteAgora(){return FL1158.norteAgora;},get pronta(){return FL1158.temNorte&&!FL1158.job&&FL1158.stats.varreduras>0;},
+  get ligado(){return FL1158.ligado;},set ligado(v){if(FL1158.on)FL1158.ligado=!!v;},acaba(){while(FL1158.job)fl1158Trabalha(100);return FL1158.stats.varreduras;},texturas:()=>{const c=FL1158.cfg.texMB;FL1158.cfg.texMB=1e9;try{return fl1158SoNorte().map(t=>[t.image.width,t.image.height,t.name||'']);}finally{FL1158.cfg.texMB=c;}},subida:()=>({feita:FL1158.subida,fila:FL1158.fila?FL1158.fila.length:null})};
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
