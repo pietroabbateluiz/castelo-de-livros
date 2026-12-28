@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1187</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1188</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -7810,6 +7810,7 @@ E, se você chegou até aqui, leitor, a sua já está lida. Amanhã tem outra.`}
 
 <script>
 (function(){
+const MM1192_CEDO=[];try{const d=Object.getOwnPropertyDescriptor(THREE.Texture.prototype,'needsUpdate');if(d&&d.set&&d.configurable&&typeof WeakRef==='function')Object.defineProperty(THREE.Texture.prototype,'needsUpdate',{configurable:true,enumerable:d.enumerable,get:d.get,set:function(v){if(v===true&&this.version===0)MM1192_CEDO.push(new WeakRef(this));d.set.call(this,v);}});}catch(e){}
 const NT843_CEDO=(function(){const R={on:!/[?&#]nitidez843=0/i.test(location.search+location.hash),aniso:4,vies:-0.5,telas:0,texturas:0,erros:[]};if(!R.on)return R;
   try{const marca=c=>{if(c&&!c.__txt843){c.__txt843=1;R.telas++;}};
     for(const C of [window.CanvasRenderingContext2D,window.OffscreenCanvasRenderingContext2D]){if(!C||!C.prototype)continue;const P=C.prototype;
@@ -200233,6 +200234,128 @@ now();S=U.next();const L=performance.now()-j;E.montagemMs=+(E.montagemMs+L).toFi
 const E=fat8Fim;fat8Fim=Infinity;try{let U;do{U=R.next()}while(!U.done)}finally{fat8Fim=E}}function ce1170Falhou(R){ce1170Erro("montagem",R);CE1170.estado="falhou (o hall fica como era)";CE1170.job=null;CE1170.falhou=true}function ce1170Pede(){if(CE1170.feito||CE1170.falhou||CE1170.job)return;const R=ce1170Hall();if(!R){CE1170.estado=CE1170_F?"sem o hall":"sem o pincel da galeria";return}if(!CE1170.it)CE1170.it=ce1170G(R);CE1170.estado="na fila";try{CE1170.job=fat8Go(CE1170.it,{nome:"cantos do Hall 4 1170",cedo:ce1170Aqui(),urgente:ce1170Aqui,fim:()=>{CE1170.job=null},erro:ce1170Falhou})}catch(E){
 try{ce1170Ate(CE1170.it)}catch(U){ce1170Falhou(U)}}}function ce1170Entra(){if(CE1170.feito||CE1170.falhou||!ce1170Hall())return;try{if(!CE1170.it)CE1170.it=ce1170G(ce1170Hall());ce1170Ate(CE1170.it)}catch(R){ce1170Falhou(R)}}window.__cenas1170={get estado(){return CE1170.estado},get stats(){return CE1170.stats},get erros(){return CE1170.erros},get plano(){return!CE1170_F?[]:CE1170_F.plano.map(R=>({id:R.id,a:+R.a.toFixed(1),x:+R.x.toFixed(2),z:+R.z.toFixed(2)}))},ligar:R=>{if(CE1170.G)CE1170.G.visible=!!R;return CE1170.estado}};if(CE1170.on){try{const R=setHallN;setHallN=function(E){const U=R.apply(
 this,arguments);if(HALLN===4)ce1170Entra();return U}}catch(R){ce1170Erro("setHallN",R)}try{setTimeout(ce1170Pede,6e3)}catch(R){}}else CE1170.estado="desligado (?cenas1170=0)";
+
+/* ===================== v1192 · MEMÓRIA: AS TELAS QUE A PLACA JÁ RECEBEU FICAM COMPRIMIDAS (bloco `MM1192`) =====================
+   PEDIDO (Luiz, 28/12/2026): o jogo cai por falta de memória na abertura (placa integrada) e ao passar a Clássico.
+   ACHADO: cada textura pintada pelo jogo nasce numa tela (canvas 2D) e a tela fica inteira na memória (largura × altura × 4 bytes)
+   depois de enviada à placa, em todas as salas já montadas; as purgas de antes (v198, v659, v847) só soltam a placa.
+   AGORA: a tela de uma textura já enviada, sem mudar há alguns segundos, é copiada para um PNG sem perda num operário (Worker), o PNG
+   fica numa imagem do navegador e a tela larga os seus pixels. O OBJETO da tela é o mesmo (a v425, a v846/v847 e os caches guardam por ele):
+   - continua a dizer a largura e a altura de antes;
+   - enviar à placa, desenhar noutra tela, fazer padrão ou bitmap com ela usa a imagem, na hora, com os mesmos pixels;
+   - pedir o pincel, ler os pixels, redesenhar ou mudar o tamanho devolve antes os pixels e o estado do pincel, na mesma chamada.
+   Uma tela redesenhada depois disso volta a ser uma tela comum; à terceira vez fica assim para sempre. Um ensaio com uma tela pequena
+   corre primeiro; se algum pixel não voltar igual (navegador que mexe nas telas), o bloco desliga-se sozinho.
+   Não mexe em geometrias (v881), nem na placa, nem nas telas à vista na página. Chave: ?memoria1192=0. Gancho: window.__memoria1192. */
+const MM1192_Q=(function(){try{return String(location.search||'')+String(location.hash||'');}catch(e){return '';}})();
+const MM1192={on:!/[?&#]memoria1192=0/i.test(MM1192_Q),ensaio:'por fazer',erros:[],n:0,V:new WeakMap(),vistas:new WeakMap(),vivas:new Set(),fila:[],naFila:new WeakSet(),jobs:0,ger:null,cena:null,desde:0,ja:new WeakSet(),
+  cfg:{minPx:65536,parada:8000,ritmo:16,fatia:2,volta:3000,soltas:45000,maxVoltas:2,operarios:(navigator.hardwareConcurrency||2)>=4?2:1,jobs:(navigator.hardwareConcurrency||2)>=4?6:4,tipo:'image/png'},
+  stats:{comprimidas:0,mbTelas:0,mbPng:0,voltas:0,porque:{},enviosDaImagem:0,desenhosDaImagem:0,sujasNoMeio:0,semGanho:0,maiorPasso:0,msPassos:0,passos:0,varridas:0}};
+function mm1192Erro(k,e){try{if(MM1192.erros.length<30)MM1192.erros.push(k+': '+String(e&&e.message||e).slice(0,200));}catch(x){}}
+const MM1192_PC=HTMLCanvasElement.prototype,MM1192_P2=CanvasRenderingContext2D.prototype;
+/* os acessos ao tamanho e ao desenho, sem marcar a tela como redesenhada na v846 */
+function mm1192Quieto(c,f){let id;const I=(typeof TX846!=='undefined'&&TX846.ids)||null;try{id=I&&I.get(c);if(id)I.delete(c);}catch(e){id=0;}MM1192.quieto=c;try{return f();}finally{MM1192.quieto=null;try{if(id)I.set(c,id);}catch(e){}}}
+const MM1192_ESTADO=(function(){const L=[];try{for(const k of Object.getOwnPropertyNames(MM1192_P2)){const d=Object.getOwnPropertyDescriptor(MM1192_P2,k);if(d&&d.get&&d.set)L.push(k);}}catch(e){}return L;})();
+function mm1192Guarda(x){const e={};for(const k of MM1192_ESTADO)try{e[k]=x[k];}catch(q){}try{e.__t=x.getTransform();}catch(q){}try{e.__d=x.getLineDash();}catch(q){}return e;}
+function mm1192Repoe(x,e){for(const k of MM1192_ESTADO)try{if(k in e&&x[k]!==e[k])x[k]=e[k];}catch(q){}try{if(e.__d&&e.__d.length)x.setLineDash(e.__d);}catch(q){}try{if(e.__t&&!e.__t.isIdentity)x.setTransform(e.__t);}catch(q){}}
+/* devolve os pixels à tela, na mesma chamada */
+function mm1192Volta(c,porque){const r=MM1192.V.get(c);if(!r)return false;MM1192.V.delete(c);MM1192.n--;const S=MM1192.stats,px=c.__pix843;
+  try{Object.setPrototypeOf(c,MM1192_PC);if(r.x)Object.setPrototypeOf(r.x,MM1192_P2);
+    mm1192Quieto(c,()=>{c.width=r.w;c.height=r.h;const x=r.x;x.globalCompositeOperation='copy';x.imageSmoothingEnabled=false;x.drawImage(r.img,0,0);x.globalCompositeOperation='source-over';x.imageSmoothingEnabled=true;mm1192Repoe(x,r.e);});if(!px&&c.__pix843)delete c.__pix843;
+  }catch(e){mm1192Erro('volta',e);}
+  S.voltas++;S.mbTelas-=r.w*r.h*4;S.mbPng-=r.bytes;S.porque[porque]=(S.porque[porque]||0)+1;const v=MM1192.vistas.get(c);if(v){v.voltas=(v.voltas||0)+1;v.t=performance.now();}
+  for(const w of MM1192.vivas)if(w.deref()===c){MM1192.vivas.delete(w);break;}
+  return true;}
+/* a cara da tela sem pixels: a mesma largura e altura; qualquer outro uso devolve primeiro os pixels */
+const MM1192_TELA=(function(){const P=Object.create(MM1192_PC);
+  for(const k of ['width','height']){const d=Object.getOwnPropertyDescriptor(MM1192_PC,k);Object.defineProperty(P,k,{configurable:true,enumerable:true,get(){const r=MM1192.V.get(this);return r?(k==='width'?r.w:r.h):d.get.call(this);},set(v){mm1192Volta(this,'tamanho');this[k]=v;}});}
+  for(const k of ['getContext','toDataURL','toBlob','captureStream','transferControlToOffscreen','cloneNode'])if(typeof MM1192_PC[k]==='function')Object.defineProperty(P,k,{configurable:true,writable:true,value:function(){mm1192Volta(this,k);return this[k].apply(this,arguments);}});
+  return P;})();
+const MM1192_PINCEL=(function(){const P=Object.create(MM1192_P2);
+  for(const k of Object.getOwnPropertyNames(MM1192_P2)){if(k==='canvas'||k==='constructor')continue;const d=Object.getOwnPropertyDescriptor(MM1192_P2,k);if(!d)continue;
+    if(typeof d.value==='function')Object.defineProperty(P,k,{configurable:true,writable:true,value:function(){mm1192Volta(this.canvas,k);return this[k].apply(this,arguments);}});
+    else if(d.get)Object.defineProperty(P,k,{configurable:true,get(){mm1192Volta(this.canvas,k);return this[k];},set(v){mm1192Volta(this.canvas,k);this[k]=v;}});}
+  return P;})();
+/* larga os pixels: só depois de a imagem estar pronta e a tela não ter mudado */
+function mm1192Larga(c,img,bytes){const x=c.getContext('2d');if(!x)return false;const w=c.width,h=c.height,e=mm1192Guarda(x);
+  if(c.__txt843)img.__txt843=c.__txt843;
+  mm1192Quieto(c,()=>{c.width=1;c.height=1;});
+  MM1192.V.set(c,{img,w,h,x,e,bytes});MM1192.n++;Object.setPrototypeOf(c,MM1192_TELA);Object.setPrototypeOf(x,MM1192_PINCEL);
+  MM1192.stats.comprimidas++;MM1192.stats.mbTelas+=w*h*4;MM1192.stats.mbPng+=bytes;MM1192.vivas.add(new WeakRef(c));return true;}
+/* quem usa a tela como fonte recebe a imagem */
+function mm1192Fontes(){
+  const troca=(P,k,onde,conta)=>{const f=P&&P[k];if(typeof f!=='function')return;P[k]=function(){if(MM1192.n){const i=onde<0?arguments.length+onde:onde,s=arguments[i];if(s&&typeof s==='object'){const r=MM1192.V.get(s);if(r){const a=Array.prototype.slice.call(arguments);a[i]=r.img;MM1192.stats[conta]++;return f.apply(this,a);}}}return f.apply(this,arguments);};};
+  for(const C of [window.CanvasRenderingContext2D,window.OffscreenCanvasRenderingContext2D]){if(!C)continue;troca(C.prototype,'drawImage',0,'desenhosDaImagem');troca(C.prototype,'createPattern',0,'desenhosDaImagem');}
+  for(const C of [window.WebGL2RenderingContext,window.WebGLRenderingContext]){if(!C)continue;troca(C.prototype,'texImage2D',-1,'enviosDaImagem');troca(C.prototype,'texSubImage2D',-1,'enviosDaImagem');}
+  if(typeof window.createImageBitmap==='function')troca(window,'createImageBitmap',0,'desenhosDaImagem');}
+/* o operário: recebe uma cópia dos pixels e devolve o PNG; é trocado de tempos a tempos para não acumular memória */
+const MM1192_OP="let c=null,x=null,f=Promise.resolve();onmessage=e=>{f=f.then(()=>faz(e.data));};async function faz(d){try{if(!c){c=new OffscreenCanvas(d.b.width,d.b.height);x=c.getContext('2d',{willReadFrequently:true});}else{c.width=d.b.width;c.height=d.b.height;}x.globalCompositeOperation='copy';x.drawImage(d.b,0,0);d.b.close();const r=await c.convertToBlob({type:d.t});c.width=c.height=1;postMessage({k:d.k,r});}catch(q){postMessage({k:d.k,e:String(q&&q.message||q)});}}";
+function mm1192Operario(){const w={op:null,n:0,pedidos:new Map()};
+  w.liga=()=>{const u=URL.createObjectURL(new Blob([MM1192_OP],{type:'text/javascript'})),o=w.op=new Worker(u);w.n=0;setTimeout(()=>URL.revokeObjectURL(u),15000);
+    o.onmessage=ev=>{const p=w.pedidos.get(ev.data.k);if(!p)return;w.pedidos.delete(ev.data.k);if(ev.data.e)p.nao(new Error(ev.data.e));else p.sim(ev.data.r);if(w.n>=60&&!w.pedidos.size)w.fecha();};
+    o.onerror=ev=>{const L=[...w.pedidos.values()];w.pedidos.clear();w.fecha();for(const p of L)p.nao(new Error('operário: '+(ev.message||'')));};};
+  w.fecha=()=>{try{if(w.op)w.op.terminate();}catch(e){}w.op=null;w.n=0;};
+  w.manda=(b,k)=>new Promise((sim,nao)=>{if(!w.op)w.liga();w.n++;w.pedidos.set(k,{sim,nao});w.op.postMessage({k,b,t:MM1192.cfg.tipo},[b]);});
+  return w;}
+const MM1192_OPS=[];let MM1192_K=0;
+async function mm1192Comprime(c){const t0=performance.now();while(MM1192_OPS.length<MM1192.cfg.operarios)MM1192_OPS.push(mm1192Operario());const L=MM1192_OPS.filter(o=>!o.op||o.n<60),w=(L.length?L:MM1192_OPS).reduce((a,o)=>o.pedidos.size<a.pedidos.size?o:a);
+  const b=await createImageBitmap(c),blob=await w.manda(b,++MM1192_K);
+  const img=new Image(),u=URL.createObjectURL(blob);try{await new Promise((sim,nao)=>{img.onload=sim;img.onerror=()=>nao(new Error('imagem'));img.src=u;});}finally{img.onload=img.onerror=null;URL.revokeObjectURL(u);}
+  return {img,bytes:blob.size,ms:performance.now()-t0};}
+/* o ensaio: opacos iguais; nos translúcidos, a mesma transparência e no máximo um degrau de cor */
+async function mm1192Ensaio(){const c=document.createElement('canvas');c.width=24;c.height=16;const x=c.getContext('2d');const d=x.createImageData(24,16);let s=1192;for(let i=0;i<d.data.length;i+=4){for(let j=0;j<3;j++){s=(s*16807)%2147483647;d.data[i+j]=s&255;}d.data[i+3]=(i>>2)%24<16?255:((s>>8)&255);}x.putImageData(d,0,0);x.fillStyle='#123456';x.font='bold 11px Georgia';x.translate(3,2);
+  const a=x.getImageData(0,0,24,16).data,q=await mm1192Comprime(c);if(!mm1192Larga(c,q.img,q.bytes))throw new Error('não largou');
+  const y=document.createElement('canvas');y.width=24;y.height=16;const yx=y.getContext('2d');yx.drawImage(c,0,0);const igual=(p,o)=>{for(let i=0;i<p.length;i+=4){if(p[i+3]!==o[i+3])return false;const tol=p[i+3]===255?0:p[i+3]===0?255:Math.ceil(255/p[i+3]);for(let j=0;j<3;j++)if(Math.abs(p[i+j]-o[i+j])>tol)return false;}return true;};
+  if(c.width!==24||c.height!==16||!MM1192.V.has(c))throw new Error('medidas');if(!igual(a,yx.getImageData(0,0,24,16).data))throw new Error('a cópia não é igual');
+  if(x.fillStyle!=='#123456'||MM1192.V.has(c)||!/11px/.test(x.font)||x.getTransform().e!==3)throw new Error('o pincel não voltou igual');if(!igual(a,x.getImageData(0,0,24,16).data))throw new Error('a volta não é igual');
+  const S=MM1192.stats;S.comprimidas=0;S.voltas=0;S.porque={};S.desenhosDaImagem=0;S.mbTelas=0;S.mbPng=0;return true;}
+/* texturas fora das cenas: as registadas desde o princípio (TROCA MM1192_CEDO) e as dos caches de materiais; só depois de 45 s sem mudar */
+function* mm1192Caches(){const agora=performance.now();
+  if(typeof MM1192_CEDO!=='undefined'){let j=0;for(let i=0;i<MM1192_CEDO.length;i++){const t=MM1192_CEDO[i].deref();if(!t)continue;if(j<i)MM1192_CEDO[j]=MM1192_CEDO[i];j++;if(t.image instanceof HTMLCanvasElement&&!t.isRenderTargetTexture)mm1192Ve(t.image,t,false,agora);if(i%200===199)yield;}MM1192_CEDO.length=j;}
+  for(const C of [typeof T160!=='undefined'&&T160.cache,typeof T162!=='undefined'&&T162.cache]){if(!C)continue;for(const v of C.values()){for(const t of v&&v.isTexture?[v]:v&&v.isMaterial?TX846.slots.map(k=>v[k]):[])if(t&&t.isTexture&&t.image instanceof HTMLCanvasElement)mm1192Ve(t.image,t,false,agora);yield;}}}
+/* procura, aos poucos, as telas das texturas já enviadas. Uma sala montada em que ainda ninguém entrou espera 45 s: comprimida antes do primeiro envio, a entrada pagava a descodificação */
+function* mm1192Varre(sc){const vistos=new Set(),pilha=[sc],P=renderer.properties,agora=performance.now(),fora=sc!==ACTIVE&&(MM1192.ja.has(sc)||Object.values(HALLS).some(h=>h&&h.scene===sc));let n=0;
+  const tex=t=>{if(!t||!t.isTexture||vistos.has(t))return;vistos.add(t);if(t.isVideoTexture||t.isRenderTargetTexture||t.isCubeTexture)return;let im=t.image;if(!(im instanceof HTMLCanvasElement))return;
+    const p=P.get(t),naPlaca=!!p.__webglTexture&&p.__version===t.version;const st=(typeof MEM425_IMAGES!=='undefined')?MEM425_IMAGES.get(t):null;
+    mm1192Ve(im,t,naPlaca||fora||(sc===ACTIVE&&agora-MM1192.desde>45000),agora);if(st&&st.source&&st.source!==im&&st.source instanceof HTMLCanvasElement)mm1192Ve(st.source,t,true,agora);};
+  tex(sc.background);tex(sc.environment);
+  while(pilha.length){const o=pilha.pop();const L=o.children;for(let i=0;i<L.length;i++)pilha.push(L[i]);if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){if(!m||vistos.has(m))continue;vistos.add(m);for(const k of TX846.slots)if(m[k])tex(m[k]);if(m.uniforms)for(const u in m.uniforms){const v=m.uniforms[u]&&m.uniforms[u].value;if(v&&v.isTexture)tex(v);}}}
+    if(++n%200===0)yield;}}
+function mm1192Ve(c,t,naPlaca,agora){const M=MM1192;if(M.V.has(c)||M.naFila.has(c))return;let v=M.vistas.get(c);if(!v){v={t:agora,ver:t.version,tx:new WeakRef(t),placa:false,voltas:0};M.vistas.set(c,v);}
+  if(naPlaca)v.placa=true;const tv=v.tx.deref();if(!tv||tv===t){if(!tv)v.tx=new WeakRef(t);if(v.ver!==t.version){v.ver=t.version;v.t=agora;}}
+  if((!v.placa&&agora-v.t<M.cfg.soltas)||v.voltas>M.cfg.maxVoltas||agora-v.t<M.cfg.parada||c.isConnected||c.width*c.height<M.cfg.minPx)return;M.naFila.add(c);M.fila.push(c);M.achou=true;}
+function mm1192Calma(){try{return LOADED&&!fadeOnAt&&!(typeof PERF130!=='undefined'&&PERF130.busy);}catch(e){return false;}}
+async function mm1192Trabalha(c){const M=MM1192,S=M.stats;try{const v=M.vistas.get(c);if(!v||M.V.has(c)||c.isConnected)return;const x=c.getContext('2d');if(!x)return;const t0=performance.now(),w=c.width,h=c.height;v.suja=false;
+    const q=await mm1192Comprime(c);if(v.suja||c.width!==w||c.height!==h||!M.on){S.sujasNoMeio++;return;}
+    if(q.bytes>w*h*4*.8){S.semGanho++;v.voltas=99;return;}
+    if(M.confere)M.confere(c,q.img);mm1192Larga(c,q.img,q.bytes);S.ultimoMs=Math.round(performance.now()-t0);}
+  catch(e){mm1192Erro('comprime',e);const v=M.vistas.get(c);if(v)v.voltas=99;if(M.erros.length>12)M.on=false;}finally{M.naFila.delete(c);}}
+function mm1192Passo(){const M=MM1192;if(!M.on)return;let prox=M.cfg.ritmo;try{const t0=performance.now();
+    if(M.cena!==ACTIVE){M.cena=ACTIVE;M.desde=t0;if(ACTIVE)M.ja.add(ACTIVE);}const calma=mm1192Calma();
+    if(!calma&&!M.fila.length)prox=400;
+    else if(M.fila.length){let k=0,a=-1;for(let i=0;i<M.fila.length;i++){const s=M.fila[i].width*M.fila[i].height;if(s>a){a=s;k=i;}}if(M.jobs>=M.cfg.jobs||(M.jobs&&MM1192_OPS.length&&MM1192_OPS.every(o=>o.n>=60)))prox=M.cfg.ritmo;else{const c=M.fila.splice(k,1)[0];M.jobs++;M.ult='copia '+c.width+'x'+c.height;mm1192Trabalha(c).then(()=>{M.jobs--;});}}
+    else{if(!M.ger){const L=allScenes();if(!L.length)prox=1000;else{M.is=((M.is||0)+1)%(L.length+1);M.ger=M.is?mm1192Varre(L[M.is-1]):mm1192Caches();M.stats.varridas++;if(M.is===0){prox=M.achou?250:M.cfg.volta;M.achou=false;}}}
+      if(M.ger){let f=false;while(!f&&performance.now()-t0<M.cfg.fatia)f=M.ger.next().done;if(f){M.ger=null;if(!M.fila.length)prox=Math.max(prox,250);}}}
+    mm1192Conta(t0,M.ger?'varre '+(M.is||0):M.ult);}catch(e){mm1192Erro('passo',e);M.ger=null;prox=2000;}
+  setTimeout(mm1192Passo,prox);}
+function mm1192Conta(t0,que){const d=performance.now()-t0,S=MM1192.stats;S.passos++;S.msPassos+=d;if(d>S.maiorPasso){S.maiorPasso=Math.round(d*10)/10;S.maiorQue=que;}}
+/* 2.ª parte: a memória da busca de caminhos (v190: quatro grelhas por sala, 1 a 27 MB) das salas deixadas; o próprio findPath refaz as grelhas quando faltam.
+   Medido e deixado de fora: desfazer mais cedo as malhas fundidas das salas de outro andar (45 MB em sete salas), por não estar provado que a volta não engasga. */
+const MM1192_CX={on:MM1192.on&&!/[?&#]sobras1192=0/i.test(MM1192_Q),stats:{buscas:0,mbBuscas:0,maior:0}};
+function mm1192Mundos(R){const L=[];try{if(R.world)L.push(R.world);if(R.room&&R.room.world)L.push(R.room.world);if(Array.isArray(R.floors))for(const f of R.floors)if(f&&f.world)L.push(f.world);}catch(e){}return L;}
+function mm1192Sobras(){const X=MM1192_CX;if(!X.on||!mm1192Calma()||document.hidden)return;const t0=performance.now(),S=X.stats;
+  for(const C of [ROOMS,HALLS])for(const k in C){const R=C[k];if(!R||!R.scene||R.scene===ACTIVE)continue;for(const w of mm1192Mundos(R)){const v=w.__nav;if(w===WORLD||!v||!v.busca)continue;S.buscas++;S.mbBuscas+=v.busca.NN*16/1048576;v.busca=null;}}
+  const d=performance.now()-t0;if(d>S.maior)S.maior=Math.round(d*10)/10;}
+function mm1192VoltaTodas(){let n=0;for(const w of [...MM1192.vivas]){const c=w.deref();if(c&&mm1192Volta(c,'ligar(0)'))n++;}return n;}
+window.__memoria1192={get estado(){return MM1192.on?'ligado · ensaio '+MM1192.ensaio+' · '+MM1192.n+' telas comprimidas':'desligado ('+(MM1192.falhou||'?memoria1192=0')+')';},get stats(){return MM1192.stats;},get erros(){return MM1192.erros;},M:MM1192,
+  resumo(){const S=MM1192.stats,mb=v=>Math.round(v/104857.6)/10;let n=0,a=0,b=0;for(const w of [...MM1192.vivas]){const c=w.deref(),r=c&&MM1192.V.get(c);if(!r){MM1192.vivas.delete(w);continue;}n++;a+=r.w*r.h*4;b+=r.bytes;}S.mbTelas=a;S.mbPng=b;return {n,telasMB:mb(a),pngMB:mb(b),fila:MM1192.fila.length,voltas:S.voltas,porque:S.porque,envios:S.enviosDaImagem,desenhos:S.desenhosDaImagem,sujas:S.sujasNoMeio,semGanho:S.semGanho,maiorPasso:S.maiorPasso,maiorQue:S.maiorQue,ms:Math.round(S.msPassos),ensaio:MM1192.ensaio,erros:MM1192.erros.length,sobras:Object.assign({},MM1192_CX.stats,{mbBuscas:Math.round(MM1192_CX.stats.mbBuscas)})};},
+  volta:c=>mm1192Volta(c,'gancho'),ligar(v){if(v&&!MM1192.on&&MM1192.ensaio==='certo'){MM1192.on=true;mm1192Passo();}else if(!v){MM1192.on=false;mm1192VoltaTodas();}return this.estado;}};
+if(MM1192.on){try{
+  if(typeof Worker!=='function'||typeof OffscreenCanvas!=='function'||typeof createImageBitmap!=='function'||typeof WeakRef!=='function'||typeof TX846==='undefined'||!TX846.on)throw new Error('sem o que é preciso (Worker, OffscreenCanvas, bitmap ou v846)');
+  mm1192Fontes();
+  {const s0=tx846Suja;tx846Suja=function(c){if(c!==MM1192.quieto){const v=MM1192.vistas.get(c);if(v){v.suja=true;v.t=performance.now();}}return s0(c);};}
+  setTimeout(()=>{mm1192Ensaio().then(()=>{MM1192.ensaio='certo';mm1192Passo();if(MM1192_CX.on)setInterval(()=>{try{mm1192Sobras();}catch(e){mm1192Erro('sobras',e);if(MM1192.erros.length>12)MM1192_CX.on=false;}},1500);}).catch(e=>{MM1192.on=false;MM1192.falhou='ensaio: '+String(e&&e.message||e);MM1192.ensaio='falhou';mm1192Erro('ensaio',e);});},1500);
+}catch(e){MM1192.on=false;MM1192.falhou=String(e&&e.message||e);mm1192Erro('instalar',e);}}
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
