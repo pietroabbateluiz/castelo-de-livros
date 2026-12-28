@@ -91,7 +91,7 @@
   }
   if(t0)IC.stats.ms=Math.round((performance.now()-t0)*10)/10;
 }catch(e){try{(window.__ic953cedo=window.__ic953cedo||{erros:[]}).erros.push('cedo: '+(e&&e.message||e));}catch(_){}}})();
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1178</title><meta name="robots" content="noindex,nofollow"><script> 
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Castelo de Papel · v1179</title><meta name="robots" content="noindex,nofollow"><script> 
 (function(){try{const q=location.search+location.hash;const CV=window.__canvas816={on:!/[?&#]canvas816=0/i.test(q),cpu:0,gpu:0};
 if(CV.on){const P=HTMLCanvasElement.prototype,g0=P.getContext;P.getContext=function(tipo,attrs){if(tipo==='2d'){if(!this.isConnected&&!(attrs&&attrs.willReadFrequently!==undefined)){CV.cpu++;return g0.call(this,tipo,Object.assign({},attrs||{},{willReadFrequently:true}));}CV.gpu++;}return g0.apply(this,arguments);};}
 if(/[?&#]medir816=1/i.test(q)){const M=window.__medir816={on:true,longas:[],lentas:[],fn:{},quadros:{n:0,soma:0,max:0,ac33:0,ac50:0,ac100:0,lentos:[]},linha:[],marcas:{},erros:[]};
@@ -197606,6 +197606,57 @@ function ce1190Entra(){if(CE1190.feito||CE1190.falhou||!ce1190Hall())return;try{
 window.__cenas1190={get estado(){return CE1190.estado;},get stats(){return CE1190.stats;},get erros(){return CE1190.erros;},get plano(){return !CE1190_F?[]:CE1190_F.plano.map(c=>({id:c.id,a:+c.a.toFixed(1),x:+c.x.toFixed(2),z:+c.z.toFixed(2)}));},ligar:v=>{if(CE1190.G)CE1190.G.visible=!!v;return CE1190.estado;},tinta:v=>{CE1190.preso=v!==undefined;CE1190.tl=0;ce1190Linha(v||0);return CE1190.linha;}};
 if(CE1190.on){try{const s0=setHallN;setHallN=function(n){const r=s0.apply(this,arguments);if(HALLN===7)ce1190Entra();return r;};}catch(e){ce1190Erro('setHallN',e);}
 try{setTimeout(ce1190Pede,6000);}catch(e){}}else CE1190.estado='desligado (?cenas1190=0)';
+
+/* AV1195 — a peça velha da galeria (v232) deixa de aparecer no lugar das pessoas e bichos esculpidos (v979 a v1078) na 1.ª visita.
+   Causa: a escultura nasce em fatias e só começa quando a figura existe; até acabar via-se a peça velha (Nilo nos Quadrinhos: cabeça num pau, cabelo em lascas, caixotes soltos).
+   1) debaixo da cortina, antes do preparo da cena de destino, as esculturas dela passam à frente da fila e a chegada espera por elas (com teto);
+   2) o que ainda faltar à vista passa à frente e a peça velha não é desenhada enquanto a nova não chega (com limite: se falhar ou demorar, volta a aparecer). */
+const AV1195={on:!/[?&#]avesso1195=0/i.test(location.search+location.hash),ligado:true,motivo:'',erros:[],some:[],visto:new Map(),esperou:new Set(),cfg:{tetoSala:6000,tetoHall:2500,limite:25000,perto:15},stats:{esperas:[],furou:0,escondidas:0,voltas:0,vencidas:0,quadros:0,ms:0,maxMs:0}};
+function av1195Erro(o,e){try{if(AV1195.erros.length<20)AV1195.erros.push(o+': '+String(e&&e.message||e));}catch(x){}}
+/* as famílias de esculturas: cada S tem regs [{m, velho}], M (pronta), job (na fila da v818), falhou */
+function av1195Todas(){const L=[];for(const G of [typeof NP1001G!=='undefined'&&NP1001G,typeof NP1002G!=='undefined'&&NP1002G,typeof NP1006G!=='undefined'&&NP1006G,typeof NP1007G!=='undefined'&&NP1007G,typeof NP1009G!=='undefined'&&NP1009G])if(G&&G.on&&G.ativo&&G.tipos)for(const k in G.tipos)L.push(G.tipos[k]);
+  for(const S of [typeof BE979G!=='undefined'&&BE979G,typeof AN980G!=='undefined'&&AN980G,typeof SR1078G!=='undefined'&&SR1078G])if(S&&S.on!==false&&S.ativo)L.push(S);return L;}
+function av1195Raiz(o){while(o&&o.parent)o=o.parent;return o;}
+function av1195Vista(o){for(;o;o=o.parent)if(!o.visible)return false;return true;}
+function av1195Falta(S){return !!(S&&S.job&&!S.M&&!S.falhou);}
+/* Bento, Tomé, Íris, Seu Bento (v1134) e o Mestre (v1150) têm outro motor por cima da peça velha: a figura deles vem de um pacote, não da escultura */
+function av1195Motor(m){const q=m.__nl1134||m.__nl5;return q&&q.p&&!q.p.falhou&&!q.recusado&&GE1120.ativo?q:null;}
+function av1195Velha(r,S){const q=av1195Motor(r.m);return !r.velho&&(q?!q.velho:av1195Falta(S));}
+function av1195Da(S,cena){const L=[];for(const r of S.regs||[])if(r&&r.m&&!av1195Motor(r.m)&&av1195Velha(r,S)&&av1195Raiz(r.m)===cena&&av1195Vista(r.m))L.push(r);return L;}
+/* passa o trabalho para a frente da fila e interrompe o que estiver a meio (que continua logo a seguir) */
+function av1195Frente(J){const F=FAT818;if(!J||F.atual===J)return;const i=F.fila.indexOf(J);if(i<0)return;F.fila.splice(i,1);if(F.atual){F.fila.unshift(F.atual);F.atual=null;}F.fila.unshift(J);J.urgente=()=>true;AV1195.stats.furou++;fat8Agenda();}
+/* o aliado dos Quadrinhos só nasce depois da chegada (v428): a escultura dele começa já */
+function av1195Aliado(cena){try{for(const k in ALLY428.defs){const d=ALLY428.defs[k];if(d.solo||d.rose||!ROOMS[k]||ROOMS[k].scene!==cena)continue;const S=NP1001G.tipos.garoto_steampunk;if(S&&S.on&&S.ativo&&NP1001G.on){np1001Monta(S);return S;}}}catch(e){av1195Erro('aliado',e);}return null;}
+/* uma volta da fila fora do tempo livre: com a cortina fechada o tempo livre é quase nenhum. Não deixa segunda chamada pendente */
+function av1195Adianta(ms){const F=FAT818,ag=F.agendado,g=fat8Agenda,fim=performance.now()+ms;fat8Agenda=()=>{};try{do fat8Passo();while(F.atual&&performance.now()<fim);}finally{fat8Agenda=g;F.agendado=ag;}if(!ag&&(F.atual||F.fila.length))fat8Agenda();}
+/* os mestres da v428 saem do posto e somem até à luta: por eles não se espera; nem por quem está longe da entrada (esse a v1195 trata já com o leitor na sala) */
+function av1195Espera(S,cena,k){if(!k)return av1195Da(S,cena).length>0;const d=ALLY428.defs[k],R=ROOMS[k],p=R.spawn,v=new THREE.Vector3();if(d&&(S.nome===d.model||(d.next&&S.nome===d.next.model)||(d.stun&&S.nome==='orc')))return false;
+  return av1195Da(S,cena).some(r=>{if(!p)return true;r.m.getWorldPosition(v);return Math.hypot(v.x-p.x,v.z-p.z)<AV1195.cfg.perto;});}
+async function av1195Prepara(cena,rev){if(!fat8Pronto())return; /* na abertura a fila ainda não anda: não se espera */
+  const A=AV1195,k=Object.keys(ROOMS).find(q=>ROOMS[q]&&ROOMS[q].scene===cena),t0=performance.now(),fim=t0+(k?A.cfg.tetoSala:A.cfg.tetoHall),al=av1195Aliado(cena),feitas=[];
+  for(const S of av1195Todas()){if(!av1195Falta(S)||A.esperou.has(S)||(S!==al&&!av1195Espera(S,cena,k)))continue;A.esperou.add(S);av1195Frente(S.job);
+    let a=performance.now();while(av1195Falta(S)&&performance.now()<fim&&PERF130.revision===rev){await travel434Yield();const b=performance.now();av1195Adianta(Math.max(12,Math.min(120,b-a)));a=b;}feitas.push((S.id||S.nome||'?')+(S.M?'':' (não chegou)'));if(performance.now()>=fim||PERF130.revision!==rev)break;}
+  if(feitas.length&&A.stats.esperas.length<40)A.stats.esperas.push(feitas.join(', ')+': '+Math.round(performance.now()-t0)+' ms');}
+function av1195Volta(x){for(const [o,k] of x.L)if(!o.layers.mask)o.layers.mask=k;AV1195.stats.voltas++;}
+function av1195VoltaTudo(){for(const x of AV1195.some.splice(0))av1195Volta(x);}
+function av1195Quadro(){const A=AV1195,agora=performance.now(),st=A.stats;try{av1195Olha(A,agora);}finally{const d=performance.now()-agora;st.quadros++;st.ms+=d;if(d>st.maxMs)st.maxMs=d;}}
+function av1195Olha(A,agora){
+  if(A.some.length)A.some=A.some.filter(x=>{if(A.ligado&&av1195Velha(x.r,x.S)&&av1195Raiz(x.r.m)===ACTIVE){if(agora-x.t<A.cfg.limite)return true;A.stats.vencidas++;}av1195Volta(x);return false;});
+  if(!A.ligado)return;
+  for(const S of av1195Todas())for(const r of S.regs||[]){if(!r||!r.m||!av1195Velha(r,S)||av1195Raiz(r.m)!==ACTIVE||!av1195Vista(r.m))continue;const q=av1195Motor(r.m),m=r.m;av1195Frente(q?q.p.J:S.job);
+    if(!A.visto.has(m))A.visto.set(m,agora);if(agora-A.visto.get(m)>=A.cfg.limite||A.some.some(x=>x.r===r))continue;const L=[],some=o=>{if(o.layers.mask){L.push([o,o.layers.mask]);o.layers.mask=0;}};if(q)some(m);else m.traverse(some);A.some.push({r,S,L,t:A.visto.get(m)});A.stats.escondidas++;}}
+window.__avesso1195={get estado(){const A=AV1195;return A.on?(A.motivo||(A.ligado?'ligado':'desligado')):'desligado (?avesso1195=0)';},get erros(){return AV1195.erros;},stats:AV1195.stats,cfg:AV1195.cfg,
+  faltam:()=>av1195Todas().filter(av1195Falta).map(S=>(S.id||S.nome||'?')+(av1195Da(S,ACTIVE).length?' (à vista)':'')),escondidas:()=>AV1195.some.length,
+  ligar(v){AV1195.ligado=!!v;if(!v)av1195VoltaTudo();return this.estado;}};
+if(AV1195.on)try{
+  if(!FAT818.on)AV1195.motivo='parado (sem fatias a escultura nasce de uma vez)';
+  else{
+    {const p0=travel434Prepare;travel434Prepare=async function(cena,rev,vaos){if(rev===undefined)rev=PERF130.revision;try{if(AV1195.ligado&&vaos!==false&&cena&&cena.isScene)await av1195Prepara(cena,rev);}catch(e){av1195Erro('preparo',e);}return p0.call(this,cena,rev,vaos);};}
+    {const s0=setActive;setActive=function(){try{av1195VoltaTudo();}catch(e){av1195Erro('cena',e);}return s0.apply(this,arguments);};}
+    if(typeof ge1120Poe==='function'){const f0=ge1120Poe;ge1120Poe=function(q){try{AV1195.some=AV1195.some.filter(x=>{if(av1195Motor(x.r.m)!==q)return true;av1195Volta(x);return false;});}catch(e){av1195Erro('motor',e);}return f0.apply(this,arguments);};} /* o motor guarda as camadas da peça velha ao vestir: encontra-as inteiras */
+    {const t0=polishTick;polishTick=function(){try{av1195Quadro();}catch(e){av1195Erro('quadro',e);}return t0.apply(this,arguments);};}
+  }
+}catch(e){AV1195.motivo='falhou ao instalar';av1195Erro('instalar',e);}
 
 window.__build434={revision:434,family:"web",edition:"pt"};
 window.__ready=true;window.__renderer=renderer;window.__active=()=>ACTIVE;window.__LIBX=LIBX;window.__salas={montar:ensureRoom,fila:BUILD_Q,todas:()=>{for(const k in ROOM_BUILDERS)ensureRoom(k);},tempos:ROOM_MS,existe:roomExists,construtores:ROOM_BUILDERS,passos:(k)=>{const it=ROOM_BUILDERS[k]();const out=[];for(;;){const a=performance.now();const r=it.next();out.push(+(performance.now()-a).toFixed(1));if(r.done)break;}return out;}};window.__findPath=findPath;window.__resolveAt=resolveAt;window.__hallN=()=>HALLN;window.__GENRE_ROOM=GENRE_ROOM;window.__HALLS=HALLS;window.__P=P;window.__CH=CH;window.__reader=READER;window.__aiAssets=AI_CHARACTER_ASSETS;window.__aiMotion=AI_CHARACTER_MOTION;window.__poseReader=poseReader;window.__CAM=CAM;window.__setMode=setMode;window.__jump=jump;window.__goHall=goHall;window.__enterRoom=enterRoom;window.__doors=HALL_DOORS;window.__walkTo=walkTo;window.__loja.equipar=(slot,id)=>{LOJA.equip[slot]=id;applyGear();try{lojaSave();}catch(e){}};window.__sit=sitDown;window.__setQ=setQuality;window.__autoq={estado:()=>AQ,iniciar:autoQIniciar,tick:autoQ,fase:()=>AQ2,medida:()=>{try{return JSON.parse(localStorage.getItem('mundo.autoq')||'null');}catch(e){return null;}}};window.__Q=Q;window.__goTo=goTo;window.__goBar=renderGoBar;window.__step=()=>frame(performance.now());window.__sim=(n,dt)=>{for(let i=0;i<n;i++)tick(dt||0.05);};window.__cam=camera;window.__snapCam=()=>{camInit=false;};window.__clickAt=(px,py)=>clickTP(px,py);window.__cur=()=>CUR;window.__ROOMS=ROOMS;window.__interact=doInteract;window.__focus=()=>FOCUS;window.__travel=travel;window.__keys=keys;window.__PAD=PAD;window.__mode=()=>MODE;window.__keyE=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));window.__genre=()=>CUR_GENRE;window.__toggleMap=toggleMap;window.__showCtrl=showCtrl;window.__state=()=>({readerOp,camArm,camLift,locked,lockOK,mapOpen,ctrlOpen,lojaOpen,diaryOpen,leituraOpen,toastQ:toastQ.length,toastBig});window.__sala={entrar:()=>{jump('room','minha');try{salaLembrancas();}catch(e){}},montar:()=>ensureRoom('minha'),R:()=>NR.minha,marcos:()=>SALA_MARCOS,lidos:salaLidos,setLidos:(n)=>{try{if(n===null)localStorage.removeItem('mundo.sala.lidos');else localStorage.setItem('mundo.sala.lidos',String(n));}catch(e){}salaAplicarMarcos();return salaLidos();},estante:()=>{try{return {exemplos:!!(EST.usandoExemplos&&EST.usandoExemplos()),reais:(EST.DB&&EST.DB.livros)?EST.DB.livros.length:0,naEstante:(NR.minha&&NR.minha.key?ROOMS.minha.books.length:null)};}catch(e){return 'erro';}},decorar:salaDecorar,mover:salaMover,pintar:salaPintar,pintarHex:salaPintarHex,clicar:salaClicar,pendurar:salaPendurar,teto:salaTeto,grade:()=>SALA_GRADE,superficies:()=>SALA_SUPERF,tapetes:()=>SALA_TAPETES,formas:()=>SALA_FORMAS,
